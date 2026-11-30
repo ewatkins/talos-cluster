@@ -1,4 +1,4 @@
-# [Proxmox MCP Plus](https://github.com/RekklesNA/ProxmoxMCP-Plus)
+# [Proxmox MCP Plus](https://github.com/im-xiangda-li/ProxmoxMCP-Plus)
 
 An MCP server that exposes Proxmox VE as agent tools — nodes, VMs, LXC containers, storage, snapshots, backups, ISO images, cluster health and task logs. It talks to `pve01.ewatkins.dev:8006` with an API token and serves MCP over streamable HTTP so agents attach over the network instead of running a local stdio process.
 
@@ -10,7 +10,7 @@ No `config.json` is baked into the image, so the config loader takes its fallbac
 
 | Setting | Value | Notes |
 | --- | --- | --- |
-| Image | `ghcr.io/rekklesna/proxmoxmcp-plus:0.5.14` | Pinned by digest |
+| Image | `ghcr.io/im-xiangda-li/proxmoxmcp-plus` | Tag + digest pinned, updated by Renovate |
 | Helm chart | `bjw-s/app-template` | `chartRef` to the `app-template` OCIRepository |
 | Proxmox host | `pve01.ewatkins.dev:8006` | `/nodes` returns every cluster member, so pve02 and pve03 come along |
 | TLS verification | `PROXMOX_VERIFY_SSL=true` | The loader rejects `false` outright unless `PROXMOX_DEV_MODE=true`, so the FQDN (not the bare IP) has to be used |
@@ -79,5 +79,5 @@ To make the server read-only, set `COMMAND_POLICY_HIGH_RISK_MODE` to `enforce` a
 
 ## Links
 
-- [GitHub Repository](https://github.com/RekklesNA/ProxmoxMCP-Plus)
+- [GitHub Repository](https://github.com/im-xiangda-li/ProxmoxMCP-Plus)
 - [Proxmox API token docs](https://pve.proxmox.com/wiki/User_Management#pveum_tokens)
