@@ -127,7 +127,7 @@ spec:
           teamarr:
             image:
               repository: ghcr.io/pharaoh-labs/teamarr
-              tag: 2.27.0@sha256:435b2cd51513cd2b6cc35fb7bc345f700dd98f4f8d645358ef513d2dc8c7352a
+              tag: 2.28.1@sha256:3ee58a318c0c93ab1657bc85690e078e89807f7663803e70bd3e6033b5c50e35
             env:
               TZ: "${TIMEZONE}"
               PORT: &teamarrPort 9195
