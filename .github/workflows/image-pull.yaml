@@ -50,6 +50,10 @@ jobs:
       - name: Diff Images
         id: diff
         run: |
+          # Without pipefail (not on by default) a failed render would reach jq
+          # as empty input and pass as "no new images".
+          set -euo pipefail
+
           # Private images need a pull secret, which talosctl image pull doesn't have
           images=$(flate diff images --path kubernetes/flux --output json --no-progress \
             | jq --compact-output 'map(select(startswith("ghcr.io/ewatkins/drenaslia-") | not))')
