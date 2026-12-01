@@ -6,9 +6,10 @@ plugin: a self-contained block of HTML, CSS and JavaScript that builds a TV-styl
 programme guide from Jellyfin's Live TV API.
 
 Jellyfin stores this in the plugin's config
-(`/var/lib/jellyfin/plugins/configurations/Jellyfin.Plugin.CustomTabs.xml`), not
-in Git, and nothing here deploys it. [`guide.html`](guide.html) is a copy kept so
-the guide can be reviewed, diffed and restored if that config is lost.
+(`/var/lib/jellyfin/plugins/configurations/Jellyfin.Plugin.CustomTabs.xml`).
+[`guide.html`](guide.html) is the source of truth: Flux syncs it into Jellyfin
+(see below), so edit it here rather than in the dashboard, where changes would
+be overwritten the next time this file changes.
 
 ## Layouts
 
@@ -22,14 +23,27 @@ the guide can be reviewed, diffed and restored if that config is lost.
 Only the channel grid scrolls; the guide keeps the page itself pinned to the top
 so the preview never slides under the header.
 
-## Applying changes
+## How changes reach Jellyfin
 
-Plugin config is read at startup, so editing the file on disk needs a Jellyfin
-restart. To apply a change live instead, either:
+The `jellyfin-custom-tabs` Flux Kustomization deploys this directory:
 
-- paste the contents of `guide.html` into the Guide tab under
-  Dashboard → Plugins → Custom Tabs and save, or
-- `GET /Plugins/{id}/Configuration` with an admin API key, replace
-  `Tabs[2].ContentHtml` (the Guide is the third tab), and `POST` it back.
+- `configMapGenerator` packs `guide.html` and [`sync.py`](sync.py) into a
+  ConfigMap whose name includes a hash of their contents.
+- The `jellyfin-custom-tabs-sync` Job mounts that ConfigMap. When either file
+  changes, the ConfigMap name and so the Job spec change; the Job carries
+  `kustomize.toolkit.fluxcd.io/force: enabled`, so Flux recreates it and it runs
+  again. Otherwise it is left alone and does not re-run.
+- `sync.py` updates the plugin config through Jellyfin's API (no restart),
+  touching only the tabs it manages (matched by title), and confirms the change
+  took. If the content already matches it does nothing.
+- The API key comes from the `jellyfin-api-secret` Bitwarden item via the
+  ExternalSecret of the same name.
 
 Browsers and the TV app pick up the change on their next page reload.
+
+To re-run the sync without changing the file:
+`kubectl -n media delete job jellyfin-custom-tabs-sync` then
+`flux reconcile kustomization jellyfin-custom-tabs`.
+
+To manage another tab (Movies, Shows), add its HTML file to the
+`configMapGenerator` and to `TABS` in `sync.py`.

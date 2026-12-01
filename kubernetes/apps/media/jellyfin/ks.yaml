@@ -25,3 +25,28 @@ spec:
       APP: *app
       GATUS_PATH: /web/index.html
 
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+# Separate from the app so the sync Job's pod doesn't get the app's
+# app.kubernetes.io/name: jellyfin label (selectors look Jellyfin's pod up by it).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app jellyfin-custom-tabs
+  namespace: flux-system
+spec:
+  targetNamespace: media
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: jellyfin
+    - name: external-secrets-stores
+  path: ./kubernetes/apps/media/jellyfin/custom-tabs
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: talos-cluster
+  wait: false
+  interval: 30m
+  timeout: 5m

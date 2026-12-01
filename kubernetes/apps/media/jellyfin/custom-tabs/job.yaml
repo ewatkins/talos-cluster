@@ -1,0 +1,56 @@
+---
+# Pushes the tab HTML in this directory into Jellyfin's Custom Tabs plugin.
+#
+# The ConfigMap's name carries a hash of guide.html and sync.py, so editing
+# either changes this Job's spec. Jobs are immutable; the force annotation has
+# Flux delete and recreate it instead, which runs the sync again. No TTL: if
+# the finished Job were cleaned up, Flux would recreate it and sync on every
+# reconcile.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: jellyfin-custom-tabs-sync
+  namespace: media
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sync
+          image: docker.io/library/python:3.15-alpine
+          command: ["python3", "-u", "/tabs/sync.py"]
+          env:
+            - name: JELLYFIN_URL
+              value: http://jellyfin.media.svc.cluster.local:8096
+            - name: JELLYFIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jellyfin-api-secret
+                  key: JELLYFIN_API_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: tabs
+              mountPath: /tabs
+              readOnly: true
+      volumes:
+        - name: tabs
+          configMap:
+            name: jellyfin-custom-tabs
