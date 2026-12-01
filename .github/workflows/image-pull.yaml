@@ -85,7 +85,8 @@ jobs:
 
   success:
     if: ${{ !cancelled() }}
-    needs: pull
+    # diff too: when it fails, pull is only "skipped", which alone looked like a pass
+    needs: ["diff", "pull"]
     name: Image Pull - Success
     runs-on: ubuntu-latest
     steps:
