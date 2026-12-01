@@ -20,6 +20,12 @@ Jellyfin is the media server for this cluster, streaming movies, TV shows, and m
 | Run as user/group | `99:100` | |
 | Memory limit | `4Gi` | |
 
+## Web customizations
+
+The server's Custom CSS and the home page's **Movies**, **Shows** and **Guide**
+tabs (Custom Tabs plugin) are kept in [`customizations/`](customizations/README.md);
+a Flux-managed Job pushes them into Jellyfin whenever they change.
+
 ## Links
 
 - [Documentation](https://jellyfin.org/docs/)

@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./job.yaml
+configMapGenerator:
+  # Hash suffix on purpose: a new name is what makes Flux re-run the Job.
+  - name: jellyfin-customizations
+    files:
+      - branding.css
+      - movies.html
+      - shows.html
+      - guide.html
+      - sync.py

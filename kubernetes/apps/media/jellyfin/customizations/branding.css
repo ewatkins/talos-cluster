@@ -1,0 +1,49 @@
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/bottombarprogress.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/titlepage/title_simple.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/type/dark.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/cornerindicator/indicator_corner.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/fields/fields_border.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/login/login_frame.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/episodelist/episodes_compactlist.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/rounding.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/base.css');@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/accentlist.css');@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/fixes.css');
+@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/fixes.css');
+:root {--accent: 98.00787045,121.00999580324999,204.99450000000002;}
+.backdropImage {filter: blur(18px);}
+.backdropImage {filter: saturate(120%);}
+.backdropImage {filter: contrast(120%);}
+.backdropImage {filter: brightness(40%);}
+:root {--rounding: 12px;}
+
+/* Hide Media Bar on TV layouts (LG/webOS etc.) - it has no per-device toggle (upstream #203) */
+.layout-tv #slides-container,
+.layout-tv .bar-loading { display: none !important; }
+.layout-tv .homeSectionsContainer { margin-top: 0 !important; }
+
+/* Stop Media Bar's slide image leaking into the fixed page backdrop (upstream #180) */
+.backdropContainer .slideshow-page-backdrop { display: none !important; }
+
+/* Home Screen Sections Live TV row: black cards, image fits the card. Channel logos come
+   pre-padded onto 16:9 from dispatcharr-epg-logos, so no per-card padding is needed. */
+.verticalSection.LiveTV .cardImageContainer {
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-color: #000 !important;
+  background-clip: border-box !important;
+}
+.verticalSection.LiveTV .blurhash-canvas { display: none !important; }
+.verticalSection.LiveTV .cardScalable,
+.verticalSection.LiveTV .cardPadder { background-color: #000 !important; }
+
+/* TV: a clear blue outline around the selected card (the theme only zooms it) */
+.layout-tv .card.show-focus:focus .cardScalable {
+  box-shadow: 0 0 0 .22em var(--theme-primary-color, #00a4dc);
+  border-radius: var(--rounding, .5em);
+}
+
+/* Home (PC): first row closer to Media Bar's dots/arrows, matching the Movies/Shows tabs.
+   Media Bar places its dots under the buttons and shrinks that gap if rows come closer. */
+html:not(.layout-tv) #indexPage .homeSectionsContainer {
+  margin-top: calc(var(--slideshow-content-top) - var(--slideshow-page-offset, 0px) - var(--slideshow-dots-reserve, 1.75rem) - 51px);
+}
