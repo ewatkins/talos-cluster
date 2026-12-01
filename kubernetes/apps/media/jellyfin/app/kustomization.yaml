@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./pvc.yaml
+  - ./does-not-exist.yaml
   - ./resourceclaimtemplate.yaml
   - ./httproute.yaml
   - ./backendtrafficpolicy.yaml
