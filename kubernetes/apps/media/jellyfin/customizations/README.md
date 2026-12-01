@@ -43,6 +43,16 @@ Skin Manager plugin. Pressing **Apply** in Skin Manager rewrites Jellyfin's
 Custom CSS directly; to keep such a change, copy the resulting Custom CSS into
 `branding.css` (otherwise it is lost the next time this directory syncs).
 
+## Details pages
+
+`branding.css` restyles movie, show, season and episode pages on desktop and TV
+(phones keep Jellyfin's layout): no poster column, the title logo over the
+backdrop, labelled Play/Trailer/Shuffle buttons with round toggles beside them,
+and round cast photos. On TV the focused button just changes to the accent colour.
+
+The TV app only shows a backdrop when **Settings → Display → Backdrops** is on
+for that device; Jellyfin never shows the details banner in TV layout.
+
 ## Guide layouts
 
 - **TV** (`html.layout-tv`, e.g. the LG webOS app): viewport-scaled sizes, 2 hours
