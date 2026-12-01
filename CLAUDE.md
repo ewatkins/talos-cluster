@@ -103,4 +103,4 @@ Before committing changes to manifests, run:
 task kubernetes:validate      # Schema validation
 ```
 
-CI runs `flux-local` validation on PRs (`.github/workflows/flux-local.yaml`).
+CI runs [flate](https://github.com/home-operations/flate) validation and diffs on PRs (`.github/workflows/flate.yaml`); `flate test all --path kubernetes/flux` runs the same check locally.
