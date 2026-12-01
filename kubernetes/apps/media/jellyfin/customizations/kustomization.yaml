@@ -7,7 +7,10 @@ resources:
   - ./job.yaml
 configMapGenerator:
   # Hash suffix on purpose: a new name is what makes Flux re-run the Job.
-  - name: jellyfin-custom-tabs
+  - name: jellyfin-customizations
     files:
+      - branding.css
+      - movies.html
+      - shows.html
       - guide.html
       - sync.py
