@@ -22,8 +22,9 @@ Jellyfin is the media server for this cluster, streaming movies, TV shows, and m
 
 ## Live TV guide
 
-The home page's **Guide** tab is a Custom Tabs plugin tab whose code lives in
-the plugin config, not in Git. Its source lives in [`custom-tabs/`](custom-tabs/README.md) and Flux syncs it into Jellyfin.
+The home page's **Guide** tab is a Custom Tabs plugin tab. Its source is in
+[`custom-tabs/`](custom-tabs/README.md), and a Flux-managed Job pushes it into
+the plugin's config whenever it changes.
 
 ## Links
 
