@@ -31,7 +31,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Up to three attempts: chart downloads from GitHub release assets fail at
+      # random ("618 jwt:expired"), a different chart each run.
       - name: Run flux-local test
+        id: test-1
+        continue-on-error: true
+        uses: docker://ghcr.io/allenporter/flux-local:v8.4.0
+        with:
+          args: >-
+            test
+            --all-namespaces
+            --enable-helm
+            --path /github/workspace/kubernetes/flux
+            --verbose
+
+      - name: Run flux-local test (retry 1)
+        id: test-2
+        if: ${{ steps.test-1.outcome == 'failure' }}
+        continue-on-error: true
+        uses: docker://ghcr.io/allenporter/flux-local:v8.4.0
+        with:
+          args: >-
+            test
+            --all-namespaces
+            --enable-helm
+            --path /github/workspace/kubernetes/flux
+            --verbose
+
+      - name: Run flux-local test (retry 2)
+        id: test-3
+        if: ${{ steps.test-1.outcome == 'failure' && steps.test-2.outcome == 'failure' }}
         uses: docker://ghcr.io/allenporter/flux-local:v8.4.0
         with:
           args: >-
@@ -65,7 +94,44 @@ jobs:
           ref: "${{ github.event.repository.default_branch }}"
           path: default
 
+      # Up to three attempts: chart downloads from GitHub release assets fail at
+      # random ("618 jwt:expired"), a different chart each run.
       - name: Run flux-local diff
+        id: diff-run-1
+        continue-on-error: true
+        uses: docker://ghcr.io/allenporter/flux-local:v8.4.0
+        with:
+          args: >-
+            diff ${{ matrix.resource }}
+            --unified 6
+            --path /github/workspace/pull/kubernetes/flux
+            --path-orig /github/workspace/default/kubernetes/flux
+            --strip-attrs "helm.sh/chart,checksum/config,app.kubernetes.io/version,chart"
+            --limit-bytes 10000
+            --all-namespaces
+            --sources "talos-cluster"
+            --output-file diff.patch
+
+      - name: Run flux-local diff (retry 1)
+        id: diff-run-2
+        if: ${{ steps.diff-run-1.outcome == 'failure' }}
+        continue-on-error: true
+        uses: docker://ghcr.io/allenporter/flux-local:v8.4.0
+        with:
+          args: >-
+            diff ${{ matrix.resource }}
+            --unified 6
+            --path /github/workspace/pull/kubernetes/flux
+            --path-orig /github/workspace/default/kubernetes/flux
+            --strip-attrs "helm.sh/chart,checksum/config,app.kubernetes.io/version,chart"
+            --limit-bytes 10000
+            --all-namespaces
+            --sources "talos-cluster"
+            --output-file diff.patch
+
+      - name: Run flux-local diff (retry 2)
+        id: diff-run-3
+        if: ${{ steps.diff-run-1.outcome == 'failure' && steps.diff-run-2.outcome == 'failure' }}
         uses: docker://ghcr.io/allenporter/flux-local:v8.4.0
         with:
           args: >-
