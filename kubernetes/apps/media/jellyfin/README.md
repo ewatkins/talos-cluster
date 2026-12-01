@@ -20,6 +20,11 @@ Jellyfin is the media server for this cluster, streaming movies, TV shows, and m
 | Run as user/group | `99:100` | |
 | Memory limit | `4Gi` | |
 
+## Live TV guide
+
+The home page's **Guide** tab is a Custom Tabs plugin tab whose code lives in
+the plugin config, not in Git. A copy is kept in [`custom-tabs/`](custom-tabs/README.md).
+
 ## Links
 
 - [Documentation](https://jellyfin.org/docs/)

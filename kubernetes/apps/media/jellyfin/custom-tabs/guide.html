@@ -1,0 +1,872 @@
+<div class="gg-root"><div class="gg-msg">Loading guide…</div></div>
+<style>
+.gg-root{position:relative;color:#fff;--gg-acc:var(--theme-primary-color,#00a4dc);--gg-ch:15vw;--gg-row:8.6vh;-webkit-user-select:none;user-select:none;overflow:hidden}
+.gg-msg{padding:3em 1em;text-align:center;opacity:.7}
+.gg-preview{position:relative;height:28vh;overflow:hidden;box-sizing:border-box;padding:2.2vh 3.5vw 0 3.5vw}
+.gg-pimg{position:absolute;top:0;right:0;height:100%;width:50vh;background-size:cover;background-position:center;background-color:#000;transition:opacity .25s}
+.gg-pimg:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,#141414 0%,rgba(20,20,20,.6) 35%,rgba(20,20,20,0) 75%),linear-gradient(0deg,#141414 0%,rgba(20,20,20,0) 35%)}
+.gg-pinfo{position:relative;max-width:58vw}
+.gg-pch{display:flex;align-items:center;height:4.4vh;font-size:1.9vh;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.gg-plogo{width:9vw;height:4.2vh;flex:0 0 auto;position:relative;margin-right:1vw}
+.gg-plogo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;object-position:left center}
+.gg-badge{display:inline-block;font-size:1.6vh;font-weight:700;letter-spacing:.08em;padding:.35vh .7vw;border-radius:.5vh;margin-left:1vw;background:rgba(255,255,255,.15)}
+.gg-badge.live{background:#e50914}
+.gg-badge.now{background:var(--gg-acc)}
+.gg-ptitle{font-size:4.4vh;font-weight:700;line-height:1.2;margin-top:1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gg-pmeta{font-size:2.1vh;opacity:.85;margin-top:.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gg-pbar{width:24vw;height:.6vh;border-radius:.3vh;background:rgba(255,255,255,.2);margin-top:1.2vh;overflow:hidden}
+.gg-pbar i{display:block;height:100%;background:var(--gg-acc)}
+.gg-pov{font-size:2vh;line-height:1.4;opacity:.75;margin-top:1.2vh;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gg-ruler{position:relative;display:flex;height:5vh;border-bottom:1px solid rgba(255,255,255,.12)}
+.gg-day{position:relative;width:var(--gg-ch);flex:0 0 auto;box-sizing:border-box;padding-left:3.5vw;font-size:1.9vh;font-weight:600;line-height:5vh;white-space:nowrap}
+.gg-times{position:relative;flex:1 1 auto;overflow:hidden}
+.gg-tick{position:absolute;top:0;height:5vh;line-height:5vh;font-size:1.9vh;opacity:.7;padding-left:.6vw;border-left:1px solid rgba(255,255,255,.18);white-space:nowrap}
+.gg-nav{position:absolute;top:.6vh;height:3.8vh;width:3.8vh;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:2.4vh;line-height:3.8vh;padding:0;cursor:pointer;z-index:3}
+.gg-nav:hover{background:var(--gg-acc)}
+.gg-back{right:5.4vh}.gg-fwd{right:1vh}
+.gg-nav[disabled]{opacity:.3;cursor:default;background:rgba(255,255,255,.12)}
+.layout-tv .gg-nav{display:none}
+.gg-body{position:relative}
+.gg-grid{position:relative;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.gg-grid::-webkit-scrollbar{display:none}
+.gg-row{display:flex;height:var(--gg-row);border-bottom:1px solid rgba(255,255,255,.06)}
+.gg-ch{position:relative;overflow:hidden;width:var(--gg-ch);flex:0 0 auto;box-sizing:border-box;display:flex;align-items:center;padding-left:3.5vw}
+.gg-logo{width:8.5vw;height:6.4vh;flex:0 0 auto;position:relative}
+.gg-logo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;object-position:center}
+.gg-star{color:#ffc83d;font-size:1.8vh;margin-left:.4vw}
+.gg-ch .gg-star{position:absolute;left:1.3vw;top:50%;margin:-1.1vh 0 0 0;line-height:2.2vh}
+.gg-sech{position:-webkit-sticky;position:sticky;top:0;z-index:3;height:4.6vh;line-height:4.6vh;box-sizing:border-box;padding-left:3.5vw;font-size:1.9vh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:#141414;border-bottom:1px solid rgba(255,255,255,.14);border-top:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.9)}
+.gg-sech span{font-weight:400;opacity:.5;margin-left:.8vw;letter-spacing:0}
+.gg-sech i{display:inline-block;width:.5vh;height:2.2vh;vertical-align:-.45vh;margin-right:.9vw;border-radius:.2vh;background:var(--gg-acc)}
+.gg-sech.s-fav i{background:#ffc83d}.gg-sech.s-nfl i,.gg-sech.s-cfb i,.gg-sech.s-soccer i,.gg-sech.s-games i{background:#2ecc71}
+.gg-ch .gg-num{font-size:1.7vh;opacity:.6;margin-left:.8vw}
+.gg-ch .gg-chname{font-size:1.8vh;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:8.5vw;flex:0 0 auto}
+.gg-track{position:relative;flex:1 1 auto;overflow:hidden}
+.gg-lane{position:absolute;top:0;bottom:0;left:0;transform:translateX(calc(var(--gg-off,0) * -1px));transition:transform .2s}
+.gg-cell{position:absolute;top:.45vh;bottom:.45vh;box-sizing:border-box;border:0;margin:0;border-radius:.7vh;background:rgba(255,255,255,.07);color:#fff;text-align:left;padding:0 .9vw;overflow:hidden;cursor:pointer;font-family:inherit;outline:none;border-left:.35vh solid transparent}
+.gg-cell.now{background:rgba(255,255,255,.13)}
+.gg-cell.past{opacity:.5}
+.gg-cell.empty{background:rgba(255,255,255,.03)}
+.gg-cell.k-sports{border-left-color:#2ecc71}
+.gg-cell.k-movie{border-left-color:#a66bff}
+.gg-cell.k-news{border-left-color:#3d9bff}
+.gg-cell.k-kids{border-left-color:#ffc83d}
+.gg-cell:hover{background:rgba(255,255,255,.2)}
+.gg-cell:focus,.gg-cell.gg-sel{background:var(--gg-acc);opacity:1}
+.gg-cell .gg-t{display:block;font-size:2.15vh;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gg-cell .gg-s{display:block;font-size:1.7vh;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.3vh}
+.gg-cell:focus .gg-s{opacity:.95}
+.gg-cell .gg-live{display:inline-block;width:1vh;height:1vh;border-radius:50%;background:#e50914;margin-right:.5vw;vertical-align:middle}
+.gg-cell:focus .gg-live{background:#fff}
+.gg-nowline{position:absolute;top:0;bottom:0;width:.25vh;background:#e50914;pointer-events:none;z-index:2;transition:left .2s}
+.gg-nowline:before{content:'';position:absolute;top:-.6vh;left:-.6vh;width:1.45vh;height:1.45vh;border-radius:50%;background:#e50914}
+.gg-new{display:inline-block;font-size:1.3vh;font-weight:700;letter-spacing:.06em;border:1px solid currentColor;border-radius:.4vh;padding:0 .35vw;margin-left:.5vw;vertical-align:middle;opacity:.85}
+.gg-root img.gg-dark{filter:invert(1) hue-rotate(180deg)}
+.gg-hint{font-size:1.7vh;opacity:.6;margin-top:1vh}
+.gg-hint b{display:inline-block;border:1px solid rgba(255,255,255,.5);border-radius:.4vh;padding:0 .5vw;margin-right:.4vw;font-weight:600}
+/* Desktop (not the TV layout): fixed pixel sizes instead of TV-scale vh/vw, so far
+   more channels and hours fit on a monitor. Phones keep the block below. */
+@media (min-width:768px){
+  html:not(.layout-tv) .gg-root{--gg-ch:190px;--gg-row:58px}
+  html:not(.layout-tv) .gg-preview{height:190px;padding:14px 40px 0 40px}
+  html:not(.layout-tv) .gg-pimg{width:338px}
+  html:not(.layout-tv) .gg-pinfo{max-width:calc(100% - 300px)}
+  html:not(.layout-tv) .gg-pch{height:30px;font-size:13px}
+  html:not(.layout-tv) .gg-plogo{height:28px;margin-right:12px}
+  html:not(.layout-tv) .gg-badge{font-size:11px;padding:2px 7px;border-radius:4px;margin-left:10px}
+  html:not(.layout-tv) .gg-ptitle{font-size:28px;margin-top:6px}
+  html:not(.layout-tv) .gg-pmeta{font-size:15px;margin-top:4px}
+  html:not(.layout-tv) .gg-pbar{width:320px;height:4px;border-radius:2px;margin-top:10px}
+  html:not(.layout-tv) .gg-pov{font-size:14px;margin-top:10px;max-width:760px}
+  html:not(.layout-tv) .gg-ruler{height:38px}
+  html:not(.layout-tv) .gg-day{padding-left:40px;font-size:14px;line-height:38px}
+  html:not(.layout-tv) .gg-tick{height:38px;line-height:38px;font-size:13px;padding-left:6px}
+  html:not(.layout-tv) .gg-nav{top:6px;height:26px;width:26px;line-height:26px;font-size:18px}
+  html:not(.layout-tv) .gg-back{right:40px}
+  html:not(.layout-tv) .gg-fwd{right:8px}
+  html:not(.layout-tv) .gg-ch{padding-left:40px}
+  html:not(.layout-tv) .gg-logo{width:100px;height:42px}
+  html:not(.layout-tv) .gg-ch .gg-num{font-size:13px;margin-left:10px}
+  html:not(.layout-tv) .gg-ch .gg-chname{font-size:13px;width:100px}
+  html:not(.layout-tv) .gg-ch .gg-star{left:14px;font-size:13px;line-height:16px;margin-top:-8px}
+  html:not(.layout-tv) .gg-star{font-size:13px}
+  html:not(.layout-tv) .gg-sech{height:32px;line-height:32px;padding-left:40px;font-size:12px}
+  html:not(.layout-tv) .gg-sech span{margin-left:8px}
+  html:not(.layout-tv) .gg-sech i{width:4px;height:14px;vertical-align:-2px;margin-right:10px;border-radius:2px}
+  html:not(.layout-tv) .gg-cell{top:3px;bottom:3px;border-radius:6px;padding:0 10px;border-left-width:3px}
+  html:not(.layout-tv) .gg-cell .gg-t{font-size:14px}
+  html:not(.layout-tv) .gg-cell .gg-s{font-size:12px;margin-top:2px}
+  html:not(.layout-tv) .gg-cell .gg-live{width:7px;height:7px;margin-right:5px}
+  html:not(.layout-tv) .gg-new{font-size:9px;border-radius:3px;padding:0 4px;margin-left:6px}
+  html:not(.layout-tv) .gg-nowline{width:2px}
+  html:not(.layout-tv) .gg-nowline:before{top:-4px;left:-4px;width:10px;height:10px}
+}
+@media (max-width:767px){
+  .gg-root{--gg-ch:21vw;--gg-row:8vh}
+  .gg-preview{height:24vh;padding:1.5vh 4vw 0}
+  .gg-pinfo{max-width:92vw}
+  .gg-pimg{width:42vh;opacity:.45}
+  .gg-ptitle{font-size:3vh}
+  .gg-pmeta,.gg-pov{font-size:1.7vh}
+  .gg-pbar{width:50vw}
+  .gg-day,.gg-ch{padding-left:4vw}
+  .gg-ch .gg-star{left:.6vw;font-size:1.5vh}
+  .gg-sech{padding-left:4vw;font-size:1.6vh}
+  .gg-logo{width:13vw;height:5vh}
+  .gg-ch .gg-num{display:none}
+  .gg-ch .gg-chname{width:13vw}
+  .gg-plogo{width:16vw;height:3.4vh}
+  .gg-cell .gg-t{font-size:1.8vh}
+  .gg-cell .gg-s{font-size:1.45vh}
+  .gg-hint{display:none}
+  .gg-dayt{display:none}
+  .gg-nav{height:3.2vh;width:3.2vh;line-height:3.2vh;font-size:2vh}
+  .gg-back{right:4.4vh}.gg-fwd{right:.6vh}
+}
+</style>
+<script>
+(function () {
+  // Custom tab "Guide": a TV-friendly programme guide (preview panel + grid).
+  // The grid scrolls itself, so the page never has to scroll; on a TV remote
+  // Up/Down change channel, Left/Right move through time, OK watches what's on
+  // now or opens a later programme's details (to record it). Channel +/- page.
+  var IDX = 2, SLUG = 'guide', HOURS = 12, STATE = 'ggState';
+  var SKELETON = '<div class="gg-root"><div class="gg-msg">Loading guide…</div></div>';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function isTv() { return document.documentElement.classList.contains('layout-tv'); }
+  function fmt(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    return ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m;
+  }
+  function ampm(d) { return d.getHours() < 12 ? 'AM' : 'PM'; }
+  function fmtRange(s, e) {
+    var a = fmt(s), b = fmt(e);
+    return a + (ampm(s) !== ampm(e) ? ' ' + ampm(s) : '') + ' – ' + b + ' ' + ampm(e);
+  }
+  function dayLabel(d) {
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var x = new Date(d); x.setHours(0, 0, 0, 0);
+    var diff = Math.round((x - t) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    return x.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  function arrow(e) {
+    var k = e.key, c = e.keyCode;
+    if (k === 'ArrowLeft' || k === 'Left' || c === 37) return 'left';
+    if (k === 'ArrowRight' || k === 'Right' || c === 39) return 'right';
+    if (k === 'ArrowUp' || k === 'Up' || c === 38) return 'up';
+    if (k === 'ArrowDown' || k === 'Down' || c === 40) return 'down';
+    if (k === 'PageUp' || k === 'ChannelUp' || c === 33 || c === 427) return 'pgup';
+    if (k === 'PageDown' || k === 'ChannelDown' || c === 34 || c === 428) return 'pgdn';
+    if (k === 'Enter' || c === 13) return 'ok';
+    return null;
+  }
+  function playItem(id) {
+    // Ask this client's own session to play it (same as the Movies/Shows tabs).
+    function details() { location.hash = '#/details?id=' + id + '&serverId=' + ApiClient.serverId(); }
+    ApiClient.getSessions({ deviceId: ApiClient.deviceId() }).then(function (sessions) {
+      var s = (sessions || []).filter(function (x) { return x.DeviceId === ApiClient.deviceId(); })[0];
+      if (!s) return details();
+      return ApiClient.sendPlayCommand(s.Id, { PlayCommand: 'PlayNow', ItemIds: id });
+    }).catch(details);
+  }
+  function urlSlug() {
+    var m = /[?&]ctab=([a-z]+)/.exec(location.hash);
+    return m ? m[1] : null;
+  }
+
+  function setup(pane) {
+    var root = pane && pane.querySelector('.gg-root');
+    if (!root || root.dataset.ggHooked) return;
+    root.dataset.ggHooked = '1';
+
+    var channels = [], rows = [], t0 = 0, viewMin = 120, ppm = 1, off = 0, built = false, loading = false;
+    var grid, body, times, nowline, prev, sel = null, anchor = 0, ovTimer = null, ovCache = {};
+    var fits = true, wired = false;
+
+    // Only the grid scrolls. If the page itself scrolls (the wheel chaining out
+    // of the grid at its end, or over the preview), the guide slides up under
+    // the header and leaves a gap at the bottom - so keep the page at the top.
+    // (Unless the window is too short for the guide, then the page must scroll.)
+    function active() { return built && pane.classList.contains('is-active') && !!pane.offsetParent; }
+    function pinPage() {
+      if (!fits) return;
+      var se = document.scrollingElement || document.documentElement;
+      if (se.scrollTop) se.scrollTop = 0;
+      if (window.pageYOffset) window.scrollTo(window.pageXOffset, 0);
+      for (var n = root.parentNode; n && n.nodeType === 1; n = n.parentNode) if (n.scrollTop) n.scrollTop = 0;
+    }
+    document.addEventListener('scroll', function (e) {
+      if (!active() || (grid && grid.contains(e.target))) return;
+      var t = e.target;
+      if (t === document || (t.contains && t.contains(root))) pinPage();
+    }, true);
+
+    function mins(date) { return (date - t0) / 6e4; }
+    function maxOff() { return Math.max(0, HOURS * 60 - viewMin); }
+
+    function load() {
+      if (loading) return;
+      loading = true;
+      // Timeline starts at the half hour, or the one before if that's under 10
+      // minutes ago (so the "now" line doesn't sit on top of every title).
+      var now = new Date(Date.now() - 10 * 6e4);
+      t0 = new Date(now); t0.setSeconds(0, 0); t0.setMinutes(now.getMinutes() < 30 ? 0 : 30);
+      t0 = t0.getTime();
+      var uid = ApiClient.getCurrentUserId();
+      var chQ = ApiClient.getUrl('LiveTv/Channels', { userId: uid, EnableImageTypes: 'Primary', ImageTypeLimit: 1, EnableUserData: true, AddCurrentProgram: false });
+      var prQ = ApiClient.getUrl('LiveTv/Programs', {
+        UserId: uid, MinEndDate: new Date(t0).toISOString(), MaxStartDate: new Date(t0 + HOURS * 36e5).toISOString(),
+        SortBy: 'StartDate', ImageTypeLimit: 1, EnableImageTypes: 'Primary', EnableTotalRecordCount: false, EnableUserData: false, Fields: 'EpisodeTitle,Overview'
+      });
+      Promise.all([ApiClient.getJSON(chQ), ApiClient.getJSON(prQ)]).then(function (r) {
+        loading = false;
+        var byCh = {};
+        (r[1].Items || []).forEach(function (p) { (byCh[p.ChannelId] = byCh[p.ChannelId] || []).push(p); });
+        channels = groupChannels(r[0].Items || [], byCh);
+        build(byCh);
+      }).catch(function () {
+        loading = false;
+        root.innerHTML = '<div class="gg-msg">The guide couldn\'t be loaded. Try again in a moment.</div>';
+      });
+    }
+
+    // Sections, in order. Fixed channels follow Dispatcharr's groups by number
+    // range; Teamarr's game channels (EVENT_MIN and up, renumbered daily) go by
+    // the sport in their listings and sort by kickoff. Favourites come first.
+    var EVENT_MIN = 1100;
+    var SECTIONS = [['fav', 'Favorites'], ['nfl', 'NFL'], ['cfb', 'College Football'], ['soccer', 'Soccer'],
+      ['games', 'More Games'], ['local', 'Local'], ['sports', 'Sports'], ['intl', 'Sky Sports & DAZN'],
+      ['news', 'News'], ['ent', 'Entertainment'], ['kids', 'Kids & Family'], ['life', 'Lifestyle & Docs'],
+      ['movies', 'Movies & Premium'], ['other', 'More Channels']];
+    var SEC_LABEL = {};
+    SECTIONS.forEach(function (x) { SEC_LABEL[x[0]] = x[1]; });
+    // Teamarr names NFL game channels "Falcons at Vikings"-style; recognise them by
+    // name too, so they group correctly before their listings reach Jellyfin.
+    var NFL_TEAM = '(?:Arizona Cardinals|Atlanta Falcons|Baltimore Ravens|Buffalo Bills|Carolina Panthers|Chicago Bears|Cincinnati Bengals|Cleveland Browns|Dallas Cowboys|Denver Broncos|Detroit Lions|Green Bay Packers|Houston Texans|Indianapolis Colts|Jacksonville Jaguars|Kansas City Chiefs|Las Vegas Raiders|Los Angeles Chargers|Los Angeles Rams|Miami Dolphins|Minnesota Vikings|New England Patriots|New Orleans Saints|New York Giants|New York Jets|Philadelphia Eagles|Pittsburgh Steelers|San Francisco 49ers|Seattle Seahawks|Tampa Bay Buccaneers|Tennessee Titans|Washington Commanders)';
+    var NFL_GAME = new RegExp('^' + NFL_TEAM + ' (?:at|vs\\.?) ' + NFL_TEAM + '$');
+    function sectionOf(ch, progs) {
+      if (isFav(ch)) return 'fav';
+      var n = parseFloat(ch.Number) || 0;
+      if (/red ?zone/i.test(ch.Name || '')) return 'nfl';
+      if (n >= EVENT_MIN) {
+        var t = (progs || []).map(function (p) { return p.Name; }).join(' | ');
+        if (/\bNFL\b/i.test(t)) return 'nfl';
+        if (NFL_GAME.test(ch.Name || '')) return 'nfl';
+        if (/college football/i.test(t)) return 'cfb';
+        if (/soccer|premier league|championship|\befl\b|fa cup|la liga|serie a|bundesliga|\bmls\b|uefa/i.test(t)) return 'soccer';
+        return 'games';
+      }
+      if (n < 100) return 'local';
+      if (n === 304 || n === 305 || n === 308) return 'cfb'; // SEC, ACC, Big Ten networks
+      if ((n >= 200 && n < 300) || (n >= 950 && n < 980)) return 'news';
+      if (n >= 920 && n < 934) return 'intl';
+      if ((n >= 300 && n < 400) || (n >= 900 && n < 950)) return 'sports';
+      if (n >= 400 && n < 500) return 'ent';
+      if ((n >= 500 && n < 600) || (n >= 980 && n < 1000)) return 'kids';
+      if (n >= 600 && n < 700) return 'life';
+      if (n >= 800 && n < 900) return 'movies';
+      return 'other';
+    }
+    function kickoff(ch, progs) {
+      if (/red ?zone/i.test(ch.Name || '')) return -1;          // RedZone heads the NFL games
+      if ((parseFloat(ch.Number) || 0) < EVENT_MIN) return 9e15; // networks after the games
+      var game = (progs || []).filter(function (p) { return !/^(coming up|no .* today|pregame|postgame)/i.test(p.Name || ''); })[0];
+      return game ? Date.parse(game.StartDate) : Infinity;
+    }
+    // Teamarr pads game and team channels with placeholder listings in 6-hour
+    // blocks ("Coming up: NFL Football at 12:00 PM CST", "No Cubs Game Today");
+    // back-to-back identical ones become a single block.
+    var FILLER = /^(coming up:|no .+ today$|pregame)|: (postgame|full time)$/i;
+    function mergeFillers(list) {
+      var out = [];
+      list.forEach(function (p) {
+        var last = out[out.length - 1];
+        if (last && FILLER.test(p.Name || '') && last.Name === p.Name && (last.EpisodeTitle || '') === (p.EpisodeTitle || '') &&
+            Math.abs(Date.parse(last.EndDate) - Date.parse(p.StartDate)) < 6e4) {
+          out[out.length - 1] = Object.assign({}, last, { EndDate: p.EndDate });
+        } else out.push(p);
+      });
+      return out;
+    }
+
+    function groupChannels(all, byCh) {
+      var order = {};
+      SECTIONS.forEach(function (x, i) { order[x[0]] = i; });
+      all.forEach(function (ch, i) {
+        ch._sec = sectionOf(ch, byCh[ch.Id]); ch._k = kickoff(ch, byCh[ch.Id]); ch._i = i;
+        // Teamarr renumbers its game channels daily and Jellyfin keeps a channel's
+        // first logo, so a game channel's logo can belong to yesterday's game: use
+        // the game's own art (Teamarr's matchup image on its listings) instead.
+        if ((parseFloat(ch.Number) || 0) >= EVENT_MIN) {
+          var art = (byCh[ch.Id] || []).filter(function (p) { return p.ImageTags && p.ImageTags.Primary; })[0];
+          if (art) ch._logo = ApiClient.getImageUrl(art.Id, { type: 'Primary', maxHeight: 160, tag: art.ImageTags.Primary });
+        }
+      });
+      return all.slice().sort(function (a, b) {
+        return (order[a._sec] - order[b._sec]) || (a._k - b._k) || (a._i - b._i);
+      });
+    }
+
+    function isFav(ch) { return !!(ch && ch.UserData && ch.UserData.IsFavorite); }
+    function kind(p) {
+      if (p.IsSports) return ' k-sports';
+      if (p.IsMovie) return ' k-movie';
+      if (p.IsNews) return ' k-news';
+      if (p.IsKids) return ' k-kids';
+      return '';
+    }
+    function liveName(name) {
+      var m = /^live:\s*/i.exec(name || '');
+      return m ? { live: true, name: name.slice(m[0].length) } : { live: false, name: name || '' };
+    }
+
+    // More informative titles: games show the matchup (Teamarr's sub-title, or read
+    // from the description) with the sport underneath; shows add S/E + episode name.
+    var SPORTY = /(football|soccer|basketball|hockey|baseball|championship|league|snf|rugby|cricket)$/i;
+    var SOCCER = /(soccer|championship|league|snf|saturday night football)/i;
+    var TEAM = /^[A-Z0-9\u00C0-\u017F][\w.'&\u00C0-\u017F-]*(?: (?:[A-Z0-9\u00C0-\u017F][\w.'&\u00C0-\u017F-]*|of|de|and|&))*$/;
+    function okTeam(t) { return !!t && t.length <= 40 && t.split(' ').length <= 5 && TEAM.test(t); }
+    function fromOverview(o, base) {
+      if (!o) return null;
+      o = o.replace(/\s*\([^)]*\)/g, '').replace(/\bNo\. \d+ /g, '').replace(/^On [^,]{0,40}, /, '')
+           .replace(/^.*?\bas the /, 'The ').replace(/\b(?:undefeated|unbeaten|winless|visiting) /gi, '');
+      var pats = [
+        [/^(?:The )?(.+?) (?:visit|visits|travel to|head to) (?:the )?(.+?)(?= at | for | in |[.,;]|$)/, 'at'],
+        [/^(?:The )?(.+?) (?:host|hosts|play host to|plays host to|welcome|welcomes) (?:the )?(.+?)(?= at | for | in |[.,;]|$)/, 'home'],
+        [/^(?:The )?(.+?) (?:meet|meets|take on|takes on|face|faces|battle|battles) (?:the )?(.+?)(?= at | for | in | during |[.,;]|$)/, 'vs'],
+        [/^(.+?) v\.? (.+?)(?= at |[.,;]|$)/, 'vs']
+      ];
+      for (var i = 0; i < pats.length; i++) {
+        var m = pats[i][0].exec(o), k = pats[i][1];
+        if (!m || !okTeam(m[1]) || !okTeam(m[2])) continue;
+        if (k === 'at') return m[1] + ' at ' + m[2];
+        if (k === 'home') return SOCCER.test(base) ? m[1] + ' vs. ' + m[2] : m[2] + ' at ' + m[1];
+        return m[1] + ' vs. ' + m[2];
+      }
+      return null;
+    }
+    function describe(p) {
+      var ln = liveName(p.Name), name = ln.name, ep = p.EpisodeTitle || '';
+      var r = { live: ln.live, title: name, detail: '', isNew: !!p.IsPremiere };
+      var up = /^Coming up:\s*(.+?)(?: at (\d{1,2}:\d\d ?[AP]M)(?: [A-Z]{2,4})?)?$/i.exec(name);
+      if (up && ep) {
+        // Kickoff = first time the stated clock time comes round from the end of
+        // the placeholder (it runs up to kickoff, or past the edge of the guide).
+        r.title = 'Up next: ' + ep; r.filler = true; r.detail = up[1];
+        var hm = up[2] && /(\d{1,2}):(\d\d) ?([AP]M)/i.exec(up[2]);
+        if (hm) {
+          var k = new Date(Date.parse(p.EndDate) - 6e4);
+          var h = (+hm[1] % 12) + (/p/i.test(hm[3]) ? 12 : 0);
+          var cand = new Date(k); cand.setHours(h, +hm[2], 0, 0);
+          if (cand < k) cand = new Date(cand.getTime() + 864e5);
+          r.kick = cand.getTime();
+          var dl = dayLabel(cand);
+          r.detail += ' · ' + (dl === 'Today' ? 'starts ' : dl + ' ') + fmt(cand) + ' ' + ampm(cand);
+        }
+        return r;
+      }
+      var parts = /^(.+?):\s*(Postgame|Pregame|Full Time|Half ?Time|Highlights|Preview|Replay)$/i.exec(name);
+      var base = parts ? parts[1] : name, phase = parts ? parts[2] : '';
+      var sporty = SPORTY.test(base);
+      var mu = ep && / (at|vs\.?|v) /i.test(ep) ? ep.replace(/^SkyCast\+:\s*/i, '') : (sporty && !phase ? fromOverview(p.Overview, base) : null);
+      if (mu && (sporty || phase)) { r.title = (phase ? phase + ': ' : '') + mu; r.detail = base; return r; }
+      if (sporty) {
+        var v = /^From (?:the )?(.+?)(?= in |[.,;]|$)/.exec(p.Overview || '');
+        if (v) r.detail = 'From ' + v[1];
+      }
+      if (!r.detail) {
+        var se = p.ParentIndexNumber && p.IndexNumber ? 'S' + p.ParentIndexNumber + ' E' + p.IndexNumber : '';
+        r.detail = [se, ep].filter(Boolean).join(' · ');
+      }
+      return r;
+    }
+
+    function build(byCh) {
+      var total = HOURS * 60;
+      var html = '<div class="gg-preview"><div class="gg-pimg"></div><div class="gg-pinfo"></div></div>' +
+        '<div class="gg-ruler"><div class="gg-day"><span class="gg-dayt"></span>' +
+        '<button type="button" tabindex="-1" class="gg-nav gg-back" title="Earlier">‹</button>' +
+        '<button type="button" tabindex="-1" class="gg-nav gg-fwd" title="Later">›</button></div><div class="gg-times"></div></div>' +
+        '<div class="gg-body"><div class="gg-grid">';
+      rows = [];
+      var curSec = null, secCount = {};
+      channels.forEach(function (ch) { secCount[ch._sec] = (secCount[ch._sec] || 0) + 1; });
+      channels.forEach(function (ch, ri) {
+        if (ch._sec !== curSec) {
+          if (curSec !== null) html += '</div>';
+          curSec = ch._sec;
+          html += '<div class="gg-sec"><div class="gg-sech s-' + curSec + '"><i></i>' + esc(SEC_LABEL[curSec] || '') +
+            '<span>' + secCount[curSec] + '</span></div>';
+        }
+        var list = mergeFillers((byCh[ch.Id] || []).slice().sort(function (a, b) { return Date.parse(a.StartDate) - Date.parse(b.StartDate); }));
+        var cells = [], at = 0;
+        list.forEach(function (p) {
+          var s = Math.max(0, mins(Date.parse(p.StartDate))), e = Math.min(total, mins(Date.parse(p.EndDate)));
+          if (e <= s || e <= at) return;
+          if (s > at + 1) cells.push({ s: at, e: s, empty: true });
+          cells.push({ s: Math.max(s, at), e: e, p: p });
+          at = e;
+        });
+        if (at < total - 1) cells.push({ s: at, e: total, empty: true });
+        rows.push({ ch: ch, cells: cells });
+        var img = ch._logo ? '<div class="gg-logo"><img loading="lazy" src="' + ch._logo + '" alt=""></div>'
+          : ch.ImageTags && ch.ImageTags.Primary
+          ? '<div class="gg-logo"><img loading="lazy" data-ch="' + ch.Id + '" src="' + ApiClient.getImageUrl(ch.Id, { type: 'Primary', maxHeight: 160, tag: ch.ImageTags.Primary }) + '" alt=""></div>'
+          : '<span class="gg-chname">' + esc(ch.Name) + '</span>';
+        var fav = isFav(ch);
+        html += '<div class="gg-row" data-r="' + ri + '"><div class="gg-ch">' + img +
+          (ch.Number ? '<span class="gg-num">' + esc(ch.Number) + '</span>' : '') + (fav ? '<span class="gg-star">★</span>' : '') +
+          '</div><div class="gg-track"><div class="gg-lane">';
+        cells.forEach(function (c, ci) {
+          var t, sub, cls = 'gg-cell';
+          if (c.empty && c.e <= mins(Date.now()) + 1) { t = ''; sub = ''; cls += ' empty'; } // ended: Jellyfin drops finished programmes
+          else if (c.empty) { t = esc(ch.Name); sub = 'No guide information'; cls += ' empty'; }
+          else {
+            var d = describe(c.p);
+            t = (d.live ? '<i class="gg-live"></i>' : '') + esc(d.title) + (d.isNew ? '<span class="gg-new">NEW</span>' : '');
+            sub = d.filler ? esc(d.detail) : fmtRange(new Date(c.p.StartDate), new Date(c.p.EndDate)) + (d.detail ? ' · ' + esc(d.detail) : '');
+            cls += kind(c.p);
+          }
+          html += '<button type="button" tabindex="-1" class="' + cls + '" data-r="' + ri + '" data-c="' + ci + '">' +
+            '<span class="gg-t">' + t + '</span><span class="gg-s">' + sub + '</span></button>';
+        });
+        html += '</div></div></div>';
+      });
+      if (curSec !== null) html += '</div>';
+      html += '</div><div class="gg-nowline"></div></div>';
+      if (!channels.length) html = '<div class="gg-msg">No channels to show.</div>';
+      root.innerHTML = html;
+      if (!channels.length) return;
+      grid = root.querySelector('.gg-grid');
+      body = root.querySelector('.gg-body');
+      times = root.querySelector('.gg-times');
+      nowline = root.querySelector('.gg-nowline');
+      prev = root.querySelector('.gg-preview');
+      built = true;
+      layout();
+      wire();
+      var st = restoreState();
+      if (!st) focusCell(cellAt(0, mins(Date.now())), false, true);
+    }
+
+    function cellEl(r, c) { return grid.querySelector('.gg-cell[data-r="' + r + '"][data-c="' + c + '"]'); }
+    function cellAt(r, m) {
+      var cells = rows[r].cells;
+      for (var i = 0; i < cells.length; i++) if (cells[i].s <= m && m < cells[i].e) return cellEl(r, i);
+      return cellEl(r, m <= 0 ? 0 : cells.length - 1);
+    }
+    function info(el) { return rows[+el.dataset.r].cells[+el.dataset.c]; }
+
+    // Size everything from the space left below the header.
+    function layout() {
+      if (!built || !pane.offsetParent) return;
+      pinPage(); // measure from the unscrolled page, or the margin fix below bakes the scroll in
+      // Start right under the menu bar (Jellyfin pads tab content on some layouts).
+      var hdr = Array.prototype.filter.call(document.querySelectorAll('.skinHeader'), function (h) { return h.offsetParent || h.offsetHeight; })[0];
+      if (hdr) {
+        var gapPx = root.getBoundingClientRect().top - hdr.getBoundingClientRect().bottom;
+        if (Math.abs(gapPx) > 1) root.style.marginTop = ((parseFloat(root.style.marginTop) || 0) - gapPx) + 'px';
+      }
+      var w = root.clientWidth || window.innerWidth;
+      var chW = root.querySelector('.gg-ch').offsetWidth;
+      var trackW = w - chW;
+      viewMin = isTv() ? 120 : (w < 768 ? 90 : (w >= 1500 ? 240 : (w >= 1100 ? 180 : 150)));
+      ppm = trackW / viewMin;
+      var gap = isTv() || w < 768 ? Math.max(2, Math.round(window.innerHeight / 300)) : 3;
+      rows.forEach(function (row, r) {
+        row.cells.forEach(function (c, ci) {
+          var el = cellEl(r, ci);
+          el.style.left = Math.round(c.s * ppm) + 'px';
+          el.style.width = Math.max(4, Math.round((c.e - c.s) * ppm) - gap) + 'px';
+        });
+      });
+      var th = '';
+      for (var m = 0; m <= HOURS * 60; m += 30) {
+        th += '<div class="gg-tick" data-m="' + m + '" style="left:' + Math.round(m * ppm) + 'px">' + fmt(new Date(t0 + m * 6e4)) + ' ' + ampm(new Date(t0 + m * 6e4)) + '</div>';
+      }
+      times.innerHTML = '<div class="gg-tlane" style="position:absolute;top:0;bottom:0;left:0;transform:translateX(calc(var(--gg-off,0) * -1px));transition:transform .2s">' + th + '</div>';
+      var top = grid.getBoundingClientRect().top;
+      fits = window.innerHeight - top - 4 >= 200;
+      grid.style.height = Math.max(200, window.innerHeight - top - 4) + 'px';
+      setOff(off, true);
+      tickNow();
+    }
+
+    function setOff(m, force) {
+      m = Math.max(0, Math.min(maxOff(), Math.round(m / 30) * 30));
+      if (m === off && !force) return;
+      off = m;
+      root.style.setProperty('--gg-off', String(Math.round(off * ppm)));
+      // keep the start of programmes that began before the view readable
+      grid.querySelectorAll('.gg-cell').forEach(function (el) {
+        var c = info(el), cut = off - c.s;
+        el.style.paddingLeft = cut > 0 && c.e - off > 10 ? 'calc(.9vw + ' + Math.round(cut * ppm) + 'px)' : '';
+      });
+      var d = root.querySelector('.gg-dayt');
+      if (d) d.textContent = dayLabel(t0 + (off + viewMin / 2) * 6e4);
+      var bk = root.querySelector('.gg-back'), fw = root.querySelector('.gg-fwd');
+      if (bk) bk.disabled = off <= 0;
+      if (fw) fw.disabled = off >= maxOff();
+      tickNow();
+    }
+
+    function tickNow() {
+      if (!built) return;
+      var nm = mins(Date.now());
+      var chW = root.querySelector('.gg-ch').offsetWidth;
+      var x = (nm - off) * ppm;
+      nowline.style.display = x >= 0 && x <= (root.clientWidth - chW) ? '' : 'none';
+      nowline.style.left = Math.round(chW + x) + 'px';
+      grid.querySelectorAll('.gg-cell').forEach(function (el) {
+        var c = info(el);
+        el.classList.toggle('now', c.s <= nm && nm < c.e);
+        el.classList.toggle('past', c.e <= nm);
+      });
+      if (sel) preview(sel, true);
+    }
+
+    function ensureVisible(el) {
+      var c = info(el);
+      if (c.e <= off + 5 || c.s < off && c.e - off < 20) setOff(Math.floor(c.s / 30) * 30);
+      else if (c.s >= off + viewMin - 20) setOff(Math.floor(c.s / 30) * 30 - 30);
+      var row = el.closest('.gg-row'), rh = row.offsetHeight;
+      var y = row.offsetTop, h = grid.clientHeight;
+      var head = row.previousElementSibling && row.previousElementSibling.classList.contains('gg-sech') ? row.previousElementSibling : null;
+      if (head) { // first channel of a section: show the section's header with it
+        var top = y - head.offsetHeight;
+        if (top < grid.scrollTop || y + rh > grid.scrollTop + h) grid.scrollTop = Math.max(0, top);
+        return;
+      }
+      if (y < grid.scrollTop + rh) grid.scrollTop = Math.max(0, y - rh);
+      else if (y + rh > grid.scrollTop + h - rh) grid.scrollTop = y + 2 * rh - h;
+    }
+
+    function focusCell(el, keepAnchor, quiet) {
+      if (!el) return;
+      if (sel) sel.classList.remove('gg-sel');
+      sel = el;
+      el.classList.add('gg-sel');
+      var c = info(el);
+      if (!keepAnchor) anchor = Math.max(c.s + 1, mins(Date.now()));
+      ensureVisible(el);
+      if (!quiet || isTv()) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+      preview(el);
+      saveState();
+    }
+
+    function preview(el, refreshOnly) {
+      var c = info(el), ch = rows[+el.dataset.r].ch, pinfo = prev.querySelector('.gg-pinfo'), pimg = prev.querySelector('.gg-pimg');
+      var nm = mins(Date.now()), onNow = c.s <= nm && nm < c.e;
+      var logo = ch._logo ? '<div class="gg-plogo"><img src="' + ch._logo + '" alt=""></div>' : ch.ImageTags && ch.ImageTags.Primary ? '<div class="gg-plogo"><img data-ch="' + ch.Id + '"' + (darkCh[ch.Id] ? ' class="gg-dark"' : '') + ' src="' + ApiClient.getImageUrl(ch.Id, { type: 'Primary', maxHeight: 160, tag: ch.ImageTags.Primary }) + '" alt=""></div>' : '';
+      var chLine = '<div class="gg-pch">' + logo + esc((ch.Number ? ch.Number + '  ' : '') + ch.Name) + (isFav(ch) ? ' <span class="gg-star">★</span>' : '');
+      if (c.empty) {
+        pinfo.innerHTML = chLine + '</div><div class="gg-ptitle">' + esc(ch.Name) + '</div><div class="gg-pmeta">No guide information</div>';
+        pimg.style.backgroundImage = 'none';
+        return;
+      }
+      var p = c.p, ln = describe(p), s = new Date(p.StartDate), e = new Date(p.EndDate);
+      var badge = ln.live && onNow ? '<span class="gg-badge live">LIVE</span>' : onNow ? '<span class="gg-badge now">ON NOW</span>' :
+        (ln.live ? '<span class="gg-badge live">LIVE</span>' : '');
+      if (ln.filler) { badge = ''; onNow = false; }
+      var meta = ln.filler ? [] : [fmtRange(s, e)];
+      if (ln.filler && ln.kick) meta.push('Kicks off in ' + humanDelta(ln.kick - Date.now()));
+      else if (onNow) meta.push(humanDelta(e - Date.now()) + ' left');
+      else if (c.s > nm) meta.push(dayLabel(s) === 'Today' ? 'Starts in ' + humanDelta(s - Date.now()) : dayLabel(s));
+      var full = p.Overview ? p : ovCache[p.Id];
+      if (ln.detail) meta.push(ln.detail);
+      if (p.OfficialRating || (full && full.OfficialRating)) meta.push(p.OfficialRating || full.OfficialRating);
+      var pct = onNow ? Math.min(100, Math.max(0, (Date.now() - s) / (e - s) * 100)) : 0;
+      pinfo.innerHTML = chLine + badge + '</div>' +
+        '<div class="gg-ptitle">' + esc(ln.title) + (ln.isNew ? '<span class="gg-new">NEW</span>' : '') + '</div>' +
+        '<div class="gg-pmeta">' + esc(meta.join('  ·  ')) + '</div>' +
+        (onNow ? '<div class="gg-pbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' : '') +
+        '<div class="gg-pov">' + esc(full ? full.Overview || '' : '') + '</div>';
+      if (!refreshOnly) {
+        var tag = p.ImageTags && p.ImageTags.Primary;
+        pimg.style.backgroundImage = tag ? 'url("' + ApiClient.getImageUrl(p.Id, { type: 'Primary', maxWidth: 800, tag: tag }) + '")' : 'none';
+      }
+      if (!full && !refreshOnly) {
+        clearTimeout(ovTimer);
+        ovTimer = setTimeout(function () {
+          ApiClient.getJSON(ApiClient.getUrl('LiveTv/Programs/' + p.Id, { userId: ApiClient.getCurrentUserId() })).then(function (d) {
+            ovCache[p.Id] = d || {};
+            if (sel === el) preview(el, true);
+          }).catch(function () { ovCache[p.Id] = {}; });
+        }, 200);
+      }
+    }
+    function humanDelta(ms) {
+      var m = Math.max(1, Math.round(ms / 6e4));
+      if (m < 60) return m + ' min';
+      var h = Math.floor(m / 60), r = m % 60;
+      return h + ' hr' + (r ? ' ' + r + ' min' : '');
+    }
+
+    function activate(el) {
+      var c = info(el), ch = rows[+el.dataset.r].ch, nm = mins(Date.now());
+      saveState();
+      if (c.empty || c.s <= nm) playItem(ch.Id);
+      else location.hash = '#/details?id=' + c.p.Id + '&serverId=' + ApiClient.serverId();
+    }
+
+    function move(dir) {
+      if (!sel) return focusCell(cellAt(0, mins(Date.now())));
+      var r = +sel.dataset.r, ci = +sel.dataset.c, n = rows.length;
+      if (dir === 'left') {
+        var pc = ci > 0 && rows[r].cells[ci - 1];
+        if (pc && !(pc.empty && pc.e <= mins(Date.now()) + 1)) focusCell(cellEl(r, ci - 1)); // not into ended, blank time
+        return;
+      }
+      if (dir === 'right') { if (ci < rows[r].cells.length - 1) focusCell(cellEl(r, ci + 1)); return; }
+      var step = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+      if (dir === 'pgup' || dir === 'pgdn') {
+        // Channel +/-: start of the next section, or of this / the previous one
+        var starts = [];
+        rows.forEach(function (row, i) { if (i === 0 || row.ch._sec !== rows[i - 1].ch._sec) starts.push(i); });
+        var target = r;
+        if (dir === 'pgdn') { for (var k = 0; k < starts.length; k++) if (starts[k] > r) { target = starts[k]; break; } }
+        else { for (var j = starts.length - 1; j >= 0; j--) if (starts[j] < r) { target = starts[j]; break; } }
+        step = target - r;
+      }
+      var nr = Math.max(0, Math.min(n - 1, r + step));
+      if (nr === r) return;
+      var dest = cellAt(nr, Math.max(anchor, mins(Date.now())));
+      focusCell(dest, true);
+      if (dir === 'pgup' || dir === 'pgdn') {
+        // Jellyfin's TV layout centres the focused element after focus; put the
+        // section's header back at the top once it has.
+        var alignHead = function () {
+          var row = dest.closest('.gg-row'), head = row.previousElementSibling;
+          if (head && head.classList.contains('gg-sech')) grid.scrollTop = Math.max(0, row.offsetTop - head.offsetHeight);
+        };
+        setTimeout(alignHead, 30); setTimeout(alignHead, 250);
+      }
+    }
+
+    // Dark, transparent channel logos (CBS, NBC…) vanish on the dark guide: flip them to light.
+    var darkCh = {};
+    function checkLogo(img) {
+      var box = img.parentNode;
+      if (box && box.classList.contains('gg-plogo') && img.naturalWidth && img.naturalHeight) {
+        // preview logo box: as wide as the logo (capped), so the channel name sits next to it
+        var w = img.naturalWidth / img.naturalHeight * box.clientHeight;
+        box.style.width = Math.round(Math.min(w, isTv() || window.innerWidth < 768 ? window.innerWidth * 0.09 : 130)) + 'px';
+      }
+      var id = img.getAttribute('data-ch');
+      if (!id) return;
+      if (darkCh[id] !== undefined) { img.classList.toggle('gg-dark', darkCh[id]); return; }
+      try {
+        var c = document.createElement('canvas'); c.width = 32; c.height = 16;
+        var x = c.getContext('2d'); x.drawImage(img, 0, 0, 32, 16);
+        // Flip only logos that are mostly black/grey ink (CBS, NBC text), not dark colours like ESPN red.
+        var d = x.getImageData(0, 0, 32, 16).data, n = 0, clear = 0, ink = 0;
+        for (var i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 40) { clear++; continue; }
+          n++;
+          var mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+          if (mx < 90 && mx - mn < 40) ink++;
+        }
+        darkCh[id] = !!(n && clear > d.length / 4 * 0.15 && ink / n > 0.5);
+      } catch (e) { darkCh[id] = false; }
+      img.classList.toggle('gg-dark', darkCh[id]);
+    }
+
+    function wire() {
+      wireGrid();
+      root.querySelectorAll('img[data-ch]').forEach(function (im) { if (im.complete && im.naturalWidth) checkLogo(im); });
+      if (wired) return; // root outlives reloads: adding these again doubled every key press and click
+      wired = true;
+      root.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') checkLogo(e.target); }, true);
+      root.addEventListener('keydown', function (e) {
+        var a = arrow(e);
+        if (!a || !document.activeElement || !document.activeElement.classList.contains('gg-cell')) return;
+        if (a === 'up' && sel && +sel.dataset.r === 0) {
+          var tab = document.getElementById('customTabButton_' + IDX);
+          if (tab && tab.offsetParent) { e.preventDefault(); e.stopPropagation(); tab.focus(); }
+          return;
+        }
+        e.preventDefault(); e.stopPropagation();
+        if (a === 'ok') activate(document.activeElement); else move(a);
+      }, true);
+      root.addEventListener('click', function (e) {
+        var nav = e.target.closest && e.target.closest('.gg-nav');
+        if (nav) { setOff(off + (nav.classList.contains('gg-fwd') ? 60 : -60)); return; }
+        var el = e.target.closest && e.target.closest('.gg-cell');
+        if (!el) return;
+        e.preventDefault(); e.stopPropagation();
+        if (el !== sel) focusCell(el, false, true);
+        activate(el);
+      }, true);
+      if (!isTv()) {
+        root.addEventListener('mouseover', function (e) {
+          var el = e.target.closest && e.target.closest('.gg-cell');
+          if (el && el !== sel) { if (sel) sel.classList.remove('gg-sel'); sel = el; el.classList.add('gg-sel'); anchor = Math.max(info(el).s + 1, mins(Date.now())); preview(el); }
+        });
+        // Wheel over the preview or time ruler scrolls the channels, not the page.
+        root.addEventListener('wheel', function (e) {
+          if (!fits || e.ctrlKey || !grid || grid.contains(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) return;
+          e.preventDefault();
+          grid.scrollTop += e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? grid.clientHeight : 1);
+        }, { passive: false });
+      }
+    }
+    function wireGrid() { // the grid is rebuilt on every reload
+      if (!isTv()) {
+        grid.addEventListener('wheel', function (e) {
+          if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+            e.preventDefault();
+            var d = e.shiftKey ? e.deltaY : e.deltaX;
+            if (Math.abs(d) > 8) setOff(off + (d > 0 ? 30 : -30));
+          } else if (fits && !e.ctrlKey && (e.deltaY > 0 ? grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1 : grid.scrollTop <= 0)) {
+            e.preventDefault(); // at the end already: don't let the page take over (no overscroll-behavior on older browsers)
+          }
+        }, { passive: false });
+      }
+      grid.addEventListener('scroll', function () { saveState(); }, { passive: true });
+    }
+
+    // Back from a programme's details (or the player): same channel, programme
+    // and scroll position, as long as it's recent and the guide hasn't moved on.
+    function saveState() {
+      if (!sel) return;
+      var c = info(sel);
+      window[STATE] = { r: +sel.dataset.r, ch: rows[+sel.dataset.r].ch.Id, m: c.s + 1, anchor: anchor, off: off, top: grid.scrollTop, t0: t0, at: Date.now() };
+    }
+    function restoreState() {
+      var st = window[STATE];
+      if (!st || Date.now() - st.at > 30 * 6e4) return false;
+      var r = -1;
+      if (rows[st.r] && rows[st.r].ch.Id === st.ch) r = st.r;
+      else rows.forEach(function (row, i) { if (r < 0 && row.ch.Id === st.ch) r = i; });
+      if (r < 0) return false;
+      grid.scrollTop = st.top;
+      var shift = ((st.t0 || t0) - t0) / 6e4; // the guide may have reloaded from a later start
+      setOff(st.off + shift, true);
+      var el = cellAt(r, Math.max(st.m + shift, 0));
+      focusCell(el, false, true);
+      anchor = Math.max(0, st.anchor + shift);
+      return true;
+    }
+
+    function onActive() {
+      window.scrollTo(0, 0);
+      var se = document.scrollingElement; if (se) se.scrollTop = 0;
+      if (urlSlug() !== SLUG) history.replaceState(history.state, '', '#/home?ctab=' + SLUG);
+      if (!built) { load(); return; }
+      if (Date.now() - t0 > 60 * 6e4) { built = false; load(); return; } // guide moved on: reload
+      layout();
+      if (sel && isTv()) {
+        var a = document.activeElement;
+        if (!a || a === document.body || !pane.contains(a)) {
+          setTimeout(function () { if (pane.classList.contains('is-active')) focusCell(sel, true); }, 50);
+        }
+      }
+    }
+
+    // Back from details/the player: Jellyfin shows the page again without
+    // re-selecting the tab, so put the remote back on the programme.
+    function refocus() {
+      if (!built || !sel || !isTv() || !pane.classList.contains('is-active') || !pane.offsetParent) return;
+      var a = document.activeElement;
+      if (!a || a === document.body || (a.closest && a.closest('.skinHeader'))) focusCell(sel, true);
+    }
+    window.addEventListener('hashchange', function () {
+      if (urlSlug() === SLUG) [300, 900, 2000].forEach(function (ms) { setTimeout(refocus, ms); });
+    });
+    var pg = pane.closest('.page');
+    if (pg) pg.addEventListener('viewshow', function () { setTimeout(refocus, 200); });
+
+    // Down from the header (while this tab is open) goes into the grid.
+    document.addEventListener('keydown', function (e) {
+      if (arrow(e) !== 'down' || !pane.classList.contains('is-active') || !pane.offsetParent || !built) return;
+      var a = document.activeElement;
+      if (!a || !a.closest || !a.closest('.skinHeader')) return;
+      e.preventDefault(); e.stopPropagation();
+      focusCell(sel || cellAt(0, mins(Date.now())), !!sel);
+    }, true);
+
+    window.addEventListener('resize', function () { if (pane.classList.contains('is-active')) layout(); });
+    setInterval(function () { if (built && pane.classList.contains('is-active') && !document.hidden) tickNow(); }, 30000);
+
+    // Leaving this tab for Home/Favorites: drop the parameter again.
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.emby-tab-button');
+      if (b && b.id !== 'customTabButton_' + IDX && urlSlug() === SLUG && !/^customTabButton_/.test(b.id)) {
+        history.replaceState(history.state, '', '#/home');
+      }
+    }, true);
+
+    if (pane.classList.contains('is-active')) onActive();
+    new MutationObserver(function () {
+      if (pane.classList.contains('is-active')) onActive();
+    }).observe(pane, { attributes: true, attributeFilter: ['class'] });
+
+    // Opened directly at #/home?ctab=guide: select this tab once the home page settles.
+    if (urlSlug() === SLUG) {
+      var tries = 0, settled = 0, t = setInterval(function () {
+        var page = pane.closest('.page');
+        var onScreen = page && page.offsetHeight > 0;
+        if (urlSlug() !== SLUG || ++tries > 50) { clearInterval(t); return; }
+        if (!onScreen) return;
+        if (pane.classList.contains('is-active')) { if (++settled >= 3) clearInterval(t); return; }
+        settled = 0;
+        var btn = document.querySelector('.emby-tab-button[data-index="' + (IDX + 2) + '"]');
+        if (btn) btn.click();
+      }, 300);
+    }
+  } // setup
+
+  // Hide the tab for users without Live TV access (e.g. kids' accounts).
+  function gateTab() {
+    if (!window.ApiClient || !ApiClient.getCurrentUser) return;
+    ApiClient.getCurrentUser().then(function (u) {
+      var ok = u && u.Policy && u.Policy.EnableLiveTvAccess;
+      document.querySelectorAll('#customTabButton_' + IDX).forEach(function (b) { b.style.display = ok ? '' : 'none'; });
+    });
+  }
+
+  // Home's "Live TV" card (My Media) opens this Guide instead of Jellyfin's Live TV page.
+  if (!window.ggLiveCard) {
+    window.ggLiveCard = true;
+    document.addEventListener('click', function (e) {
+      var card = e.target.closest && e.target.closest('.card[data-collectiontype="livetv"]');
+      if (!card || !card.closest('.homePage, #indexPage')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var btn = Array.prototype.filter.call(document.querySelectorAll('.emby-tab-button[data-index="' + (IDX + 2) + '"]'), function (b) { return b.offsetParent; })[0];
+      if (btn) { window.scrollTo(0, 0); btn.click(); }
+      else location.hash = '#/home?ctab=' + SLUG;
+    }, true);
+  }
+
+  var me = document.currentScript;
+  var first = me && me.closest('.tabContent');
+  if (first) setup(first);
+  gateTab();
+
+  var flag = 'ggAdopt_' + IDX;
+  if (!window[flag]) {
+    window[flag] = true;
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () {
+        pending = false;
+        document.querySelectorAll('.tabContent[data-index="' + (IDX + 2) + '"]').forEach(function (p) {
+          var r = p.querySelector('.gg-root');
+          if (r && r.dataset.ggHooked) return;
+          if (!r) p.innerHTML = SKELETON;
+          setup(p);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
