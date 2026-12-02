@@ -27,6 +27,9 @@
   .ctl-meta { display: flex; flex-wrap: wrap; align-items: center; padding-top: .5em; margin-bottom: .9em;
       border-top: 1px solid rgba(255,255,255,.55); font-size: .78em; letter-spacing: .14em; text-transform: uppercase; opacity: .92; }
   .ctl-meta > span { margin: .35em .9em 0 0; }
+  /* Progress along the rule above the meta line: fills while the slide is up. */
+  .ctl-meta { position: relative; }
+  .ctl-meta > .ctl-progress { position: absolute; left: 0; top: -1px; height: 2px; width: 0; margin: 0; background: #fff; }
   .ctl-meta .star { color: #f5c518; letter-spacing: 0; }
   .ctl-meta .badge { border: 1px solid rgba(255,255,255,.7); border-radius: .2em; padding: 0 .35em; letter-spacing: .08em; }
   .ctl-plot { font-size: .95em; line-height: 1.5; opacity: .92; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 1.3em; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
@@ -213,6 +216,7 @@
     dots.forEach(function (d, i) { d.classList.toggle('active', i === heroIndex); });
     setBackdrop(slides[heroIndex].getAttribute('data-bg'));
     if (hero.classList.contains('ctl-mb')) positionMbChrome();
+    startTimer();
   }
   function setBackdrop(url) {
     var layers = hero.querySelectorAll('.ctl-bg');
@@ -223,11 +227,57 @@
     next.classList.add('show');
     if (shown !== next) shown.classList.remove('show');
   }
+  // Slide clock (like Media Bar): each slide stays SLIDE_MS while the rule under its title
+  // fills left to right; hovering the banner (or the tab being hidden) pauses both, and
+  // they carry on from where they stopped.
+  var SLIDE_MS = 15000, slideLeft = SLIDE_MS, slideStart = 0, held = true;
+  function bar() { return hero && hero.querySelector('.ctl-slide.active .spec-progress, .ctl-slide.active .ctl-progress'); }
+  function isHeld() {
+    return !pane.classList.contains('is-active') || document.hidden || !hero.offsetParent ||
+      (!isTv() && hero.matches(':hover'));
+  }
+  function freezeBar() {
+    var b = bar(); if (!b) return;
+    var w = getComputedStyle(b).width;
+    b.style.transition = 'none'; b.style.width = w;
+  }
+  function pause() {
+    if (held) return;
+    held = true;
+    clearTimeout(heroTimer);
+    slideLeft = Math.max(0, slideLeft - (Date.now() - slideStart));
+    freezeBar();
+  }
+  function resume() {
+    clearTimeout(heroTimer);
+    if (hero.querySelectorAll('.ctl-slide').length < 2) return;
+    if (isHeld()) { held = false; pause(); return; }
+    held = false;
+    slideStart = Date.now();
+    var b = bar();
+    if (b) { b.style.transition = 'width ' + slideLeft + 'ms linear'; b.style.width = '100%'; }
+    heroTimer = setTimeout(function () {
+      if (isHeld()) { pause(); return; }
+      // Keep the remote on the same button of the next slide (TV focus sits on Play).
+      var a = document.activeElement, kind = null;
+      if (a && hero.contains(a)) kind = a.classList.contains('ctl-more') ? 'more' : (a.classList.contains('ctl-play') ? 'play' : null);
+      showSlide(heroIndex + 1);
+      if (kind) { var t = activeBtn(kind); if (t) t.focus({ preventScroll: true }); }
+    }, slideLeft);
+  }
   function startTimer() {
-    clearInterval(heroTimer);
-    heroTimer = setInterval(function () {
-      if (pane.classList.contains('is-active') && !document.hidden && !hero.matches(':hover') && !hero.contains(document.activeElement)) showSlide(heroIndex + 1);
-    }, 8000);
+    clearTimeout(heroTimer);
+    hero.querySelectorAll('.spec-progress, .ctl-progress').forEach(function (b) { b.style.transition = 'none'; b.style.width = '0%'; });
+    void hero.offsetWidth;
+    slideLeft = SLIDE_MS;
+    held = true;
+    resume();
+    if (!hero.ctlWatch) {
+      hero.ctlWatch = setInterval(function () {
+        if (!hero.isConnected) { clearInterval(hero.ctlWatch); return; }
+        if (held && !isHeld()) resume(); else if (!held && isHeld()) pause();
+      }, 400);
+    }
   }
 
   // Short banner blurb: first sentence if it's brief, else ~150 chars at a word
@@ -259,7 +309,7 @@
     return '<div class="ctl-slide' + (i === 0 ? ' active' : '') + '" data-bg="' + esc(bg) + '">' +
       '<div class="ctl-info">' +
         (logo ? '<img class="ctl-logo" alt="' + esc(item.Name) + '" src="' + logo + '">' : '<h1 class="ctl-name">' + esc(item.Name) + '</h1>') +
-        '<div class="ctl-meta">' + meta.join('') + '</div>' +
+        '<div class="ctl-meta"><span class="ctl-progress"></span>' + meta.join('') + '</div>' +
         '<div class="ctl-plot">' + esc(shortPlot(item.Overview)) + '</div>' +
         '<div class="ctl-btns">' +
           '<button type="button" class="ctl-btn play ctl-play focusable" data-id="' + item.Id + '"><span class="material-icons" aria-hidden="true">play_arrow</span>Play</button>' +
