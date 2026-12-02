@@ -133,16 +133,35 @@ html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview { font-
 html:not(.layout-mobile) .itemDetailPage .itemTags { display: none !important; }
 html:not(.layout-mobile) .itemDetailPage .trackSelections { max-width: 50em; }
 
-/* Desktop: use the full width. Overview on the left, cast/crew/genres/studios in a column
-   on the right, the source/audio/subtitle pickers across one row underneath. */
-html.layout-desktop .itemDetailPage .detailSection { flex-direction: row !important; flex-wrap: wrap; align-items: flex-start; }
-html.layout-desktop .itemDetailPage .detailSectionContent { order: -2; flex: 1 1 55%; min-width: 0; max-width: none !important; margin-right: 4%; }
-html.layout-desktop .itemDetailPage .itemDetailsGroup { order: -1; flex: 1 1 30%; min-width: 0; margin-top: 0 !important; }
-html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem { max-width: none; }
-html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { display: flex; flex-wrap: wrap; flex: 1 1 100%; max-width: none !important; margin-top: 1em; }
-html.layout-desktop .itemDetailPage .trackSelections .selectContainer { flex: 1 1 20em; max-width: 28em; margin: 0 2em .5em 0 !important; }
-html.layout-desktop .itemDetailPage .recordingFields { flex: 1 1 100%; }
-html.layout-desktop .itemDetailPage .detailPagePrimaryContent .detailVerticalSection { flex: 1 1 100%; }
+/* Desktop, as in the mockup: overview on the left; the cast/crew/genres/studios list and the
+   video/audio/subtitle pickers in a narrower column on the right; full width between them */
+html.layout-desktop .itemDetailPage .detailSection {
+  display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(16em, 1fr); column-gap: 4%; align-items: start;
+}
+html.layout-desktop .itemDetailPage .detailSection > * { grid-column: 1 / -1; }
+html.layout-desktop .itemDetailPage .detailSectionContent { grid-column: 1; grid-row: 1 / span 2; min-width: 0; max-width: none !important; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup { grid-column: 2; grid-row: 1; margin-top: 0 !important; font-size: .95em; }
+html.layout-desktop .itemDetailPage .trackSelections { grid-column: 2; grid-row: 2; max-width: none !important; margin-top: .4em; font-size: .95em; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem,
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer { max-width: none; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .label,
+html.layout-desktop .itemDetailPage .trackSelections .selectLabel { color: #8c8c8c; }
+html.layout-desktop .itemDetailPage .detailPagePrimaryContainer { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+html.layout-desktop .itemDetailPage .mainDetailButtons .detailButton { text-shadow: none; }
+
+/* Details pages show the backdrop at full strength, like the mockup (the theme dims it to
+   40% everywhere). Inactive pages carry .hide. Newer browsers only: older TVs skip this. */
+html:has(.itemDetailPage:not(.hide)) .backdropImage { filter: none !important; }
+
+/* The backdrop is the hero: the rows below it sit on solid page colour */
+html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer {
+  background: linear-gradient(180deg, rgba(20,20,20,0) 0, #141414 4em) !important;
+}
+
+/* TV: the mockup's 5% safe area and a bigger title logo */
+html.layout-tv .itemDetailPage .detailRibbon,
+html.layout-tv .itemDetailPage .detailPagePrimaryContent { padding-left: 5% !important; padding-right: 5% !important; }
+html.layout-tv .itemDetailPage .detailLogo { margin-left: 5% !important; width: 33vw; height: 10.5vw; max-width: none; }
 
 /* Rows below the hero line up with the hero instead of the old poster column */
 html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer,
@@ -150,6 +169,7 @@ html:not(.layout-mobile) .itemDetailPage .detailPageContent { margin-left: 0 !im
 /* Everything in those rows gets the hero's 4% inset: titles and scrollers, and also the
    season grid, episode list and schedule lists, which are not scrollers */
 html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer .detailVerticalSection > * { padding-left: 4% !important; margin-left: 0 !important; }
+html.layout-tv .itemDetailPage .detailPageSecondaryContainer .detailVerticalSection > * { padding-left: 5% !important; }
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent .detailVerticalSection > .sectionTitle,
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent .itemsContainer { margin-left: 0 !important; padding-left: 0 !important; }
 

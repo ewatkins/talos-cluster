@@ -56,7 +56,14 @@ for that device; Jellyfin never shows the details banner in TV layout.
 Keep this CSS to selectors and properties that older webOS browsers understand
 (Chromium 68 on 2020 LG TVs): no `:is()`, `:where()`, `:has()`, `inset` or flex
 `gap`. A rule using one of them is silently dropped on the TV while still
-working in a desktop browser.
+working in a desktop browser. The one exception is the `:has()` rule that undims
+the backdrop on details pages: it is a nice-to-have that older TVs may skip, so
+it stays in a rule of its own.
+
+The look follows the [Jellyfin Details Page mockup](https://claude.ai/artifact/NmRCgWf3oz7KGG9CYJ492i)
+(movie and series, computer and LG TV). Jellyfin's page structure limits how
+close CSS alone can get: series pages show season cards rather than the
+mockup's episode list, and the track pickers stay dropdowns.
 
 ## Guide layouts
 
