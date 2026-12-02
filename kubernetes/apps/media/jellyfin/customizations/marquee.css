@@ -1938,3 +1938,6 @@
 .ctl-hero.ctl-mb + .ctl,
 .ctl-hero + .homeSectionsContainer { position: relative; z-index: 1; margin-top: 0 !important; }
 .ctl-mb .dots-container .dot, .ctl-mb .arrow { cursor: pointer; }
+
+/* PC: title block (and the rows under it) a bit higher, so less empty backdrop above the title */
+html:not(.layout-tv) .ctl-hero.ctl-mb.layout-marquee { --slideshow-content-top: 60vh; }
