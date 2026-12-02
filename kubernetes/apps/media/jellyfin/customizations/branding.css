@@ -129,13 +129,26 @@ html.layout-tv .itemDetailPage .mainDetailButtons .detailButton.detailButton:not
 /* Overview above the track pickers, and quieter extras */
 html:not(.layout-mobile) .itemDetailPage .detailSection { display: flex !important; flex-direction: column; }
 html:not(.layout-mobile) .itemDetailPage .detailSectionContent { order: -1; max-width: 50em; }
-html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview {
-  font-size: 1.1em; line-height: 1.5;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview { font-size: 1.1em; line-height: 1.5; }
+/* The whole overview, no Show more / Show less toggle */
+html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview.detail-clamp-text {
+  display: block !important; -webkit-line-clamp: none !important; max-height: none !important; overflow: visible !important;
 }
-html.layout-tv .itemDetailPage .detailSectionContent .overview { -webkit-line-clamp: 3; }
-html:not(.layout-mobile) .itemDetailPage .overview-controls { justify-content: flex-start !important; }
-html:not(.layout-mobile) .itemDetailPage .overview-expand { padding-left: 0 !important; margin-left: 0 !important; }
+html:not(.layout-mobile) .itemDetailPage .overview-controls { display: none !important; }
+
+/* IMDb / TMDB / TheTVDB links: out of the hero, at the very bottom of the page (they live inside
+   the overview block, so they are positioned against the page wrapper, below the last row) */
+html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer { padding-bottom: 5em !important; }
+html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContainer,
+html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent,
+html:not(.layout-mobile) .itemDetailPage .detailSection,
+html:not(.layout-mobile) .itemDetailPage .detailSectionContent { position: static !important; }
+html:not(.layout-mobile) .itemDetailPage .itemExternalLinks:not(.hide) {
+  position: absolute !important; left: 4%; bottom: 2em; margin: 0 !important; font-size: .9em !important; color: #e5e5e5;
+}
+html.layout-tv .itemDetailPage .itemExternalLinks:not(.hide) { left: 5%; }
+html:not(.layout-mobile) .itemDetailPage .itemExternalLinks:not(.hide)::before { content: "Links: "; color: #8c8c8c; font-weight: 400; }
+html:not(.layout-mobile) .itemDetailPage .itemExternalLinks a { font-weight: 400 !important; color: #e5e5e5 !important; }
 html:not(.layout-mobile) .itemDetailPage .itemTags { display: none !important; }
 html:not(.layout-mobile) .itemDetailPage .trackSelections { max-width: 50em; }
 
