@@ -228,13 +228,12 @@
     if (shown !== next) shown.classList.remove('show');
   }
   // Slide clock (like Media Bar): each slide stays SLIDE_MS while the rule under its title
-  // fills left to right; hovering the banner (or the tab being hidden) pauses both, and
-  // they carry on from where they stopped.
+  // fills left to right; it keeps going under the mouse, and only pauses while the tab
+  // is hidden or another tab is open, carrying on from where it stopped.
   var SLIDE_MS = 15000, slideLeft = SLIDE_MS, slideStart = 0, held = true;
   function bar() { return hero && hero.querySelector('.ctl-slide.active .spec-progress, .ctl-slide.active .ctl-progress'); }
   function isHeld() {
-    return !pane.classList.contains('is-active') || document.hidden || !hero.offsetParent ||
-      (!isTv() && hero.matches(':hover'));
+    return !pane.classList.contains('is-active') || document.hidden || !hero.offsetParent;
   }
   function freezeBar() {
     var b = bar(); if (!b) return;
