@@ -173,8 +173,23 @@ html.layout-desktop .itemDetailPage .trackSelections:not(.hide) {
 /* Two separate cards: people/genres/studio, then video/audio/subtitles */
 html.layout-desktop .itemDetailPage .itemDetailsGroup,
 html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius: .6em; }
-html.layout-desktop .itemDetailPage .itemDetailsGroup { padding-bottom: .6em; }
-html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { margin-top: 1.6em !important; padding-bottom: .6em; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup,
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { padding: .9em 1.1em !important; }
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { margin-top: 1.6em !important; }
+/* Even padding above and below: no stray gap under the last line of either card */
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem:not(.hide):last-child,
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer:last-child { margin-bottom: 0 !important; }
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer:not(.hide) { align-items: center !important; min-height: 1.9em; }
+
+/* Pickers with a real choice look like controls: an outlined pill with the arrow inside */
+html.layout-desktop .itemDetailPage .trackSelections .detailTrackSelect:not(:disabled) {
+  background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.4) !important; border-radius: .4em !important;
+  padding: .2em 2em .2em .6em !important; margin-left: .3em; cursor: pointer;
+}
+html.layout-desktop .itemDetailPage .trackSelections .detailTrackSelect:not(:disabled):hover {
+  background: rgba(255,255,255,.18) !important; border-color: rgba(255,255,255,.7) !important;
+}
+html.layout-desktop .itemDetailPage .trackSelections .detailTrackSelect:not(:disabled) ~ .selectArrowContainer { margin-left: -1.8em !important; color: #fff; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem:not(.hide) { display: block !important; margin: 0 0 .45em !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { display: inline !important; margin: 0 !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label::after,
