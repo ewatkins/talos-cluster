@@ -3,7 +3,7 @@
 Run by the jellyfin-customizations-sync Job. Everything goes through Jellyfin's
 API and takes effect at once (no restart):
 
-- branding.css -> Dashboard > General > Custom CSS (branding config)
+- branding.css + marquee.css -> Dashboard > General > Custom CSS (branding config)
 - *.html       -> tabs of the Custom Tabs plugin, matched by title
 
 Only the fields listed here are written; everything else in those configs
@@ -20,7 +20,7 @@ import urllib.request
 URL = os.environ["JELLYFIN_URL"].rstrip("/")
 AUTH = {"Authorization": 'MediaBrowser Token="%s"' % os.environ["JELLYFIN_API_KEY"]}
 SRC = os.environ.get("SRC_DIR", "/src")
-BRANDING_CSS = "branding.css"
+CUSTOM_CSS = ("branding.css", "marquee.css")  # concatenated in this order
 TABS = {"Movies": "movies.html", "Shows": "shows.html", "Guide": "guide.html"}  # tab title -> file
 
 
@@ -70,7 +70,7 @@ def sync(label, path, apply):
 
 
 def apply_branding(cfg):
-    css = read(BRANDING_CSS)
+    css = "\n".join(read(name) for name in CUSTOM_CSS)
     if cfg.get("CustomCss") == css:
         return []
     cfg["CustomCss"] = css

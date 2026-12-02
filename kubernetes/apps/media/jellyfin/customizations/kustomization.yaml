@@ -10,6 +10,7 @@ configMapGenerator:
   - name: jellyfin-customizations
     files:
       - branding.css
+      - marquee.css
       - movies.html
       - shows.html
       - guide.html

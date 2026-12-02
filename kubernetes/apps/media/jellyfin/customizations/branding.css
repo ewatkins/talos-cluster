@@ -8,6 +8,7 @@
 @import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/rounding.css');
 @import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/base.css');@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/accentlist.css');@import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/fixes.css');
 @import url('https://cdn.jsdelivr.net/gh/CTalvio/Ultrachromic/fixes.css');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 :root {--accent: 98.00787045,121.00999580324999,204.99450000000002;}
 .backdropImage {filter: blur(18px);}
 .backdropImage {filter: saturate(120%);}
@@ -15,13 +16,13 @@
 .backdropImage {filter: brightness(40%);}
 :root {--rounding: 12px;}
 
-/* Hide Media Bar on TV layouts (LG/webOS etc.) - it has no per-device toggle (upstream #203) */
-.layout-tv #slides-container,
-.layout-tv .bar-loading { display: none !important; }
-.layout-tv .homeSectionsContainer { margin-top: 0 !important; }
-
-/* Stop Media Bar's slide image leaking into the fixed page backdrop (upstream #180) */
+/* Home's banner is now our own marquee (movies.html/shows.html + marquee.css), the same as the
+   Movies and Shows tabs. While the Media Bar plugin is still installed, keep its slideshow and
+   its push-down of the Home rows out of the way; these rules do nothing once it is removed. */
+#slides-container,
+.bar-loading,
 .backdropContainer .slideshow-page-backdrop { display: none !important; }
+#indexPage .homeSectionsContainer { margin-top: 0 !important; }
 
 /* Home Screen Sections Live TV row: black cards, image fits the card. Channel logos come
    pre-padded onto 16:9 from dispatcharr-epg-logos, so no per-card padding is needed. */
@@ -42,11 +43,6 @@
   border-radius: var(--rounding, .5em);
 }
 
-/* Home (PC): first row closer to Media Bar's dots/arrows, matching the Movies/Shows tabs.
-   Media Bar places its dots under the buttons and shrinks that gap if rows come closer. */
-html:not(.layout-tv) #indexPage .homeSectionsContainer {
-  margin-top: calc(var(--slideshow-content-top) - var(--slideshow-page-offset, 0px) - var(--slideshow-dots-reserve, 1.75rem) - 51px);
-}
 
 /* ===== Details pages (movies, shows, episodes): Netflix-style hero ===== */
 /* Scoped to desktop and TV layouts; phones keep Jellyfin's own layout. */

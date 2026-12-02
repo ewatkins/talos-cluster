@@ -64,41 +64,6 @@
 <div class="ctl-hero"></div><div class="sections ctl"><div class="padded-left" style="padding-top:2em;opacity:.6">Loading…</div></div>
 <script>
 (function () {
-  // Home's Media Bar places its dots/arrows from document.querySelector(
-  // '.homeSectionsContainer'), which can be a hidden stale copy of the home page
-  // (e.g. Guide -> Home button). Redo its maths against the visible rows.
-  if (!window.ctlMbDotFix) {
-    window.ctlMbDotFix = true;
-    var fixMbDots = function () {
-      window.ctlMbDotPending = false;
-      var c = document.getElementById('slides-container');
-      if (!c || !c.offsetParent) return;
-      var slide = c.querySelector('.slide.active'), dots = c.querySelector('.dots-container');
-      var btns = slide && slide.querySelector('.button-container');
-      if (!dots || !btns) return;
-      var content = slide.querySelector('.slide-content');
-      var ct = c.getBoundingClientRect().top;
-      var anchor = Math.max(btns.getBoundingClientRect().bottom, content ? content.getBoundingClientRect().bottom : 0) - ct;
-      var rows = Array.prototype.filter.call(document.querySelectorAll('.homeSectionsContainer'), function (r) { return r.offsetParent; })[0];
-      var dh = dots.getBoundingClientRect().height || 6;
-      var slack = rows ? rows.getBoundingClientRect().top - ct - anchor - dh : Infinity;
-      var gap = Math.max(2, Math.min(Math.round(c.clientHeight * 0.022), isFinite(slack) ? Math.floor(slack / 2) : Infinity));
-      var top = Math.round(anchor + gap);
-      if (dots.style.top !== top + 'px') dots.style.top = top + 'px';
-      c.querySelectorAll('.arrow').forEach(function (a) {
-        var t = (top - Math.round(a.offsetHeight / 2) + 3) + 'px';
-        if (a.style.top !== t) a.style.top = t;
-      });
-    };
-    var schedMbDots = function () {
-      if (window.ctlMbDotPending) return;
-      window.ctlMbDotPending = true;
-      setTimeout(fixMbDots, 60);
-    };
-    new MutationObserver(schedMbDots).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
-    window.addEventListener('resize', schedMbDots);
-    window.addEventListener('hashchange', function () { [100, 600, 1500].forEach(function (ms) { setTimeout(fixMbDots, ms); }); });
-  }
   // Custom tab "Shows": Netflix-style rows built with Jellyfin's own home-row
   // markup (verticalSection / emby-scroller / card classes), so they look and
   // behave like the home page rows. Reachable at #/home?ctab=shows.
@@ -110,9 +75,17 @@
   // Custom Tabs only fills the first copy's panes. So everything is scoped to a
   // pane passed in, and new empty copies of this tab's pane are adopted below.
   function setup(pane) {
-  var root = pane && pane.querySelector('.ctl');
+  // Home mode: the same banner above Jellyfin's own Home rows, movies and shows mixed.
+  var HOME = !!pane && pane.dataset.ctlHome === '1';
+  var root = pane && pane.querySelector(HOME ? '.homeSectionsContainer' : '.ctl');
   if (!root || root.dataset.ctlHooked) return;
   root.dataset.ctlHooked = '1';
+  var KEY = HOME ? 'home' : SLUG;
+  if (HOME && !pane.querySelector('.ctl-hero')) {
+    var newHero = document.createElement('div');
+    newHero.className = 'ctl-hero';
+    root.parentNode.insertBefore(newHero, root);
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -192,11 +165,11 @@
   // larger random batch and filter on the UserData that comes back with it.
   function getItems(query, limit) {
     var q = Object.assign({
-      Recursive: true, IncludeItemTypes: TYPE, SortBy: 'Random',
+      Recursive: true, IncludeItemTypes: HOME ? 'Movie,Series' : TYPE, SortBy: 'Random',
       ImageTypeLimit: 1, EnableUserData: true
     }, query);
     var played = q.IsPlayed;
-    if (TYPE === 'Series' && played !== undefined) {
+    if ((TYPE === 'Series' || HOME) && played !== undefined) {
       delete q.IsPlayed;
       q.Limit = limit * 3;
     } else {
@@ -204,7 +177,7 @@
     }
     return ApiClient.getItems(ApiClient.getCurrentUserId(), q).then(function (res) {
       var items = (res && res.Items) || [];
-      if (TYPE === 'Series' && played !== undefined) {
+      if ((TYPE === 'Series' || HOME) && played !== undefined) {
         items = items.filter(function (i) { return !!(i.UserData && i.UserData.Played) === played; });
       }
       return items.slice(0, limit);
@@ -277,10 +250,10 @@
     var meta = [];
     if (item.ProductionYear) meta.push('<span>' + esc(item.ProductionYear) + '</span>');
     if (item.CommunityRating) meta.push('<span><span class="star">★</span> ' + item.CommunityRating.toFixed(1) + '</span>');
-    if (TYPE === 'Movie' && item.RunTimeTicks) {
+    if (item.Type === 'Movie' && item.RunTimeTicks) {
       var m = Math.round(item.RunTimeTicks / 6e8); meta.push('<span>' + (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm</span>');
     }
-    if (TYPE === 'Series' && item.ChildCount) meta.push('<span>' + item.ChildCount + (item.ChildCount === 1 ? ' season' : ' seasons') + '</span>');
+    if (item.Type === 'Series' && item.ChildCount) meta.push('<span>' + item.ChildCount + (item.ChildCount === 1 ? ' season' : ' seasons') + '</span>');
     if (item.Genres && item.Genres.length) meta.push('<span>' + esc(item.Genres.slice(0, 2).join(' · ')) + '</span>');
     if (item.OfficialRating) meta.push('<span class="badge">' + esc(item.OfficialRating) + '</span>');
     return '<div class="ctl-slide' + (i === 0 ? ' active' : '') + '" data-bg="' + esc(bg) + '">' +
@@ -328,7 +301,7 @@
 
   // Right on the last card of a row wraps back to the first card.
   root.addEventListener('keydown', function (e) {
-    if (arrow(e) !== 'right') return;
+    if (HOME || arrow(e) !== 'right') return;
     var a = document.activeElement, card = a && a.closest && a.closest('.card');
     var row = card && card.closest('.verticalSection');
     if (!row) return;
@@ -353,27 +326,13 @@
   }, true);
 
   // --- PC: render exactly like Media Bar on Home ----------------------------
-  // Same markup and class names as Media Bar's marquee layout, styled by a live
+  // Same markup and class names as Media Bar's marquee layout, styled by a
   // copy of Media Bar's own stylesheet with "#slides-container" renamed to
-  // ".ctl-mb" (fetched from the plugin, so it follows Media Bar updates). TV keeps
-  // the Chrome-79-safe banner above; Home has no Media Bar on TV.
-  function ensureMbCss() {
-    if (document.getElementById('ctl-mb-css')) return;
-    var st = document.createElement('style');
-    st.id = 'ctl-mb-css';
-    document.head.appendChild(st);
-    fetch(ApiClient.getUrl('MediaBar/slideshowpure.css')).then(function (r) { return r.text(); }).then(function (css) {
-      st.textContent = css.replace(/#slides-container/g, '.ctl-mb') + '\n' +
-        /* our container: in-flow, behind the header like Home, rows overlap its bottom */
-        '.ctl-hero.ctl-mb{position:relative!important;top:auto!important;left:auto!important;width:100%!important;height:var(--slideshow-height,100vh)!important;max-height:none!important;overflow:hidden!important;margin-bottom:calc(-1 * (100vh - var(--slideshow-rows-top, 74vh)))!important}\n' +
-        '.ctl-hero.ctl-mb + .ctl{position:relative;z-index:1}\n' +
-        '.ctl-mb .dots-container .dot, .ctl-mb .arrow{cursor:pointer}\n';
-      // the banner's size changes once this CSS lands: re-place dots/arrows/rows,
-      // then reveal (hidden until now so it doesn't jump into place)
-      window.ctlMbCssReady = true;
-      document.querySelectorAll('.ctl-mb').forEach(function (h) { h.dispatchEvent(new CustomEvent('ctlreposition')); h.style.visibility = ''; });
-    });
-  }
+  // ".ctl-mb" (shipped in Custom CSS as marquee.css). TV keeps
+  // the Chrome-79-safe banner above; Home uses this same banner.
+  // The marquee styles ship in Jellyfin's Custom CSS (marquee.css, a scoped copy of
+  // Media Bar's stylesheet), so they are always there: nothing to fetch.
+  function ensureMbCss() { window.ctlMbCssReady = true; }
 
   function mbSlideHtml(item, i) {
     var sid = ApiClient.serverId();
@@ -382,10 +341,10 @@
     var spec = [];
     if (item.ProductionYear) spec.push('<span class="spec-item spec-year">' + esc(item.ProductionYear) + '</span>');
     if (item.CommunityRating) spec.push('<span class="spec-item spec-rating"><span class="material-icons community-rating-star star" aria-hidden="true"></span>' + item.CommunityRating.toFixed(1) + '</span>');
-    if (TYPE === 'Movie' && item.RunTimeTicks) {
+    if (item.Type === 'Movie' && item.RunTimeTicks) {
       var m = Math.round(item.RunTimeTicks / 6e8); spec.push('<span class="spec-item spec-runtime">' + (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm</span>');
     }
-    if (TYPE === 'Series' && item.ChildCount) spec.push('<span class="spec-item spec-runtime">' + item.ChildCount + (item.ChildCount === 1 ? ' Season' : ' Seasons') + '</span>');
+    if (item.Type === 'Series' && item.ChildCount) spec.push('<span class="spec-item spec-runtime">' + item.ChildCount + (item.ChildCount === 1 ? ' Season' : ' Seasons') + '</span>');
     if (item.Genres && item.Genres.length) spec.push('<span class="spec-item spec-genre">' + esc(item.Genres.slice(0, 2).join(' · ')) + '</span>');
     if (item.OfficialRating) spec.push('<span class="spec-cert">' + esc(item.OfficialRating) + '</span>');
     var fav = item.UserData && item.UserData.IsFavorite;
@@ -547,7 +506,7 @@
   // TV, the selected card) instead of re-randomising. A full reload, or 30
   // minutes, gives fresh picks.
   var state = { rows: [] }, restoring = null;
-  function stateKey() { return 'ctlState_' + SLUG + '_' + ApiClient.getCurrentUserId(); }
+  function stateKey() { return 'ctlState_' + KEY + '_' + ApiClient.getCurrentUserId(); }
   function scrollers() { return root.querySelectorAll('.verticalSection .emby-scroller, .verticalSection [is="emby-scroller"]'); }
   function snapshot() {
     if (!state.heroItems && !state.rows.length) return;
@@ -600,6 +559,17 @@
     if (!window.ApiClient || !ApiClient.getCurrentUserId()) { setTimeout(render, 300); return; }
     loaded = true;
     var saved = window[stateKey()];
+    if (HOME) {
+      // Home's rows are Jellyfin's; only the banner is ours. Same titles for 30 min.
+      var fresh = saved && saved.heroItems && Date.now() - saved.t < 30 * 60 * 1000;
+      state = { rows: [] };
+      loadHero(fresh ? saved.heroItems : null).then(function () {
+        if (fresh && saved.heroIndex) showSlide(saved.heroIndex);
+        state.t = Date.now();
+        window[stateKey()] = state;
+      });
+      return;
+    }
     if (saved && saved.rows && saved.rows.length && Date.now() - saved.t < 30 * 60 * 1000) {
       restoring = saved;
       state = { rows: saved.rows.slice() };
@@ -657,12 +627,12 @@
     render();
     [50, 400, 1200].forEach(function (ms) { setTimeout(positionMbChrome, ms); });
     tvFocus();
-    if (urlSlug() !== SLUG) history.replaceState(history.state, '', '#/home?ctab=' + SLUG);
+    if (!HOME && urlSlug() !== SLUG) history.replaceState(history.state, '', '#/home?ctab=' + SLUG);
   }
   // Leaving this tab for Home/Favorites: drop the parameter again.
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.emby-tab-button');
-    if (b && b.id !== 'customTabButton_' + IDX && urlSlug() === SLUG && !/^customTabButton_/.test(b.id)) {
+    if (!HOME && b && b.id !== 'customTabButton_' + IDX && urlSlug() === SLUG && !/^customTabButton_/.test(b.id)) {
       history.replaceState(history.state, '', '#/home');
     }
   }, true);
@@ -675,7 +645,7 @@
   // Opened directly at #/home?ctab=<slug>: select this tab once this copy of the
   // home page is the one on screen and the home page has finished its own setup
   // (which selects Home and would otherwise undo an early click).
-  if (urlSlug() === SLUG) {
+  if (!HOME && urlSlug() === SLUG) {
     var tries = 0, settled = 0, t = setInterval(function () {
       var page = pane.closest('.page');
       var onScreen = page && !page.classList.contains('hide') && pane.offsetParent !== null || (page && page.offsetHeight > 0);
@@ -703,6 +673,24 @@
   var first = me && me.closest('.tabContent');
   if (first) setup(first);
   fixTabFocus();
+
+  if (!window.ctlHomeAdopt) {
+    window.ctlHomeAdopt = true;
+    var adoptHome = function () {
+      document.querySelectorAll('#indexPage .tabContent[data-index="0"]').forEach(function (p) {
+        if (p.dataset.ctlHome === '1' || !p.querySelector('.homeSectionsContainer')) return;
+        p.dataset.ctlHome = '1';
+        setup(p);
+      });
+    };
+    adoptHome();
+    var homePending = false;
+    new MutationObserver(function () {
+      if (homePending) return;
+      homePending = true;
+      requestAnimationFrame(function () { homePending = false; adoptHome(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
 
   var flag = 'ctlAdopt_' + IDX;
   if (!window[flag]) {
