@@ -53,6 +53,11 @@ and round cast photos. On TV the focused button just changes to the accent colou
 The TV app only shows a backdrop when **Settings → Display → Backdrops** is on
 for that device; Jellyfin never shows the details banner in TV layout.
 
+Keep this CSS to selectors and properties that older webOS browsers understand
+(Chromium 68 on 2020 LG TVs): no `:is()`, `:where()`, `:has()`, `inset` or flex
+`gap`. A rule using one of them is silently dropped on the TV while still
+working in a desktop browser.
+
 ## Guide layouts
 
 - **TV** (`html.layout-tv`, e.g. the LG webOS app): viewport-scaled sizes, 2 hours
