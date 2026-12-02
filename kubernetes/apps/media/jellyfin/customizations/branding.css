@@ -57,6 +57,25 @@ html.layout-desktop #itemDetailPage.itemDetailPage { margin-top: 0 !important; p
 
 /* No poster column: the backdrop is the artwork */
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContainer > .detailImageContainer { display: none !important; }
+/* ...except when the item has no title logo (people, and anything else without one): then its
+   photo/poster is the only picture, so lay the page out as a profile, photo on the left and the
+   name, buttons and text in one column beside it */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer {
+  display: grid !important; grid-template-columns: 13em minmax(0, 1fr); column-gap: 2.5em; align-items: start;
+  padding: 0 4% !important; box-sizing: border-box;
+}
+html.layout-tv .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer { grid-template-columns: 14vw minmax(0, 1fr); padding: 0 5% !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailImageContainer {
+  display: block !important; position: static !important; float: none !important; grid-column: 1; grid-row: 1 / span 2;
+  width: auto !important; margin: 0 !important; padding: 0 !important;
+}
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailRibbon,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailPagePrimaryContent {
+  grid-column: 2; padding-left: 0 !important; padding-right: 0 !important;
+}
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailImageContainer .card {
+  position: relative !important; top: auto !important; left: auto !important; transform: none !important; width: 100% !important; margin: 0 !important;
+}
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContainer { display: block !important; padding-left: 0 !important; }
 html:not(.layout-mobile) .itemDetailPage .detailRibbon,
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent { padding-left: 4% !important; padding-right: 4% !important; margin: 0 !important; width: auto !important; }
@@ -176,6 +195,8 @@ html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius:
 html.layout-desktop .itemDetailPage .itemDetailsGroup,
 html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { padding: .9em 1.1em !important; }
 html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { margin-top: 1.6em !important; }
+/* No glass card when there is nothing in it (people have no genres/studios). Desktop only, so :has() is fine */
+html.layout-desktop .itemDetailPage .itemDetailsGroup:not(:has(.detailsGroupItem:not(.hide))) { display: none !important; }
 /* Even padding above and below: no stray gap under the last line of either card */
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem:not(.hide):last-child,
 html.layout-desktop .itemDetailPage .trackSelections .selectContainer:last-child { margin-bottom: 0 !important; }
