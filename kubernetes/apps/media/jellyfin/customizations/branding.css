@@ -76,6 +76,74 @@ html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperCo
 html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailImageContainer .card {
   position: relative !important; top: auto !important; left: auto !important; transform: none !important; width: 100% !important; margin: 0 !important;
 }
+
+/* ===== Person (cast/crew) pages: the profile layout above, styled ===== */
+/* Backdrop: Jellyfin also draws the photo into a phone-only container; reuse it full screen,
+   blurred and dimmed, behind the page (fixed, under the content of the page wrapper) */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer {
+  display: block !important; position: fixed !important; top: 0; right: 0; bottom: 0; left: 0; z-index: -1;
+  margin: 0 !important; padding: 0 !important; width: auto !important; pointer-events: none; overflow: hidden;
+}
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .card,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .cardBox,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .cardScalable {
+  position: absolute !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto !important; height: auto !important;
+  max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; transform: none !important; box-shadow: none !important; border-radius: 0 !important; background: none !important;
+}
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .cardPadder { display: none !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .cardImageContainer {
+  position: absolute !important; top: -8% !important; right: -8% !important; bottom: -8% !important; left: -8% !important; width: auto !important; height: auto !important;
+  background-size: cover !important; background-position: center 20% !important;
+  filter: blur(48px) saturate(1.3) brightness(.3); border-radius: 0 !important;
+}
+/* Darker towards the edges and the bottom, so text and the rows below always sit on dark */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(20,20,20,.1) 0%, rgba(20,20,20,.55) 60%, rgba(20,20,20,.85) 100%),
+              linear-gradient(0deg, rgb(20,20,20) 0%, rgba(20,20,20,0) 45%);
+}
+/* Jellyfin puts the name/buttons block on its own layer (z-index 2); on person pages drop that,
+   so the background above (which lives inside it) stays behind the bio and the rows */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailRibbon { position: static !important; z-index: auto !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .cardOverlayContainer,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .infoWrapper > .detailImageContainer .cardIndicators { display: none !important; }
+
+/* Photo: bigger, rounded, lifted off the page */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer { grid-template-columns: 16em minmax(0, 1fr) !important; column-gap: 3em !important; }
+html.layout-tv .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer { grid-template-columns: 17vw minmax(0, 1fr) !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailImageContainer .cardScalable,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailImageContainer .cardImageContainer { border-radius: 1em !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailPagePrimaryContainer > .detailImageContainer .cardScalable { box-shadow: 0 18px 50px rgba(0,0,0,.6) !important; }
+
+/* Name large and bold */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .nameContainer .itemName,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .nameContainer h1,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .nameContainer h3 { font-size: 2.6em !important; font-weight: 800 !important; letter-spacing: -.01em; line-height: 1.1; margin: .1em 0 .2em !important; }
+
+/* Born / died / birthplace as tags */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent > p#itemBirthday:not(.hide),
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent > p#itemDeathDate:not(.hide),
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent > p#itemBirthLocation:not(.hide) {
+  display: inline-block; margin: 0 .5em .6em 0 !important; padding: .35em .9em; border-radius: 2em;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: .9em; color: #e5e5e5;
+}
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent > p#itemBirthLocation a { font-weight: 400 !important; color: #e5e5e5 !important; }
+
+/* Bio: comfortable measure and line height */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent .overview { max-width: 46em; line-height: 1.65 !important; color: #dcdcdc; margin-bottom: 1.2em; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent .overview p { margin: 0 0 .9em; }
+
+/* Filmography: section titles like the rest of the page */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type] .sectionTitle { font-weight: 700 !important; font-size: 1.35em !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type] { margin-top: 1.5em; }
+
+/* Shows, not episodes: hide Episodes when there is a Shows section; when there are only episodes
+   (guest roles), call the section Shows and lead each card with the show's name */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Series"]:not(.hide) ~ .verticalSection[data-type="Episode"] { display: none !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Episode"] .sectionTitle { font-size: 0 !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Episode"] .sectionTitle::after { content: "Shows"; font-size: 1.35rem; font-weight: 700; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Episode"] .cardText-first { font-weight: 600; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Episode"] .cardText-secondary { opacity: .7; }
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContainer { display: block !important; padding-left: 0 !important; }
 html:not(.layout-mobile) .itemDetailPage .detailRibbon,
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent { padding-left: 4% !important; padding-right: 4% !important; margin: 0 !important; width: auto !important; }
