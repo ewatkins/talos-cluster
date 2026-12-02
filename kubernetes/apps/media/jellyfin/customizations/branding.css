@@ -148,16 +148,26 @@ html.layout-desktop .itemDetailPage .detailSection > * { grid-column: 1 / -1; }
 html.layout-desktop .itemDetailPage .detailSectionContent { grid-column: 1; grid-row: 1 / span 2; min-width: 0; max-width: none !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup { grid-column: 2; grid-row: 1; margin-top: 0 !important; font-size: .95em; }
 html.layout-desktop .itemDetailPage .trackSelections { grid-column: 2; grid-row: 2; max-width: none !important; margin-top: 0; font-size: .95em; }
-/* That column sits over the bright side of the backdrop: a dark glass panel keeps it readable */
+/* That column is plain lines as in the mockup ("Director: Lee Unkrich"): grey label, normal-weight
+   value, no box; a soft shadow keeps it readable over the bright side of the backdrop */
 html.layout-desktop .itemDetailPage .itemDetailsGroup,
-html.layout-desktop .itemDetailPage .trackSelections:not(.hide) {
-  background: rgba(20,20,20,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  padding: .9em 1.1em; box-sizing: border-box;
+html.layout-desktop .itemDetailPage .trackSelections { font-size: .95em; line-height: 1.5; text-shadow: 0 1px 4px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.6); }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem:not(.hide) { display: block !important; margin: 0 0 .45em !important; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { display: inline !important; margin: 0 !important; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label::after,
+html.layout-desktop .itemDetailPage .trackSelections .selectLabel::after { content: ": "; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .content { display: inline !important; color: #e5e5e5; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .content a { font-weight: 400 !important; color: #e5e5e5 !important; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .content a:hover { color: #fff !important; text-decoration: underline; }
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer { margin: 0 0 .45em !important; align-items: baseline; }
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer .selectLabel { flex: 0 0 auto !important; margin: 0 !important; line-height: 1.5 !important; }
+html.layout-desktop .itemDetailPage .trackSelections .detailTrackSelect {
+  background: none !important; border: 0 !important; padding: 0 1.6em 0 .3em !important; color: #e5e5e5 !important; line-height: 1.5 !important; height: auto !important;
 }
-html.layout-desktop .itemDetailPage .itemDetailsGroup { border-radius: .6em .6em 0 0; padding-bottom: .4em; }
-html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius: 0 0 .6em .6em; padding-top: .4em; }
-html.layout-desktop .itemDetailPage .trackSelections.hide ~ .itemDetailsGroup,
-html.layout-desktop .itemDetailPage .itemDetailsGroup:only-child { border-radius: .6em; padding-bottom: .9em; }
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer:not(.hide) { display: flex !important; width: auto !important; max-width: 100%; }
+html.layout-desktop .itemDetailPage .trackSelections .detailTrackSelect { width: auto !important; flex: 0 1 auto !important; max-width: 100%; }
+html.layout-desktop .itemDetailPage .trackSelections .selectArrowContainer { position: static !important; display: inline-flex; align-items: center; margin-left: -1.4em; pointer-events: none; }
+html.layout-desktop .itemDetailPage .trackSelections .detailTrackSelect:disabled ~ .selectArrowContainer { display: none !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem,
 html.layout-desktop .itemDetailPage .trackSelections .selectContainer { max-width: none; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .label,
@@ -188,6 +198,15 @@ html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer .detailVe
 html.layout-tv .itemDetailPage .detailPageSecondaryContainer .detailVerticalSection > * { padding-left: 5% !important; }
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent .detailVerticalSection > .sectionTitle,
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent .itemsContainer { margin-left: 0 !important; padding-left: 0 !important; }
+
+/* Rows below the hero, as in the mockup: bold section titles, even spacing, smaller cards */
+html:not(.layout-mobile) .itemDetailPage .detailVerticalSection > .sectionTitle { font-weight: 700 !important; font-size: 1.35em !important; margin-bottom: .6em !important; }
+html.layout-desktop .itemDetailPage .detailVerticalSection { margin-bottom: 2.2em !important; }
+html.layout-desktop .itemDetailPage .personCard { width: 9.5em !important; }
+html.layout-tv .itemDetailPage .personCard { width: 11vw !important; }
+html.layout-desktop .itemDetailPage .nextUpSection .card { width: 19em !important; }
+html.layout-tv .itemDetailPage .nextUpSection .card { width: 22vw !important; }
+html:not(.layout-mobile) .itemDetailPage .personCard .cardText { font-size: .9em; }
 
 /* Cast & Crew: round photos */
 html:not(.layout-mobile) .itemDetailPage .personCard .cardPadder-overflowPortrait { padding-bottom: 100% !important; }
