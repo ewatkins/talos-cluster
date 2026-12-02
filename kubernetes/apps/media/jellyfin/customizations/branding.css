@@ -64,7 +64,7 @@ html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent { padding-lef
 /* Title logo (Jellyfin already loads it) in place of the text title */
 html:not(.layout-mobile) .itemDetailPage .detailLogo {
   position: static !important; display: block; float: none !important;
-  width: 36em; max-width: 60%; height: 9em;
+  width: 30em; max-width: 60%; height: 12em;
   margin: 2vh 0 1.2em 4% !important;
   background-position: left bottom !important; background-size: contain !important; background-repeat: no-repeat !important;
 }
@@ -129,7 +129,13 @@ html.layout-tv .itemDetailPage .mainDetailButtons .detailButton.detailButton:not
 /* Overview above the track pickers, and quieter extras */
 html:not(.layout-mobile) .itemDetailPage .detailSection { display: flex !important; flex-direction: column; }
 html:not(.layout-mobile) .itemDetailPage .detailSectionContent { order: -1; max-width: 50em; }
-html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview { font-size: 1.1em; line-height: 1.5; }
+html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview {
+  font-size: 1.1em; line-height: 1.5;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+}
+html.layout-tv .itemDetailPage .detailSectionContent .overview { -webkit-line-clamp: 3; }
+html:not(.layout-mobile) .itemDetailPage .overview-controls { justify-content: flex-start !important; }
+html:not(.layout-mobile) .itemDetailPage .overview-expand { padding-left: 0 !important; margin-left: 0 !important; }
 html:not(.layout-mobile) .itemDetailPage .itemTags { display: none !important; }
 html:not(.layout-mobile) .itemDetailPage .trackSelections { max-width: 50em; }
 
@@ -141,7 +147,17 @@ html.layout-desktop .itemDetailPage .detailSection {
 html.layout-desktop .itemDetailPage .detailSection > * { grid-column: 1 / -1; }
 html.layout-desktop .itemDetailPage .detailSectionContent { grid-column: 1; grid-row: 1 / span 2; min-width: 0; max-width: none !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup { grid-column: 2; grid-row: 1; margin-top: 0 !important; font-size: .95em; }
-html.layout-desktop .itemDetailPage .trackSelections { grid-column: 2; grid-row: 2; max-width: none !important; margin-top: .4em; font-size: .95em; }
+html.layout-desktop .itemDetailPage .trackSelections { grid-column: 2; grid-row: 2; max-width: none !important; margin-top: 0; font-size: .95em; }
+/* That column sits over the bright side of the backdrop: a dark glass panel keeps it readable */
+html.layout-desktop .itemDetailPage .itemDetailsGroup,
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) {
+  background: rgba(20,20,20,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  padding: .9em 1.1em; box-sizing: border-box;
+}
+html.layout-desktop .itemDetailPage .itemDetailsGroup { border-radius: .6em .6em 0 0; padding-bottom: .4em; }
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius: 0 0 .6em .6em; padding-top: .4em; }
+html.layout-desktop .itemDetailPage .trackSelections.hide ~ .itemDetailsGroup,
+html.layout-desktop .itemDetailPage .itemDetailsGroup:only-child { border-radius: .6em; padding-bottom: .9em; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem,
 html.layout-desktop .itemDetailPage .trackSelections .selectContainer { max-width: none; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .label,
@@ -168,7 +184,7 @@ html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer,
 html:not(.layout-mobile) .itemDetailPage .detailPageContent { margin-left: 0 !important; padding-left: 0 !important; width: auto !important; }
 /* Everything in those rows gets the hero's 4% inset: titles and scrollers, and also the
    season grid, episode list and schedule lists, which are not scrollers */
-html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer .detailVerticalSection > * { padding-left: 4% !important; margin-left: 0 !important; }
+html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer .detailVerticalSection > * { padding-left: 4% !important; margin-left: 0 !important; box-sizing: border-box; max-width: 100%; }
 html.layout-tv .itemDetailPage .detailPageSecondaryContainer .detailVerticalSection > * { padding-left: 5% !important; }
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent .detailVerticalSection > .sectionTitle,
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent .itemsContainer { margin-left: 0 !important; padding-left: 0 !important; }
@@ -184,10 +200,14 @@ html:not(.layout-mobile) .itemDetailPage .personCard .cardBox,
 html:not(.layout-mobile) .itemDetailPage .personCard .cardScalable { background: none !important; box-shadow: none !important; }
 html:not(.layout-mobile) .itemDetailPage .personCard .cardPadder { box-shadow: none !important; }
 
-/* Readable text over the backdrop: darken left and bottom */
-html:not(.layout-mobile) .itemDetailPage .detailPageWrapperContainer { position: relative; }
+/* Readable text over the backdrop: darken left and bottom. The shade sits at z-index 0
+   inside the page with the page's content above it; at -1 it fell behind the backdrop. */
+html:not(.layout-mobile) .itemDetailPage > .detailLogo,
+html:not(.layout-mobile) .itemDetailPage > .detailPageWrapperContainer {
+  position: relative !important; z-index: 1; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+}
 html:not(.layout-mobile) .itemDetailPage::before {
-  content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, rgba(20,20,20,.92) 0%, rgba(20,20,20,.7) 35%, rgba(20,20,20,.35) 70%, rgba(20,20,20,.25) 100%),
-              linear-gradient(0deg, rgba(20,20,20,.95) 0%, rgba(20,20,20,0) 50%);
+  content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(20,20,20,.97) 0%, rgba(20,20,20,.88) 30%, rgba(20,20,20,.5) 58%, rgba(20,20,20,.2) 80%, rgba(20,20,20,.15) 100%),
+              linear-gradient(0deg, rgb(20,20,20) 0%, rgba(20,20,20,.6) 22%, rgba(20,20,20,0) 50%);
 }
