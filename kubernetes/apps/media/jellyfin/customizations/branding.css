@@ -51,6 +51,10 @@ html:not(.layout-tv) #indexPage .homeSectionsContainer {
 /* ===== Details pages (movies, shows, episodes): Netflix-style hero ===== */
 /* Scoped to desktop and TV layouts; phones keep Jellyfin's own layout. */
 
+/* Desktop: Ultrachromic's title_simple pushes the page down 22vh to make room for its
+   poster; start just below the header instead (also when an item has no logo) */
+html.layout-desktop #itemDetailPage.itemDetailPage { margin-top: 0 !important; padding-top: calc(4em + 4vh) !important; }
+
 /* No poster column: the backdrop is the artwork */
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContainer > .detailImageContainer { display: none !important; }
 html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContainer { display: block !important; padding-left: 0 !important; }
@@ -61,7 +65,7 @@ html:not(.layout-mobile) .itemDetailPage .detailPagePrimaryContent { padding-lef
 html:not(.layout-mobile) .itemDetailPage .detailLogo {
   position: static !important; display: block; float: none !important;
   width: 36em; max-width: 60%; height: 9em;
-  margin: 8vh 0 1.2em 4% !important;
+  margin: 2vh 0 1.2em 4% !important;
   background-position: left bottom !important; background-size: contain !important; background-repeat: no-repeat !important;
 }
 /* The logo stands in for the show/movie name; season and episode names (.subtitle) stay */
