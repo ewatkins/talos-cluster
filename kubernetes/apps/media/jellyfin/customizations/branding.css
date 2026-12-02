@@ -170,9 +170,11 @@ html.layout-desktop .itemDetailPage .trackSelections:not(.hide) {
   background: rgba(20,20,20,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   padding: .9em 1.1em; box-sizing: border-box;
 }
-html.layout-desktop .itemDetailPage .itemDetailsGroup { border-radius: .6em .6em 0 0; padding-bottom: .3em; }
-html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius: 0 0 .6em .6em; padding-top: .3em; }
-html.layout-desktop .itemDetailPage .trackSelections.hide ~ .itemDetailsGroup { border-radius: .6em; padding-bottom: .9em; }
+/* Two separate cards: people/genres/studio, then video/audio/subtitles */
+html.layout-desktop .itemDetailPage .itemDetailsGroup,
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius: .6em; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup { padding-bottom: .6em; }
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { margin-top: 1.6em !important; padding-bottom: .6em; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem:not(.hide) { display: block !important; margin: 0 0 .45em !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { display: inline !important; margin: 0 !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label::after,
