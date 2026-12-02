@@ -16,14 +16,6 @@
 .backdropImage {filter: brightness(40%);}
 :root {--rounding: 12px;}
 
-/* Home's banner is now our own marquee (movies.html/shows.html + marquee.css), the same as the
-   Movies and Shows tabs. While the Media Bar plugin is still installed, keep its slideshow and
-   its push-down of the Home rows out of the way; these rules do nothing once it is removed. */
-#slides-container,
-.bar-loading,
-.backdropContainer .slideshow-page-backdrop { display: none !important; }
-#indexPage .homeSectionsContainer { margin-top: 0 !important; }
-
 /* Home Screen Sections Live TV row: black cards, image fits the card. Channel logos come
    pre-padded onto 16:9 from dispatcharr-epg-logos, so no per-card padding is needed. */
 .verticalSection.LiveTV .cardImageContainer {

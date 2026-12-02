@@ -53,7 +53,6 @@ Media Bar's marquee look from [`marquee.css`](marquee.css): Media Bar's
 not needed. On TV it uses the lighter banner styled in the tabs themselves.
 Each slide stays 15 s (`SLIDE_MS`) while the rule under the title fills as a
 progress bar; it only pauses while the tab is not on screen.
-`branding.css` hides Media Bar's own slideshow while that plugin is still installed.
 
 ## Details pages
 
