@@ -72,6 +72,22 @@
   .ctl-all:hover, .ctl-all:focus { outline: none; background: var(--theme-primary-color, #00a4dc); border-color: transparent; color: #fff; }
   .layout-tv .ctl-browse { padding-left: 5%; }
   .layout-tv .ctl-all:focus { transform: scale(1.06); }
+  /* Row titles open the row's own page (every matching title, in a grid). */
+  .ctl-rowlink { display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-radius: .3em; }
+  .ctl-rowlink .sectionTitle { margin: 0; }
+  .ctl-rowlink .material-icons { margin-left: .15em; opacity: .55; transition: opacity .15s, transform .15s; }
+  .ctl-rowlink:hover .material-icons, .ctl-rowlink:focus .material-icons { opacity: 1; transform: translateX(.15em); }
+  .ctl-rowlink:focus { outline: none; color: var(--theme-primary-color, #00a4dc); }
+  .ctl-gridmode > .ctl-hero, .ctl-gridmode > .ctl { display: none !important; }
+  .ctl-grid { display: none; padding-top: 1.5em; padding-bottom: 3em; }
+  .ctl-gridmode > .ctl-grid { display: block; }
+  .ctl-grid-head { display: flex; align-items: center; margin-bottom: 1.2em; }
+  .ctl-grid-back { display: inline-flex; align-items: center; justify-content: center; width: 2.6em; height: 2.6em; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; padding: 0; }
+  .ctl-grid-back:hover, .ctl-grid-back:focus { outline: none; background: var(--theme-primary-color, #00a4dc); border-color: transparent; }
+  .ctl-grid-title { font-size: 1.9em; font-weight: 700; margin: 0 0 0 .6em; }
+  .ctl-grid-count { margin-left: .9em; opacity: .6; }
+  .layout-tv .ctl-grid { padding-left: 5%; padding-right: 5%; }
 </style>
 <div class="ctl-hero"></div><div class="sections ctl"><div class="padded-left" style="padding-top:2em;opacity:.6">Loading…</div></div>
 <script>
@@ -162,10 +178,12 @@
       '</div></div>';
   }
 
-  function sectionHtml(title, items) {
+  function sectionHtml(title, items, rowIdx) {
     return '<div class="verticalSection">' +
       '<div class="sectionTitleContainer sectionTitleContainer-cards padded-left">' +
-        '<h2 class="sectionTitle sectionTitle-cards">' + esc(title) + '</h2></div>' +
+        '<a href="#" class="ctl-rowlink focusable" data-row="' + rowIdx + '">' +
+          '<h2 class="sectionTitle sectionTitle-cards">' + esc(title) + '</h2>' +
+          '<span class="material-icons" aria-hidden="true">chevron_right</span></a></div>' +
       '<div is="emby-scroller" class="padded-top-focusscale padded-bottom-focusscale" data-centerfocus="true">' +
         '<div is="emby-itemscontainer" class="itemsContainer scrollSlider focuscontainer-x">' +
           items.map(cardHtml).join('') +
@@ -196,11 +214,11 @@
     });
   }
 
-  function loadRow(def) {
+  function loadRow(def, rowIdx) {
     return getItems(Object.assign({
       EnableImageTypes: 'Thumb,Backdrop,Primary', Fields: 'PrimaryImageAspectRatio'
     }, def.q), 24).then(function (items) {
-      return items.length < 3 ? '' : sectionHtml(def.title, items);
+      return items.length < 3 ? '' : sectionHtml(def.title, items, rowIdx);
     }).catch(function () { return ''; });
   }
 
@@ -221,6 +239,75 @@
       if (v) a.href = '#/' + LIB.route + '?topParentId=' + v.Id + '&collectionType=' + LIB.type; else bar.remove();
     }).catch(function () { bar.remove(); });
   }
+
+  // --- Row page: a row title opens every title matching that row ---------
+  // Shown inside this tab (the hero and rows are hidden meanwhile); Back (browser
+  // or remote) closes it and returns to the rows where you were.
+  var grid = null, gridScroll = 0, gridRow = -1;
+  function gridCard(item, i) {
+    return cardHtml(item, i).replace('overflowBackdropCard', 'backdropCard').replace(/cardPadder-overflowBackdrop/g, 'cardPadder-backdrop');
+  }
+  function openGrid(rowIdx) {
+    var def = ROWS[rowIdx];
+    if (!def || HOME) return;
+    if (!grid) {
+      grid = document.createElement('div');
+      grid.className = 'ctl-grid padded-left padded-right';
+      pane.appendChild(grid);
+      grid.addEventListener('click', function (e) {
+        if (e.target.closest('.ctl-grid-back')) { e.preventDefault(); history.back(); }
+      });
+    }
+    gridRow = rowIdx;
+    gridScroll = (document.scrollingElement || document.documentElement).scrollTop;
+    grid.innerHTML = '<div class="ctl-grid-head"><button type="button" class="ctl-grid-back focusable" aria-label="Back">' +
+      '<span class="material-icons" aria-hidden="true">arrow_back</span></button>' +
+      '<h1 class="ctl-grid-title">' + esc(def.title) + '</h1><span class="ctl-grid-count"></span></div>' +
+      '<div class="ctl-grid-items" style="opacity:.6">Loading…</div>';
+    pane.classList.add('ctl-gridmode');
+    history.pushState({ ctlGrid: SLUG + ':' + rowIdx }, '', location.href);
+    window.scrollTo(0, 0);
+    // Random rows list A-Z here; rows with their own order (Recently Added) keep it.
+    var q = Object.assign({ EnableImageTypes: 'Thumb,Backdrop,Primary', Fields: 'PrimaryImageAspectRatio' }, def.q);
+    if (!def.q.SortBy) { q.SortBy = 'SortName'; q.SortOrder = 'Ascending'; }
+    getItems(q, 500).then(function (items) {
+      if (gridRow !== rowIdx) return;
+      grid.querySelector('.ctl-grid-count').textContent = items.length + (items.length === 1 ? ' title' : ' titles');
+      var box = grid.querySelector('.ctl-grid-items');
+      box.removeAttribute('style');
+      box.outerHTML = '<div is="emby-itemscontainer" class="ctl-grid-items itemsContainer vertical-wrap focuscontainer-x">' +
+        items.map(gridCard).join('') + '</div>';
+      if (isTv()) {
+        var c = grid.querySelector('.card');
+        (c ? (c.tagName === 'BUTTON' ? c : c.querySelector('.cardImageContainer')) : grid.querySelector('.ctl-grid-back')).focus();
+      }
+    }).catch(function () {
+      var box = grid.querySelector('.ctl-grid-items');
+      if (box) box.textContent = 'Could not load this row.';
+    });
+    if (isTv()) grid.querySelector('.ctl-grid-back').focus();
+  }
+  function closeGrid() {
+    if (!pane.classList.contains('ctl-gridmode')) return;
+    var from = gridRow;
+    gridRow = -1;
+    pane.classList.remove('ctl-gridmode');
+    var se = document.scrollingElement || document.documentElement;
+    se.scrollTop = gridScroll;
+    setTimeout(function () { se.scrollTop = gridScroll; }, 50);
+    var link = root.querySelector('.ctl-rowlink[data-row="' + from + '"]');
+    if (link && isTv()) link.focus({ preventScroll: true });
+  }
+  root.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('.ctl-rowlink');
+    if (!link || !root.contains(link)) return;
+    e.preventDefault();
+    openGrid(parseInt(link.getAttribute('data-row'), 10));
+  });
+  window.addEventListener('popstate', function (e) {
+    var st = e.state && e.state.ctlGrid;
+    if (!st || st.indexOf(SLUG + ':') !== 0) closeGrid();
+  });
 
   // --- Hero banner (Media Bar style, this tab's type only) ---------------
   var hero = pane.querySelector('.ctl-hero');
@@ -669,7 +756,7 @@
     addBrowse();
     var left = ROWS.length;
     ROWS.forEach(function (def, i) {
-      loadRow(def).then(function (html) {
+      loadRow(def, i).then(function (html) {
         state.rows[i] = html;
         state.t = Date.now();
         window[stateKey()] = state;
@@ -718,6 +805,7 @@
 
   if (pane.classList.contains('is-active')) onActive();
   new MutationObserver(function () {
+    if (!pane.classList.contains('is-active') && pane.classList.contains('ctl-gridmode')) closeGrid();
     if (pane.classList.contains('is-active')) onActive();
   }).observe(pane, { attributes: true, attributeFilter: ['class'] });
 

@@ -51,6 +51,8 @@ it above Jellyfin's own Home rows, mixing movies and shows). On computers it use
 Media Bar's marquee look from [`marquee.css`](marquee.css): Media Bar's
 `slideshowpure.css` with every rule scoped to `.ctl-mb`, so the Media Bar plugin is
 not needed. On TV it uses the lighter banner styled in the tabs themselves.
+Clicking a row title opens that row's own page inside the tab: every matching
+title in a grid (random rows A–Z, others in their own order); Back closes it.
 Under the last row, **All Movies** / **All Shows** opens Jellyfin's full library page
 (every title, sorting, filters, A–Z, Genres and Collections tabs).
 
