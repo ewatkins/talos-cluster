@@ -161,10 +161,18 @@ html.layout-desktop .itemDetailPage .detailSection > * { grid-column: 1 / -1; }
 html.layout-desktop .itemDetailPage .detailSectionContent { grid-column: 1; grid-row: 1 / span 2; min-width: 0; max-width: none !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup { grid-column: 2; grid-row: 1; margin-top: 0 !important; font-size: .95em; }
 html.layout-desktop .itemDetailPage .trackSelections { grid-column: 2; grid-row: 2; max-width: none !important; margin-top: 0; font-size: .95em; }
-/* That column is plain lines as in the mockup ("Director: Lee Unkrich"): grey label, normal-weight
-   value, no box; a soft shadow keeps it readable over the bright side of the backdrop */
+/* That column is plain lines as in the mockup ("Director: Lee Unkrich"): grey label, normal-weight value... */
 html.layout-desktop .itemDetailPage .itemDetailsGroup,
-html.layout-desktop .itemDetailPage .trackSelections { font-size: .95em; line-height: 1.5; text-shadow: 0 1px 4px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.6); }
+html.layout-desktop .itemDetailPage .trackSelections { font-size: .95em; line-height: 1.5; }
+/* ...on a dark glass panel, which keeps it readable over the bright side of the backdrop */
+html.layout-desktop .itemDetailPage .itemDetailsGroup,
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) {
+  background: rgba(20,20,20,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  padding: .9em 1.1em; box-sizing: border-box;
+}
+html.layout-desktop .itemDetailPage .itemDetailsGroup { border-radius: .6em .6em 0 0; padding-bottom: .3em; }
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { border-radius: 0 0 .6em .6em; padding-top: .3em; }
+html.layout-desktop .itemDetailPage .trackSelections.hide ~ .itemDetailsGroup { border-radius: .6em; padding-bottom: .9em; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem:not(.hide) { display: block !important; margin: 0 0 .45em !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { display: inline !important; margin: 0 !important; }
 html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem .label::after,
