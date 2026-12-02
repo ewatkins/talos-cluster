@@ -63,6 +63,15 @@
   .layout-tv .ctl-arrow:focus { background: var(--theme-primary-color, #00a4dc); border-color: transparent; }
   .ctl-dot.active { width: 1.6em; background: #fff; }
   .layout-tv .ctl-info, .layout-tv .ctl-dots { left: 5%; }
+  /* "All Movies" / "All Shows": opens Jellyfin's full library page (every title, sort, filters, A-Z). */
+  .ctl-browse { position: relative; z-index: 1; padding-top: .3em; padding-bottom: .2em; }
+  .ctl-all { display: inline-flex; align-items: center; padding: .45em .8em .45em 1.1em; border-radius: 2em;
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); color: #fff; text-decoration: none;
+      font-weight: 600; font-size: .95em; transition: background-color .15s, border-color .15s, transform .15s; }
+  .ctl-all .material-icons { font-size: 1.35em; margin-left: .15em; }
+  .ctl-all:hover, .ctl-all:focus { outline: none; background: var(--theme-primary-color, #00a4dc); border-color: transparent; color: #fff; }
+  .layout-tv .ctl-browse { padding-left: 5%; }
+  .layout-tv .ctl-all:focus { transform: scale(1.06); }
 </style>
 <div class="ctl-hero"></div><div class="sections ctl"><div class="padded-left" style="padding-top:2em;opacity:.6">Loading…</div></div>
 <script>
@@ -193,6 +202,35 @@
     }, def.q), 24).then(function (items) {
       return items.length < 3 ? '' : sectionHtml(def.title, items);
     }).catch(function () { return ''; });
+  }
+
+  // --- "All Movies" / "All Shows" button -------------------------------
+  var LIB = { Movie: { type: 'movies', route: 'movies', label: 'All Movies' },
+              Series: { type: 'tvshows', route: 'tv', label: 'All Shows' } }[TYPE];
+  function browseBtn() { return root.querySelector('.ctl-all'); }
+  function addBrowse() {
+    if (HOME || !LIB || root.querySelector('.ctl-browse')) return;
+    var bar = document.createElement('div');
+    bar.className = 'ctl-browse padded-left';
+    bar.innerHTML = '<a class="ctl-all focusable" href="#/home">' + esc(LIB.label) +
+      '<span class="material-icons" aria-hidden="true">chevron_right</span></a>';
+    root.insertBefore(bar, root.firstChild);
+    var a = bar.querySelector('a');
+    // The library's own page, the same one the Movies/Shows card under My Media opens.
+    ApiClient.getUserViews({}, ApiClient.getCurrentUserId()).then(function (res) {
+      var v = ((res && res.Items) || []).filter(function (i) { return i.CollectionType === LIB.type; })[0];
+      if (v) a.href = '#/' + LIB.route + '?topParentId=' + v.Id + '&collectionType=' + LIB.type; else bar.remove();
+    }).catch(function () { bar.remove(); });
+    // Remote: Up goes back to the banner, Down to the first row.
+    a.addEventListener('keydown', function (e) {
+      var dir = arrow(e), t = null;
+      if (dir === 'up') t = activeBtn('play');
+      else if (dir === 'down') t = firstCard();
+      else if (dir === 'left' || dir === 'right') { e.preventDefault(); e.stopPropagation(); return; }
+      if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      t.focus();
+    }, true);
   }
 
   // --- Hero banner (Media Bar style, this tab's type only) ---------------
@@ -342,7 +380,7 @@
     if (arrow(e) !== 'down' || !pane.classList.contains('is-active') || !pane.offsetParent) return;
     var a = document.activeElement;
     if (!a || !a.closest || !a.closest('.skinHeader')) return;
-    var play = activeBtn('play') || firstCard();
+    var play = activeBtn('play') || browseBtn() || firstCard();
     if (!play) return;
     e.preventDefault(); e.stopPropagation();
     play.focus();
@@ -367,7 +405,7 @@
   root.addEventListener('keydown', function (e) {
     if (arrow(e) !== 'up') return;
     var first = root.querySelector('.verticalSection');
-    var play = activeBtn('play');
+    var play = browseBtn() || activeBtn('play');
     if (first && play && first.contains(document.activeElement)) {
       e.preventDefault(); e.stopPropagation();
       play.focus();
@@ -524,7 +562,7 @@
         if (!isPlay && !isMore && !isPrev && !isNext) return;
         var multi = items.length > 1, target = null, handled = true;
         if (dir === 'up') target = document.querySelector('.emby-tab-button.emby-tab-button-active') || document.querySelector('.emby-tab-button');
-        else if (dir === 'down') target = firstCard();
+        else if (dir === 'down') target = browseBtn() || firstCard();
         else if (isPlay) { if (dir === 'right') target = activeBtn('more'); else if (multi) { showSlide(heroIndex - 1); startTimer(); target = activeBtn('play'); } }
         else if (isMore) target = dir === 'left' ? activeBtn('play') : (multi ? hero.querySelector('.ctl-prev') : null);
         else if (isPrev) target = dir === 'left' ? activeBtn('more') : hero.querySelector('.ctl-next');
@@ -624,6 +662,7 @@
       state = { rows: saved.rows.slice() };
       loadHero(saved.heroItems).then(function () {
         root.innerHTML = saved.rows.join('') || '<div class="padded-left" style="padding-top:2em;opacity:.6">Nothing to show yet.</div>';
+        addBrowse();
         restore(saved);
       });
       return;
@@ -633,6 +672,7 @@
     // Show each row as soon as it is ready, in order, so one slow row never
     // holds up the rest.
     root.innerHTML = '';
+    addBrowse();
     var slots = ROWS.map(function () {
       var d = document.createElement('div');
       root.appendChild(d);

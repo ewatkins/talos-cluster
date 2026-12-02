@@ -51,6 +51,9 @@ it above Jellyfin's own Home rows, mixing movies and shows). On computers it use
 Media Bar's marquee look from [`marquee.css`](marquee.css): Media Bar's
 `slideshowpure.css` with every rule scoped to `.ctl-mb`, so the Media Bar plugin is
 not needed. On TV it uses the lighter banner styled in the tabs themselves.
+Under the banner, **All Movies** / **All Shows** opens Jellyfin's full library page
+(every title, sorting, filters, A–Z, Genres and Collections tabs).
+
 Each slide stays 15 s (`SLIDE_MS`) while the rule under the title fills as a
 progress bar; it only pauses while the tab is not on screen.
 
