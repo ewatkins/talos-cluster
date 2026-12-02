@@ -133,6 +133,37 @@ html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperCo
 html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent .overview { max-width: 46em; line-height: 1.65 !important; color: #dcdcdc; margin-bottom: 1.2em; }
 html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSectionContent .overview p { margin: 0 0 .9em; }
 
+/* Backdrop from one of their shows: the first card in Shows lends its poster, through a fixed
+   pseudo-element that inherits the card's image (containment lifted so it can cover the screen).
+   Guest-only credits use the first card of the relabelled episode list; no shows: the photo above. */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Series"]:not(.hide) .itemsContainer > .card:first-child,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Series"]:not(.hide) .itemsContainer > .card:first-child .cardBox,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Series"]:not(.hide) .itemsContainer > .card:first-child .cardScalable,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Series"]:not(.hide) .itemsContainer > .card:first-child .cardImageContainer { contain: none !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type="Series"]:not(.hide) .itemsContainer > .card:first-child .cardImageContainer::before {
+  content: ""; position: fixed; top: -6%; right: -6%; bottom: -6%; left: -6%; z-index: -1; pointer-events: none;
+  background-image: inherit; background-size: cover; background-position: center 25%; background-repeat: no-repeat;
+  filter: blur(44px) saturate(1.3) brightness(.32);
+}
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer:not(:has(.verticalSection[data-type="Series"]:not(.hide))) .verticalSection[data-type="Episode"] .itemsContainer > .card:first-child,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer:not(:has(.verticalSection[data-type="Series"]:not(.hide))) .verticalSection[data-type="Episode"] .itemsContainer > .card:first-child .cardBox,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer:not(:has(.verticalSection[data-type="Series"]:not(.hide))) .verticalSection[data-type="Episode"] .itemsContainer > .card:first-child .cardScalable,
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer:not(:has(.verticalSection[data-type="Series"]:not(.hide))) .verticalSection[data-type="Episode"] .itemsContainer > .card:first-child .cardImageContainer { contain: none !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer:not(:has(.verticalSection[data-type="Series"]:not(.hide))) .verticalSection[data-type="Episode"] .itemsContainer > .card:first-child .cardImageContainer::before {
+  content: ""; position: fixed; top: -6%; right: -6%; bottom: -6%; left: -6%; z-index: -1; pointer-events: none;
+  background-image: inherit; background-size: cover; background-position: center 25%; background-repeat: no-repeat;
+  filter: blur(44px) saturate(1.3) brightness(.32);
+}
+
+/* Filmography above the bio (it also has to be near the top for its posters to load, which the
+   show backdrop needs): Shows first, then Movies, then the bio */
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSection > #listChildrenCollapsible { grid-row: 1 !important; grid-column: 1 / -1 !important; order: -2 !important; margin: 0 0 1.5em !important; }
+html.layout-desktop .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .detailSection > .detailSectionContent { grid-row: 2 !important; grid-column: 1 / -1 !important; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer #childrenContent { display: flex !important; flex-direction: column; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer #childrenContent > .verticalSection[data-type="Series"],
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer #childrenContent > .verticalSection[data-type="Episode"] { order: -1; }
+html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer #childrenContent > .verticalSection[data-type]:first-child { margin-top: .5em; }
+
 /* Filmography: section titles like the rest of the page */
 html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type] .sectionTitle { font-weight: 700 !important; font-size: 1.35em !important; }
 html:not(.layout-mobile) .itemDetailPage .detailLogo.hide ~ .detailPageWrapperContainer .verticalSection[data-type] { margin-top: 1.5em; }
