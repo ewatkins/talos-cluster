@@ -133,6 +133,17 @@ html:not(.layout-mobile) .itemDetailPage .detailSectionContent .overview { font-
 html:not(.layout-mobile) .itemDetailPage .itemTags { display: none !important; }
 html:not(.layout-mobile) .itemDetailPage .trackSelections { max-width: 50em; }
 
+/* Desktop: use the full width. Overview on the left, cast/crew/genres/studios in a column
+   on the right, the source/audio/subtitle pickers across one row underneath. */
+html.layout-desktop .itemDetailPage .detailSection { flex-direction: row !important; flex-wrap: wrap; align-items: flex-start; }
+html.layout-desktop .itemDetailPage .detailSectionContent { order: -2; flex: 1 1 55%; min-width: 0; max-width: none !important; margin-right: 4%; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup { order: -1; flex: 1 1 30%; min-width: 0; margin-top: 0 !important; }
+html.layout-desktop .itemDetailPage .itemDetailsGroup .detailsGroupItem { max-width: none; }
+html.layout-desktop .itemDetailPage .trackSelections:not(.hide) { display: flex; flex-wrap: wrap; flex: 1 1 100%; max-width: none !important; margin-top: 1em; }
+html.layout-desktop .itemDetailPage .trackSelections .selectContainer { flex: 1 1 20em; max-width: 28em; margin: 0 2em .5em 0 !important; }
+html.layout-desktop .itemDetailPage .recordingFields { flex: 1 1 100%; }
+html.layout-desktop .itemDetailPage .detailPagePrimaryContent .detailVerticalSection { flex: 1 1 100%; }
+
 /* Rows below the hero line up with the hero instead of the old poster column */
 html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer,
 html:not(.layout-mobile) .itemDetailPage .detailPageContent { margin-left: 0 !important; padding-left: 0 !important; width: auto !important; }
@@ -157,6 +168,6 @@ html:not(.layout-mobile) .itemDetailPage .personCard .cardPadder { box-shadow: n
 html:not(.layout-mobile) .itemDetailPage .detailPageWrapperContainer { position: relative; }
 html:not(.layout-mobile) .itemDetailPage::before {
   content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, rgba(20,20,20,.92) 0%, rgba(20,20,20,.7) 35%, rgba(20,20,20,.1) 70%, rgba(20,20,20,0) 100%),
+  background: linear-gradient(90deg, rgba(20,20,20,.92) 0%, rgba(20,20,20,.7) 35%, rgba(20,20,20,.35) 70%, rgba(20,20,20,.25) 100%),
               linear-gradient(0deg, rgba(20,20,20,.95) 0%, rgba(20,20,20,0) 50%);
 }
