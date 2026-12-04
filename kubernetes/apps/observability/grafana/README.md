@@ -24,7 +24,7 @@ Every dashboard comes from Git; anything created or edited in the UI isn't kept 
 | --- | --- |
 | Cluster | Overview, Namespaces, Nodes, Pods, Volumes; **Control Plane/**: API Server, Controller Manager, Scheduler, etcd, Kubelet |
 | Nodes | Node Exporter Full; kube-prometheus-stack's USE method (cluster, node) |
-| Networking | CoreDNS, External DNS, Cloudflare; **Cilium/**: Cilium, Hubble, Hubble Network |
+| Networking | CoreDNS, External DNS, Cloudflare; **Cilium/**: Cilium, Hubble Network |
 | GitOps | Flux cluster, control plane, performance and API performance |
 | Observability | Prometheus, Grafana; **Thanos/**: Overview, Query, Query Frontend, Store, Compact, Sidecar |
 | Platform | cert-manager, External Secrets, Dragonfly, Spegel, Node Feature Discovery, VPA recommendations |
