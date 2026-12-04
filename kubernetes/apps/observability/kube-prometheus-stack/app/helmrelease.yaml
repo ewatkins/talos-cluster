@@ -29,6 +29,36 @@ spec:
       namespace: storage
     - name: thanos
       namespace: observability
+  # Keep only the kube-prometheus dashboards Grafana has no better copy of:
+  # control-plane internals and the node USE views. The Kubernetes / Views
+  # (dotdc) and Node Exporter Full dashboards in the grafana HelmRelease
+  # cover the rest, and macOS/AIX/multi-cluster don't apply here.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ConfigMap
+              name: kps-(apiserver|cluster-total|k8s-coredns|k8s-resources-.*|namespace-by-pod|namespace-by-workload|nodes|nodes-aix|nodes-darwin|persistentvolumesusage|pod-total|prometheus|workload-total)
+            patch: |
+              $patch: delete
+              apiVersion: v1
+              kind: ConfigMap
+              metadata:
+                name: not-used
+          - target:
+              kind: ConfigMap
+              name: kps-node-(cluster-)?rsrc-use
+            patch: |
+              - op: replace
+                path: /metadata/annotations/grafana_folder
+                value: Nodes
+          - target:
+              kind: ConfigMap
+              name: kps-grafana-overview
+            patch: |
+              - op: replace
+                path: /metadata/annotations/grafana_folder
+                value: Observability
   valuesFrom:
     - kind: ConfigMap
       name: kube-state-metrics-config
@@ -219,7 +249,7 @@ spec:
       sidecar:
         dashboards:
           annotations:
-            grafana_folder: Prometheus
+            grafana_folder: Cluster
           multicluster:
             etcd:
               enabled: true

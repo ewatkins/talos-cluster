@@ -84,50 +84,61 @@ spec:
         check_for_updates: false
         check_for_plugin_updates: false
         reporting_enabled: false
+    # One folder per subject. Labelled ConfigMaps from other charts (kube-
+    # prometheus-stack, Cilium, the Minecraft dashboards) pick the same folder
+    # names through their grafana_folder annotation.
     dashboardProviders:
       dashboardproviders.yaml:
         apiVersion: 1
         providers:
-          - name: default
+          - name: cluster
             orgId: 1
-            folder: ""
+            folder: Cluster
             type: file
             disableDeletion: false
             editable: true
             options:
-              path: /var/lib/grafana/dashboards/default-folder
-          - name: flux
+              path: /var/lib/grafana/dashboards/cluster
+          - name: nodes
             orgId: 1
-            folder: Flux
+            folder: Nodes
             type: file
             disableDeletion: false
             editable: true
             options:
-              path: /var/lib/grafana/dashboards/flux-folder
-          - name: kubernetes
+              path: /var/lib/grafana/dashboards/nodes
+          - name: networking
             orgId: 1
-            folder: Kubernetes
+            folder: Networking
             type: file
             disableDeletion: false
             editable: true
             options:
-              path: /var/lib/grafana/dashboards/kubernetes-folder
-          - name: prometheus
+              path: /var/lib/grafana/dashboards/networking
+          - name: gitops
             orgId: 1
-            folder: Prometheus
+            folder: GitOps
             type: file
             disableDeletion: false
             editable: true
             options:
-              path: /var/lib/grafana/dashboards/prometheus-folder
-          - name: thanos
+              path: /var/lib/grafana/dashboards/gitops
+          - name: observability
             orgId: 1
-            folder: Thanos
+            folder: Observability
             type: file
             disableDeletion: false
             editable: true
             options:
-              path: /var/lib/grafana/dashboards/thanos-folder
+              path: /var/lib/grafana/dashboards/observability
+          - name: platform
+            orgId: 1
+            folder: Platform
+            type: file
+            disableDeletion: false
+            editable: true
+            options:
+              path: /var/lib/grafana/dashboards/platform
     datasources:
       datasources.yaml:
         apiVersion: 1
@@ -140,8 +151,12 @@ spec:
             type: prometheus
             uid: prometheus
             access: proxy
-            url: http://kps-prometheus.observability.svc.cluster.local:9090
+            # Through Thanos rather than straight at prometheus-kps-0: dashboards
+            # and alert rules keep working while that single pod restarts or
+            # moves, and long ranges read Thanos's downsampled history.
+            url: http://thanos-query-frontend.observability.svc.cluster.local:10902
             jsonData:
+              prometheusType: Thanos
               timeInterval: 1m
               # Rules are Grafana-managed; don't list Prometheus's own rule
               # files (recording rules, the pre-cutover alerts) in Alerting.
@@ -191,65 +206,14 @@ spec:
             jsonData:
               allowedHosts:
                 - http://ip-api.com
+    # Dashboards whose JSON uses ${DS_PROMETHEUS} map it to the datasource UID
+    # (`prometheus`); mapping it to the name left their panels on a missing UID.
     dashboards:
-      default:
-        cloudflare-tunnel:
-          # renovate: depName="Cloudflare Tunnels (cloudflared)"
-          gnetId: 17457
-          revision: 6
-          datasource:
-            - { name: DS_PROMETHEUS, value: Prometheus }
-        external-dns:
-          # renovate: depName="External-dns"
-          gnetId: 15038
-          revision: 3
-          datasource: Prometheus
-        node-exporter-full:
-          # renovate: depName="Node Exporter Full"
-          gnetId: 1860
-          revision: 46
-          datasource: Prometheus
-        spegel:
-          # renovate: depName="Spegel"
-          gnetId: 18089
-          revision: 1
-          datasource:
-            - { name: DS_PROMETHEUS, value: Prometheus }
-        cert-manager:
-          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/cert-manager/dashboards/cert-manager-overview.json
-          datasource: Prometheus
-        dragonfly:
-          url: https://raw.githubusercontent.com/dragonflydb/dragonfly/main/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json
-          datasource: Prometheus
-        external-secrets:
-          url: https://raw.githubusercontent.com/external-secrets/external-secrets/main/docs/snippets/dashboard.json
-          datasource: Prometheus
-        node-feature-discovery:
-          url: https://raw.githubusercontent.com/kubernetes-sigs/node-feature-discovery/master/examples/grafana-dashboard.json
-          datasource: Prometheus
-        goldilocks:
-          # renovate: depName="Goldilocks"
-          gnetId: 16294
-          revision: 4
-          datasource:
-            - { name: DS_PROMETHEUS, value: Prometheus }
-      flux:
-        flux-cluster:
-          url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/cluster.json
-          datasource: Prometheus
-        flux-control-plane:
-          url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/control-plane.json
-          datasource: Prometheus
-      kubernetes:
+      cluster:
         kubernetes-api-server:
           # renovate: depName="Kubernetes / System / API Server"
           gnetId: 15761
           revision: 21
-          datasource: Prometheus
-        kubernetes-coredns:
-          # renovate: depName="Kubernetes / System / CoreDNS"
-          gnetId: 15762
-          revision: 22
           datasource: Prometheus
         kubernetes-global:
           # renovate: depName="Kubernetes / Views / Global"
@@ -276,18 +240,46 @@ spec:
           gnetId: 11454
           revision: 14
           datasource: Prometheus
-      prometheus:
+      nodes:
+        node-exporter-full:
+          # renovate: depName="Node Exporter Full"
+          gnetId: 1860
+          revision: 46
+          datasource: Prometheus
+      networking:
+        kubernetes-coredns:
+          # renovate: depName="Kubernetes / System / CoreDNS"
+          gnetId: 15762
+          revision: 22
+          datasource: Prometheus
+        cloudflare-tunnel:
+          # renovate: depName="Cloudflare Tunnels (cloudflared)"
+          gnetId: 17457
+          revision: 6
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        external-dns:
+          # renovate: depName="External-dns"
+          gnetId: 15038
+          revision: 3
+          datasource: Prometheus
+      gitops:
+        flux-cluster:
+          url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/cluster.json
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        flux-control-plane:
+          url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/control-plane.json
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        flux-performance:
+          url: https://raw.githubusercontent.com/controlplaneio-fluxcd/flux-operator/refs/heads/main/config/monitoring/dashboards/flux-performance.json
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        flux-k8s-api-performance:
+          url: https://raw.githubusercontent.com/controlplaneio-fluxcd/flux-operator/refs/heads/main/config/monitoring/dashboards/flux-k8s-api-performance.json
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+      observability:
         prometheus:
           # renovate: depName="Prometheus"
           gnetId: 19105
           revision: 9
-          datasource: Prometheus
-      thanos:
-        thanos-bucket-replicate:
-          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/bucket-replicate.json
-          datasource: Prometheus
-        thanos-compact:
-          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/compact.json
           datasource: Prometheus
         thanos-overview:
           url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/overview.json
@@ -298,18 +290,38 @@ spec:
         thanos-query-frontend:
           url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/query-frontend.json
           datasource: Prometheus
-        thanos-receive:
-          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/receive.json
+        thanos-store:
+          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/store.json
           datasource: Prometheus
-        thanos-rule:
-          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/rule.json
+        thanos-compact:
+          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/compact.json
           datasource: Prometheus
         thanos-sidecar:
           url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/sidecar.json
           datasource: Prometheus
-        thanos-store:
-          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/store.json
+      platform:
+        cert-manager:
+          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/cert-manager/dashboards/cert-manager-overview.json
           datasource: Prometheus
+        external-secrets:
+          url: https://raw.githubusercontent.com/external-secrets/external-secrets/main/docs/snippets/dashboard.json
+          datasource: Prometheus
+        dragonfly:
+          url: https://raw.githubusercontent.com/dragonflydb/dragonfly/main/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        spegel:
+          # renovate: depName="Spegel"
+          gnetId: 18089
+          revision: 1
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        node-feature-discovery:
+          url: https://raw.githubusercontent.com/kubernetes-sigs/node-feature-discovery/master/examples/grafana-dashboard.json
+          datasource: Prometheus
+        goldilocks:
+          # renovate: depName="Goldilocks"
+          gnetId: 16294
+          revision: 4
+          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
     sidecar:
       dashboards:
         enabled: true
@@ -317,7 +329,9 @@ spec:
         label: grafana_dashboard
         folderAnnotation: grafana_folder
         provider:
-          disableDelete: true
+          # Removing a labelled ConfigMap must remove its dashboard, or
+          # dropped dashboards linger in Grafana indefinitely.
+          disableDelete: false
           foldersFromFilesStructure: true
       datasources:
         enabled: true

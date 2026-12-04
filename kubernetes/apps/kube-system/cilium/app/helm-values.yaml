@@ -49,10 +49,9 @@ operator:
     enabled: true
     serviceMonitor:
       enabled: true
+  # Off: most of its panels are AWS EC2 IPAM metrics.
   dashboards:
-    enabled: true
-    annotations:
-      grafana_folder: Cilium
+    enabled: false
 prometheus:
   enabled: true
   serviceMonitor:
@@ -61,7 +60,7 @@ prometheus:
 dashboards:
   enabled: true
   annotations:
-    grafana_folder: Cilium
+    grafana_folder: Networking
 rollOutCiliumPods: true
 routingMode: native
 securityContext:
