@@ -189,7 +189,7 @@ and losing the database.
 ## Keycloak SSO
 
 Wired to the `nodecast` client in the `master` realm — the app's own OIDC support, not an Envoy
-`SecurityPolicy` like the [VPN UI](../../dispatcharr/app/securitypolicy.yaml) uses. It has to be
+`SecurityPolicy` in front of the route. It has to be
 in-app, because the JWT it mints is what the player uses for every subsequent `/api` call.
 
 The client needs redirect URI `https://tv.ewatkins.dev/api/auth/oidc/callback` and must be

@@ -1,4 +1,4 @@
-# [UniFi Network MCP](https://github.com/sirkirby/unifi-network-mcp)
+# [UniFi Network MCP](https://github.com/sirkirby/unifi-mcp/tree/main/apps/network)
 
 An MCP server that exposes the UniFi Network controller as agent tools — clients, devices, firewall rules, port forwards, VLANs, QoS, traffic routes, VPN, stats and events. It talks to the UDM at `unifi.ewatkins.dev` and serves MCP over streamable HTTP so agents attach over the network instead of running a local stdio process.
 
@@ -67,6 +67,6 @@ To make the server read-only, add `UNIFI_POLICY_CREATE`, `UNIFI_POLICY_UPDATE` a
 
 ## Links
 
-- [GitHub Repository](https://github.com/sirkirby/unifi-network-mcp)
-- [Tool index](https://sirkirby.github.io/unifi-network-mcp/tool-index)
-- [Permission system](https://sirkirby.github.io/unifi-network-mcp/permissions)
+- [GitHub Repository](https://github.com/sirkirby/unifi-mcp/tree/main/apps/network)
+- [Tool index](https://github.com/sirkirby/unifi-mcp/blob/main/apps/network/docs/tools.md)
+- [Permission system](https://github.com/sirkirby/unifi-mcp/blob/main/apps/network/docs/permissions.md)

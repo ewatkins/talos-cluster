@@ -36,4 +36,4 @@ A Prometheus `ServiceMonitor` is created to expose operator health and reconcili
 
 - [Documentation](https://fluxcd.control-plane.io/operator/)
 - [GitHub Repository](https://github.com/controlplaneio-fluxcd/flux-operator)
-- [Helm Chart](https://github.com/controlplaneio-fluxcd/flux-operator/tree/main/charts/flux-operator)
+- [Helm Chart](https://github.com/controlplaneio-fluxcd/charts/tree/main/charts/flux-operator)

@@ -1,6 +1,6 @@
 # Minio → Garage Migration Runbook
 
-Migration plan for moving object storage off [Minio](../minio/) onto [Garage](./README.md).
+Migration plan for moving object storage off Minio (since removed) onto [Garage](./README.md).
 
 ## Scope
 
@@ -179,7 +179,7 @@ Output secret keys are also renamed off `MINIO_*` where the consumer allows.
      test: upload an avatar/attachment, confirm the object lands in `garage-forgejo:forgejo`.
 2. **Thanos** ✅ **DONE** — [helmrelease.yaml](../../observability/thanos/app/helmrelease.yaml),
    [externalsecret.yaml](../../observability/thanos/app/externalsecret.yaml),
-   [bucket.yaml](../../observability/thanos/app/bucket.yaml):
+   `bucket.yaml` (since removed):
    - `endpoint: garage-api.storage.svc.cluster.local:3900` — **note the service**: `garage-api`
      serves the S3 API (3900); the `garage` service is **RPC-only** (3901). Keep `insecure: true`
      (plain HTTP in-cluster) and `region: us-east-1`.
@@ -206,8 +206,8 @@ Output secret keys are also renamed off `MINIO_*` where the consumer allows.
    > for ~40 min after the "cutover"**. Fixed by pointing the annotation at
    > `thanos-objstore-config` and restarting Prometheus. Verify the running sidecar with:
    > `kubectl exec -n observability prometheus-kps-0 -c thanos-sidecar -- sh -c 'echo "$OBJSTORE_CONFIG" | grep -E "^\s*(endpoint|bucket|region):"'`
-3. **Outline** ✅ **DONE** — [helmrelease.yaml](../../default/outline/app/helmrelease.yaml)
-   + [externalsecret.yaml](../../default/outline/app/externalsecret.yaml):
+3. **Outline** ✅ **DONE** — `default/outline/app/helmrelease.yaml`
+   + `externalsecret.yaml` (Outline has since been removed):
    - `AWS_S3_FORCE_PATH_STYLE: "true"` (path-style, from Phase 2).
    - ExternalSecret creds re-pointed to Bitwarden `garage-access-key-id` /
      `garage-secret-access-key`; non-secret `AWS_S3_UPLOAD_BUCKET_URL` /`AWS_REGION` hardcoded to
@@ -247,8 +247,8 @@ curl -sk -X OPTIONS https://s3-garage.ewatkins.dev/outline/x -D - -o /dev/null \
 > Forgejo/Thanos/pgBackRest do **not** need CORS — they talk to S3 server-side, not from a
 > browser.
 4. **Crunchy pgBackRest (last — most critical)** ✅ **DONE** —
-   [cluster.yaml](../../database/crunchy-postgres-operator/cluster/cluster.yaml) +
-   [externalsecret.yaml](../../database/crunchy-postgres-operator/cluster/externalsecret.yaml):
+   [cluster.yaml](../../database/crunchy-postgres-operator/cluster/pg16/cluster.yaml) +
+   [externalsecret.yaml](../../database/crunchy-postgres-operator/cluster/pg16/externalsecret.yaml):
    - repo2 `endpoint: s3-garage.ewatkins.dev`, `repo2-s3-uri-style: path` kept. repo1 (PVC) and
      repo3 (Cloudflare R2) untouched; `dataSource` still clones from repo3.
    - Creds come from a **new Bitwarden item `crunchy-bucket`** (`garage-accesskey` /

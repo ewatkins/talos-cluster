@@ -1,0 +1,4 @@
+# Private repositories: the workflow's app token can't see them, so they 404.
+^https://github\.com/ewatkins/(calagopus-anvil|drenaslia-pathfinder)
+# Behind bot protection: 403 for automated clients, fine in a browser.
+^https://docs\.paperless-ngx\.com/

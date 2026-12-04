@@ -72,7 +72,7 @@ Its Dispatcharr connection is configured **in the teamarr UI**, not via env — 
 
 ### `webpage-hls` — webpage → HLS transcoder
 
-Runs [`ws4kp-to-hls`](https://github.com/sethwv/ws4kp-to-hls): renders a web page in headless
+Runs [`ws4kp-to-hls`](https://github.com/users/sethwv/packages/container/package/ws4kp-to-hls): renders a web page in headless
 Chromium and re-encodes the result as an HLS stream, so a website becomes a watchable
 channel. Built for [WeatherStar 4000+](https://github.com/netbymatt/ws4kp).
 
