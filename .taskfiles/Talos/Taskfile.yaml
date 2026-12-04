@@ -2,118 +2,111 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
-x-env-vars: &env-vars
-  TALOS_VERSION:
-    sh: yq 'select(document_index == 1).spec.postBuild.substitute.TALOS_VERSION' {{.KUBERNETES_DIR}}/apps/system-upgrade/system-upgrade-controller/ks.yaml
-  TALOS_SCHEMATIC_ID:
-    sh: yq 'select(document_index == 1).spec.postBuild.substitute.TALOS_SCHEMATIC_ID' {{.KUBERNETES_DIR}}/apps/system-upgrade/system-upgrade-controller/ks.yaml
-  KUBERNETES_VERSION:
-    sh: yq 'select(document_index == 1).spec.postBuild.substitute.KUBERNETES_VERSION' {{.KUBERNETES_DIR}}/apps/system-upgrade/system-upgrade-controller/ks.yaml
+# Everything is derived from talos/talconfig.yaml through talhelper, so the
+# versions, installer images (control plane and workers use different
+# schematics) and node IPs never have to be repeated here. Routine Talos and
+# Kubernetes upgrades are done by tuppr; these tasks are the manual path.
+
+vars:
+  TALHELPER_CONFIG_FILE: "{{.TALOS_DIR}}/talconfig.yaml"
+  TALSECRET_FILE: "{{.TALOS_DIR}}/talsecret.sops.yaml"
 
 tasks:
-  bootstrap:
-    desc: Bootstrap Talos
-    prompt: Bootstrap Talos on cluster ... continue?
-    cmds:
-      - task: bootstrap-etcd
-      - task: fetch-kubeconfig
-      - task: bootstrap-apps
-
-  bootstrap-etcd:
-    desc: Bootstrap Etcd
-    cmd: until talosctl --nodes {{.controller}} bootstrap; do sleep 10; done
-    vars:
-      controller:
-        sh: talosctl config info --output json | jq --raw-output '.endpoints[0]'
+  genconfig:
+    desc: Render talos/clusterconfig from talconfig.yaml (git-ignored output)
+    dir: "{{.TALOS_DIR}}"
+    cmd: talhelper genconfig --config-file {{.TALHELPER_CONFIG_FILE}} --secret-file {{.TALSECRET_FILE}}
     preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
+      - { msg: "Missing talhelper config file", sh: "test -f {{.TALHELPER_CONFIG_FILE}}" }
+      - { msg: "Missing talhelper secret file", sh: "test -f {{.TALSECRET_FILE}}" }
+      - { msg: "Missing Sops Age key file", sh: "test -f {{.AGE_FILE}}" }
 
-  bootstrap-apps:
-    desc: Bootstrap core apps needed for Talos
-    cmds:
-      - until kubectl wait --for=condition=Ready=False nodes --all --timeout=10m; do sleep 10; done
-      - helmfile --quiet --file {{.KUBERNETES_DIR}}/bootstrap/helmfile.yaml apply --skip-diff-on-install --suppress-diff
-      - until kubectl wait --for=condition=Ready nodes --all --timeout=10m; do sleep 10; done
-    preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
-      - test -f {{.KUBERNETES_DIR}}/bootstrap/helmfile.yaml
-
-  fetch-kubeconfig:
-    desc: Fetch kubeconfig from Talos controllers
-    cmd: |
-      talosctl kubeconfig --nodes {{.controller}} --force .
-    vars:
-      controller:
-        sh: talosctl config info --output json | jq --raw-output '.endpoints[0]'
-    preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
-
-  apply-config:
-    desc: Apply Talos configuration to a node
-    cmd: |
-      sops -d {{.KUBERNETES_DIR}}/bootstrap/talos/great-lakes/{{.hostname}}.secret.sops.yaml | \
-          envsubst | \
-              talosctl apply-config --mode={{.mode}} --nodes {{.node}} --file /dev/stdin
-    env: *env-vars
-    vars:
-      mode: '{{.mode | default "no-reboot"}}'
-      hostname:
-        sh: talosctl --nodes {{.node}} get machineconfig -o jsonpath='{.spec.machine.network.hostname}'
+  apply-node:
+    aliases: ["apply-config"]
+    desc: "Apply the rendered machine config to a node, after a dry-run diff [node=<name>] [mode=auto]"
+    summary: |
+      Re-renders talos/clusterconfig first, so the config applied is the one in
+      talconfig.yaml. Shows `talosctl apply-config --dry-run` and asks before
+      applying for real.
+      Args:
+        node: Node hostname or IP (required)
+        mode: auto, no-reboot, reboot, staged or try (default: auto)
+    dir: "{{.TALOS_DIR}}"
     requires:
       vars: ["node"]
-    preconditions:
-      - test -f talosconfig
-      - test -f {{.KUBERNETES_DIR}}/bootstrap/talos/great-lakes/{{.hostname}}.secret.sops.yaml
-      - talosctl --nodes {{.node}} get machineconfig >/dev/null 2>&1
-
-  upgrade:
-    desc: Upgrade Talos on a node
+    vars:
+      mode: '{{.mode | default "auto"}}'
     cmds:
-      - until kubectl wait --timeout=5m --for=condition=Complete jobs --all --all-namespaces; do sleep 10; done
-      - talosctl --nodes {{.node}} upgrade --image="factory.talos.dev/installer/{{.TALOS_SCHEMATIC_ID}}:{{.TALOS_VERSION}}" --wait=true --timeout=10m --preserve=true
+      - task: genconfig
+      - talhelper gencommand apply --node {{.node}} --extra-flags="--mode={{.mode}},--dry-run" | bash
+      - task: .apply-node
+        vars: { node: "{{.node}}", mode: "{{.mode}}" }
+
+  .apply-node:
+    internal: true
+    prompt: Apply the config above to '{{.node}}' with mode={{.mode}}... continue?
+    dir: "{{.TALOS_DIR}}"
+    cmd: talhelper gencommand apply --node {{.node}} --extra-flags="--mode={{.mode}}" | bash
+
+  upgrade-node:
+    aliases: ["upgrade"]
+    desc: "Upgrade Talos on a node to talconfig.yaml's version [node=<name>]"
+    summary: |
+      tuppr normally does this. Always power-cycles rather than kexec: the GPU
+      workers' GVT-g vGPUs crashed the Proxmox host on a kexec reboot.
+      Args:
+        node: Node hostname or IP (required)
+    prompt: Upgrade Talos on '{{.node}}'... continue?
+    dir: "{{.TALOS_DIR}}"
+    requires:
+      vars: ["node"]
+    cmds:
+      - talhelper gencommand upgrade --node {{.node}} --extra-flags="--reboot-mode=powercycle,--wait=true,--timeout=10m" | bash
       - talosctl --nodes {{.node}} health --wait-timeout=10m --server=false
-      # - until kubectl wait --timeout=5m --for=jsonpath=.status.ceph.health=HEALTH_OK cephcluster --all --all-namespaces; do sleep 10; done
-    vars: *env-vars
-    requires:
-      vars: ["node"]
-    preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
-      - talosctl --nodes {{.node}} get machineconfig >/dev/null 2>&1
+    preconditions: &gencommand-preconditions
+      - { msg: "Missing talhelper config file", sh: "test -f {{.TALHELPER_CONFIG_FILE}}" }
+      - { msg: "Missing talos/clusterconfig/talosconfig; run task talos:genconfig", sh: "test -f {{.TALOS_DIR}}/clusterconfig/talosconfig" }
 
   upgrade-k8s:
-    desc: Upgrade the clusters k8s version
-    cmd: talosctl --nodes {{.controller}} upgrade-k8s --to {{.KUBERNETES_VERSION}}
+    desc: Upgrade Kubernetes to talconfig.yaml's version (dry-run first)
+    summary: |
+      tuppr normally does this. The dry-run lists the bootstrap manifests
+      upgrade-k8s would apply or prune; read the "Pruned" lines before going on.
+    dir: "{{.TALOS_DIR}}"
+    cmds:
+      - talhelper gencommand upgrade-k8s --extra-flags="--dry-run" | bash
+      - task: .upgrade-k8s
+    preconditions: *gencommand-preconditions
+
+  .upgrade-k8s:
+    internal: true
+    prompt: Upgrade Kubernetes as shown above... continue?
+    dir: "{{.TALOS_DIR}}"
+    cmd: talhelper gencommand upgrade-k8s | bash
+
+  kubeconfig:
+    aliases: ["fetch-kubeconfig"]
+    desc: Fetch a fresh admin kubeconfig into ./kubeconfig
+    cmd: talosctl kubeconfig --nodes {{.controller}} --force --force-context-name great-lakes {{.KUBECONFIG_FILE}}
     vars:
       controller:
         sh: talosctl config info --output json | jq --raw-output '.endpoints[0]'
     preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
-      - talosctl --nodes {{.node}} get machineconfig >/dev/null 2>&1
+      - { msg: "Missing talosconfig", sh: "test -f {{.TALOSCONFIG_FILE}}" }
 
-  reset-node:
-    desc: Reset a Talos node and shut it down
-    prompt: Reset Talos '{{.node}}' node on the cluster ... continue?
-    cmd: talosctl reset --nodes {{.node}} --graceful=false
-    requires:
-      vars: ["node"]
-    preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
-      - talosctl --nodes {{.node}} get machineconfig >/dev/null 2>&1
-
-  reset-cluster:
-    desc: Reset all the Talos nodes and shut 'em down
-    prompt: Reset Talos on the cluster ... continue?
-    cmd: talosctl reset --nodes {{.nodes}} --graceful=false
-    vars:
-      nodes:
-        sh: talosctl config info --output json | jq --join-output '[.nodes[]] | join(",")'
-    preconditions:
-      - test -f talosconfig
-      - talosctl config info >/dev/null 2>&1
-      - talosctl --nodes {{.nodes}} get machineconfig >/dev/null 2>&1
+  bootstrap:
+    desc: "Bootstrap a new cluster: configs → etcd → kubeconfig (UNTESTED since the talhelper move)"
+    summary: |
+      Not run since the cluster moved to talhelper and Flux Operator; treat it
+      as a checklist. Nodes must be booted into maintenance mode.
+      Afterwards, before `task flux:bootstrap`: install a CNI (Cilium). Talos is
+      configured with `cni: none` and there is no bootstrap helmfile any more, so
+      nodes stay NotReady and Flux can't schedule until Cilium is installed by
+      hand from kubernetes/apps/kube-system/cilium.
+    prompt: Bootstrap a NEW Talos cluster from talconfig.yaml... continue?
+    dir: "{{.TALOS_DIR}}"
+    cmds:
+      - task: genconfig
+      - talhelper gencommand apply --extra-flags="--insecure" | bash
+      - until talhelper gencommand bootstrap | bash; do sleep 10; done
+      - task: kubeconfig

@@ -10,7 +10,7 @@ tasks:
     desc: Gather common resources in your cluster, useful when asking for support
     cmds:
       - for: { var: resource }
-        cmd: kubecolor get {{.ITEM}} {{.CLI_ARGS | default "-A"}}
+        cmd: kubectl get {{.ITEM}} {{.CLI_ARGS | default "-A"}}
     vars:
       resource:
         [
@@ -21,7 +21,8 @@ tasks:
           "helmreleases",
           "certificates -o wide",
           "certificaterequests -o wide",
-          "ingresses",
+          "gateways",
+          "httproutes",
           "services",
           "pods -o wide",
         ]
@@ -56,7 +57,7 @@ tasks:
     vars:
       NODE: "{{.CLI_ARGS | default .node}}"
     cmds:
-      - kubecolor drain {{.NODE}} --ignore-daemonsets --delete-emptydir-data
+      - kubectl drain {{.NODE}} --ignore-daemonsets --delete-emptydir-data
 
   restart-crashing:
     desc: Rollout restart all deployments/statefulsets/daemonsets with pods that have restarted
@@ -96,16 +97,25 @@ tasks:
     desc: Deletes pods with a failed status
     cmds:
       - for: ["Evicted", "Failed", "Succeeded"]
-        cmd: kubecolor delete pods --field-selector status.phase={{.ITEM}} -A --ignore-not-found=true
+        cmd: kubectl delete pods --field-selector status.phase={{.ITEM}} -A --ignore-not-found=true
 
-  # https://docs.github.com/en/enterprise-cloud@latest/actions/hosting-your-own-runners/managing-self-hosted-runners-with-actions-runner-controller/deploying-runner-scale-sets-with-actions-runner-controller#upgrading-arc
+  # https://docs.github.com/en/actions/tutorials/use-actions-runner-controller/deploy-runner-scale-sets#upgrading-arc
   upgrade-arc:
-    desc: Upgrade the ARC
+    desc: Upgrade ARC by reinstalling the controller and every runner scale set
+    summary: |
+      ARC upgrades need the scale sets and controller uninstalled first; Flux
+      then reinstalls them at the versions in Git.
+    prompt: Uninstall and reinstall ARC and all runner scale sets... continue?
     cmds:
-      - helm -n actions-runner-system uninstall talos-runner
-      - helm -n actions-runner-system uninstall actions-runner-controller
+      - for: { var: runners }
+        cmd: helm --namespace actions-runner-system uninstall {{.ITEM}}
+      - helm --namespace actions-runner-system uninstall actions-runner-controller
       - sleep 5
-      - flux -n actions-runner-system reconcile hr actions-runner-controller
-      - flux -n actions-runner-system reconcile hr talos-runner
+      - flux --namespace actions-runner-system reconcile helmrelease actions-runner-controller
+      - for: { var: runners }
+        cmd: flux --namespace actions-runner-system reconcile helmrelease {{.ITEM}}
+    vars:
+      runners:
+        sh: kubectl --namespace actions-runner-system get helmreleases.helm.toolkit.fluxcd.io --output name | sed 's|.*/||' | grep -vx actions-runner-controller
     preconditions:
-      - which flux helm
+      - { msg: "Missing flux or helm", sh: "command -v flux && command -v helm" }
