@@ -1,4 +1,4 @@
-# [RedisInsight](https://github.com/RedisInsight/RedisInsight)
+# [RedisInsight](https://github.com/redis/RedisInsight)
 
 A web-based GUI for exploring and managing Redis-compatible databases. Used to query and inspect the Dragonfly cluster. RedisInsight is compatible with Dragonfly — connect using the standard Redis connection format (`dragonfly.database.svc.cluster.local:6379`).
 
@@ -20,5 +20,5 @@ The Kubernetes Service is named `redisinsight-svc` (not `redisinsight`) to avoid
 
 ## Links
 
-- [Documentation](https://redis.io/docs/connect/insight/)
-- [GitHub Repository](https://github.com/RedisInsight/RedisInsight)
+- [Documentation](https://redis.io/docs/latest/connect/insight/)
+- [GitHub Repository](https://github.com/redis/RedisInsight)

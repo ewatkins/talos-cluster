@@ -14,7 +14,7 @@ The pod also hosts **three of the companion tools**. See
 
 ## No VPN
 
-This pod previously egressed through a [gluetun](https://github.com/qdm12/gluetun) native
+This pod previously egressed through a [gluetun](https://github.com/passteque/gluetun) native
 sidecar on a Privado OpenVPN tunnel pinned to six London exits, with a `vpn-ui` container at
 `gluetun.ewatkins.dev` for rotating the exit. All of it — sidecar, UI, the
 `dispatcharr-vpn-server` ConfigMap, the `gluetun-secret` ExternalSecret, the OIDC

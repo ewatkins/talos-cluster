@@ -1,4 +1,4 @@
-# [Crunchy Postgres Operator (PGO)](https://access.crunchydata.com/documentation/postgres-operator/latest/)
+# [Crunchy Postgres Operator (PGO)](https://access.crunchydata.com/documentation/postgres-operator/latest)
 
 PGO manages the full lifecycle of highly available PostgreSQL clusters on Kubernetes via `PostgresCluster` and related custom resources. It handles provisioning, scaling, connection pooling (PgBouncer), monitoring, and automated backups.
 
@@ -83,7 +83,7 @@ A `ClusterSecretStore` named `crunchy-postgres` is registered so other namespace
 
 ## Vector PostgreSQL Cluster (`crunchy-postgres-vector`)
 
-A separate PostgreSQL 16 cluster with the [VectorChord](https://github.com/tensorchord/VectorChord) extension for vector similarity search.
+A separate PostgreSQL 16 cluster with the [VectorChord](https://github.com/supervc-stack/VectorChord) extension for vector similarity search.
 
 | Setting | Value |
 | --- | --- |
@@ -122,6 +122,6 @@ kubectl get cronjob --all-namespaces \
 
 ## Links
 
-- [Documentation](https://access.crunchydata.com/documentation/postgres-operator/latest/)
+- [Documentation](https://access.crunchydata.com/documentation/postgres-operator/latest)
 - [GitHub Repository](https://github.com/CrunchyData/postgres-operator)
 - Helm Chart (OCI): `oci://registry.developers.crunchydata.com/crunchydata/pgo`

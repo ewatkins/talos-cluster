@@ -1,4 +1,4 @@
-# [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+# [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 
 `cloudflared` creates outbound-only encrypted connections from the cluster to the Cloudflare edge, enabling external access to internal services without requiring open inbound firewall ports or a public IP address.
 
@@ -38,5 +38,5 @@ A `DNSEndpoint` resource creates a CNAME record `external.ewatkins.dev` pointing
 
 ## Links
 
-- [Documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+- [Documentation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 - [GitHub Repository](https://github.com/cloudflare/cloudflared)

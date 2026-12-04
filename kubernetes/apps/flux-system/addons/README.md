@@ -63,5 +63,5 @@ The `HTTPRoute` is annotated to publish the DNS record via external-dns using th
 
 ## Links
 
-- [Flux Notifications Documentation](https://fluxcd.io/flux/guides/notifications/)
+- [Flux Notifications Documentation](https://fluxcd.io/flux/monitoring/alerts/)
 - [Flux Webhook Receivers Documentation](https://fluxcd.io/flux/guides/webhook-receivers/)

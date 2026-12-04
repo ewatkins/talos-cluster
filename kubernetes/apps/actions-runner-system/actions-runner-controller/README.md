@@ -90,7 +90,7 @@ A Talos-native ServiceAccount is created alongside the Kubernetes one. This prov
 
 ## Links
 
-- [Documentation](https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners-with-actions-runner-controller/quickstart-for-actions-runner-controller)
+- [Documentation](https://docs.github.com/en/actions/tutorials/use-actions-runner-controller/get-started)
 - [GitHub Repository](https://github.com/actions/actions-runner-controller)
 - [Controller Helm Chart](https://github.com/actions/actions-runner-controller/tree/master/charts/gha-runner-scale-set-controller)
 - [Scale Set Helm Chart](https://github.com/actions/actions-runner-controller/tree/master/charts/gha-runner-scale-set)

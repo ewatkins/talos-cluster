@@ -62,7 +62,7 @@ Several high-cardinality label sets are dropped at scrape time to keep storage m
 
 ### High Memory / OOMKilled
 
-- [Identifying metrics driving high cardinality](https://www.robustperception.io/which-are-my-biggest-metrics)
+- [Identifying metrics driving high cardinality](https://www.robustperception.io/which-are-my-biggest-metrics/)
 
 ### Runaway WAL / DiskPressure evictions
 

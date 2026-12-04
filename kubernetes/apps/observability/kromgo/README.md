@@ -1,4 +1,4 @@
-# [Kromgo](https://github.com/kashalls/kromgo)
+# [Kromgo](https://github.com/home-operations/kromgo)
 
 Exposes preconfigured Prometheus metrics as embeddable badges for use in READMEs and status pages. Queries are executed against Thanos Query Frontend (`thanos-query-frontend:10902`) so badges reflect the full historical dataset.
 
@@ -43,4 +43,4 @@ A `GET /cluster_cpu_usage` request returns:
 
 ## Links
 
-- [GitHub Repository](https://github.com/kashalls/kromgo)
+- [GitHub Repository](https://github.com/home-operations/kromgo)
