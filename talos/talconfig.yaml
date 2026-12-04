@@ -178,6 +178,10 @@ controlPlane:
       cluster:
         proxy:
           disabled: true
+        # CoreDNS is managed by Flux (kubernetes/apps/kube-system/coredns); Talos's own
+        # manifest has a different selector and breaks upgrade-k8s's manifest sync.
+        coreDNS:
+          disabled: true
         apiServer:
           extraArgs:
             feature-gates: MutatingAdmissionPolicy=true
