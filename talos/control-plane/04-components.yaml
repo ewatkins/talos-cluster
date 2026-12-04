@@ -12,14 +12,11 @@ extraArgs:
   feature-gates: MutatingAdmissionPolicy=true
   runtime-config: admissionregistration.k8s.io/v1beta1=true
 ---
-# Keep anonymous requests off entirely, as --anonymous-auth=false did before
-# Talos 1.14; the 1.14 default allows them on the health endpoints.
-apiVersion: v1alpha1
-kind: KubeAuthenticationConfig
-configuration:
-  anonymous:
-    enabled: false
-    conditions: []
+# No KubeAuthenticationConfig patch: Talos 1.14's default allows anonymous
+# requests only to /livez, /readyz and /healthz, and the kube-apiserver
+# startup and readiness probes it adds depend on exactly that. Turning
+# anonymous off entirely made the probes fail with 401 and restart the
+# apiserver (huron, 2026-12-04).
 ---
 apiVersion: v1alpha1
 kind: KubeControllerManagerConfig
