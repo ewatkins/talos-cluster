@@ -26,7 +26,10 @@ spec:
     image:
       registry: docker.io
       repository: grafana/alloy
-      tag: v1.20.0@sha256:f111cce835516c5f99166342be7038496b52ced16667be5a11e19258a3e4cd30
+      # Separate fields: the chart copies the tag into a label, where "@sha256:"
+      # is invalid.
+      tag: v1.20.0
+      digest: sha256:f111cce835516c5f99166342be7038496b52ced16667be5a11e19258a3e4cd30
     controller:
       type: daemonset
       volumes:
