@@ -31,7 +31,7 @@
   "Thanos / Sidecar": "Thanos Sidecar",
 
   "VPA Recommendations": "VPA",
-  "Cert Manager / Overview": "cert-manager",
+  "Cert Manager / Overview": "Cert Manager",
   "Dragonfly Dashboard": "Dragonfly",
   "External Secrets Operator": "External Secrets",
   "Spegel stateless cluster local OCI registry mirror": "Spegel"
