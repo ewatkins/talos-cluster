@@ -1,6 +1,6 @@
 # [Cilium](https://cilium.io/)
 
-Cilium is the eBPF-based CNI for this cluster. It replaces kube-proxy entirely, handles pod networking in native routing mode, and provides L2 load balancer IP announcements. Hubble is enabled for real-time network flow visibility and Prometheus metrics. Core networking settings (kube-proxy replacement, BPF, IPAM) are injected via the `cilium-helm-values` ConfigMap generated from `talos/talconfig.yaml` and `kubernetes/apps/kube-system/cilium/app/helm-values.yaml`.
+Cilium is the eBPF-based CNI for this cluster. It replaces kube-proxy entirely, handles pod networking in native routing mode, and provides L2 load balancer IP announcements. Hubble is enabled for real-time network flow visibility and Prometheus metrics. Core networking settings (kube-proxy replacement, BPF, IPAM) are injected via the `cilium-helm-values` ConfigMap generated from `kubernetes/apps/kube-system/cilium/app/helm-values.yaml`.
 
 ## Chart
 

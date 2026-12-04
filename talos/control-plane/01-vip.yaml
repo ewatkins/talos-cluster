@@ -1,0 +1,6 @@
+---
+# Talos layer-2 VIP for the API server (replaced kube-vip).
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: 192.168.40.10
+link: ethSel0

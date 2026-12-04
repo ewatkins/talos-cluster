@@ -1,0 +1,25 @@
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets:
+  - 10.69.0.0/16
+serviceSubnets:
+  - 10.96.0.0/16
+---
+# Cilium is the CNI, installed by Flux (kubernetes/apps/kube-system/cilium).
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+# Talos 1.14 defaults for new clusters, kept off to match how the nodes have
+# always run: workload isolation moves the container plane into a sandbox
+# namespace, and a secure EPHEMERAL mount puts nosuid,nodev on /var.
+apiVersion: v1alpha1
+kind: SecurityProfileConfig
+workloadIsolation: false
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+mount:
+  secure: false

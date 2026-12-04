@@ -1,0 +1,49 @@
+---
+# Talos cluster definition for topf (https://github.com/postfinance/topf).
+# Patches are merged in order: all/ → control-plane/ or worker/ → node/<host>/,
+# lexicographically within each folder. secrets.sops.yaml is the Talos secrets
+# bundle; topf decrypts it with sops.
+clusterName: great-lakes
+clusterEndpoint: https://192.168.40.10:6443
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+kubernetesVersion: v1.37.3
+# renovate: datasource=docker depName=ghcr.io/siderolabs/installer-base
+talosVersion: v1.14.7
+schematicId: "@schematics/control-plane.yaml"
+secretsPath: secrets.sops.yaml
+
+# Addressing is static and selected by MAC rather than interface name:
+# predictable names are not stable across nodes (tahoe enumerates its NIC as
+# ens18, everyone else as ens19). An earlier `interface: ens19` + `dhcp: false`
+# talhelper block emitted no address/route documents at all, so nodes silently
+# fell back to DHCP; erie booted without a lease on 2026-08-15 and sat
+# unreachable for 51h with no static fallback.
+nodes:
+  - host: superior
+    ip: 192.168.40.11
+    role: control-plane
+    data: { mac: "bc:24:11:be:77:01" }
+  - host: huron
+    ip: 192.168.40.12
+    role: control-plane
+    data: { mac: "bc:24:11:be:77:02" }
+  - host: michigan
+    ip: 192.168.40.13
+    role: control-plane
+    data: { mac: "bc:24:11:be:77:03" }
+  # The workers are exactly the three iGPU nodes, with their own schematic.
+  - host: erie
+    ip: 192.168.40.14
+    role: worker
+    schematicId: "@schematics/worker.yaml"
+    data: { mac: "bc:24:11:be:77:04" }
+  - host: ontario
+    ip: 192.168.40.15
+    role: worker
+    schematicId: "@schematics/worker.yaml"
+    data: { mac: "bc:24:11:be:77:05" }
+  - host: tahoe
+    ip: 192.168.40.16
+    role: worker
+    schematicId: "@schematics/worker.yaml"
+    data: { mac: "bc:24:11:be:77:06" }

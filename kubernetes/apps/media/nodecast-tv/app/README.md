@@ -166,7 +166,7 @@ while `hwDetect.js` keeps recommending it. Check with
 `talosctl -n <ip> read /sys/class/drm/renderD128/device/uevent` — it must say `DRIVER=i915`.
 
 Standard VGA needs `i915.disable_display=1`, set in the worker schematic in
-[`talconfig.yaml`](../../../../../talos/talconfig.yaml); without it i915 takes over the console
+[the worker schematic](../../../../../talos/schematics/worker.yaml); without it i915 takes over the console
 and the Talos dashboard disappears.
 
 **Each iGPU is claimed exclusively,** and there are three for three consumers. They are ranked
