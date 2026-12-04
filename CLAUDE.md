@@ -12,20 +12,22 @@ All automation uses [Go Task](https://taskfile.dev). Run `task` with no args to 
 
 ```bash
 task                          # List all tasks
-task configure                # Full bootstrap: template → encrypt → validate
-task flux:reconcile           # Force Flux to sync Git → cluster
-task flux:apply               # Apply a specific kustomization
-task kubernetes:validate      # Validate all manifests against schemas (kubeconform)
-task kubernetes:resources     # Gather cluster diagnostics
-task talos:bootstrap          # Initialize a new cluster (etcd → kubeconfig → apps)
-task talos:upgrade node=NODE  # Upgrade a single Talos node (e.g., node=superior)
-task talos:upgrade-k8s        # Upgrade Kubernetes version
-task sops:encrypt             # Encrypt all .sops.yaml files
+task reconcile                # Force Flux to sync Git → cluster (flux:reconcile)
+task validate                 # Validate all manifests against schemas (kubeconform)
+task resources                # Gather cluster diagnostics
+task flux:apply path=<ns>/<app> ks=<name>  # Server-side apply a Kustomization's build
+task talos:upgrade node=NODE  # Manual Talos upgrade of one node (always --reboot-mode=powercycle)
+task talos:upgrade-k8s        # Manual Kubernetes upgrade (dry-run diff, then prompt)
+task talos:apply-node node=NODE  # Re-render clusterconfig, dry-run diff, then apply
+task talos:kubeconfig         # Refresh ./kubeconfig from Talos
+task sops:encrypt             # Encrypt any unencrypted *.sops.* files
 task workstation:brew         # Install CLI tools locally — pick per platform:
                               #   :brew (Brewfile), :arch (Archfile), :generic-linux (curl into ~/.local/bin, bin_dir= to override)
 ```
 
-**Environment requirements:** `KUBECONFIG=./kubeconfig` and `SOPS_AGE_KEY_FILE=./age.key` are set automatically by Task. A Python virtualenv at `.venv/` is required for templating (`task workstation:venv`).
+tuppr does routine Talos/Kubernetes upgrades; the `talos:` tasks are the manual path. `talos:bootstrap` and `flux:bootstrap` are a rebuild checklist that hasn't been run since the talhelper/Flux Operator moves.
+
+**Environment requirements:** Task sets `KUBECONFIG=./kubeconfig`, `TALOSCONFIG=./talosconfig` and `SOPS_AGE_KEY_FILE=./age.key` (all git-ignored; `age.key` can be a symlink to the real key), so tasks never follow whatever cluster the shell points at.
 
 ## Repository Structure
 
@@ -37,11 +39,10 @@ kubernetes/
 └── flux/          # Flux system config, variables, and top-level Kustomizations
 talos/
 ├── talconfig.yaml         # Cluster definition (talhelper input)
-├── clusterconfig/         # Generated Talos node configs (do not hand-edit)
+├── clusterconfig/         # Generated Talos node configs, git-ignored (do not hand-edit)
 └── talsecret.sops.yaml    # Encrypted Talos secrets
 .taskfiles/        # Task module definitions (one per concern)
 .renovate/         # Renovate bot configuration modules
-bootstrap/         # Makejinja templates for generating kubernetes/ and talos/ configs
 ```
 
 ## Key Architectural Patterns

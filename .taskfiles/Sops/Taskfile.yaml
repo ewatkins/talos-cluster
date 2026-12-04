@@ -14,7 +14,7 @@ tasks:
       - test -f "{{.AGE_FILE}}"
 
   encrypt:
-    desc: Encrypt all Kubernetes SOPS secrets that are not already encrypted
+    desc: Encrypt every *.sops.* file under kubernetes/ and talos/ that is not already encrypted
     cmds:
       - for: { var: file }
         task: .encrypt-file
@@ -24,7 +24,7 @@ tasks:
       file:
         sh: |
           if [ -d "{{.KUBERNETES_DIR}}" ]; then
-              find "{{.KUBERNETES_DIR}}" -type f -name "*.sops.*" -exec grep -L "ENC\[AES256_GCM" {} \;
+              find "{{.KUBERNETES_DIR}}" "{{.TALOS_DIR}}" -type f -name "*.sops.*" -exec grep -L "ENC\[AES256_GCM" {} \;
           fi
 
   .encrypt-file:
@@ -35,7 +35,3 @@ tasks:
     preconditions:
       - { msg: "Missing Sops config file", sh: "test -f {{.SOPS_CONFIG_FILE}}" }
       - { msg: "Missing Sops Age key file", sh: "test -f {{.AGE_FILE}}" }
-
-  .reset:
-    internal: true
-    cmd: rm -rf {{.SOPS_CONFIG_FILE}}

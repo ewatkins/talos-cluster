@@ -5,233 +5,126 @@ version: "3"
 vars:
   # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
   PROMETHEUS_OPERATOR_VERSION: v0.95.2
-  CLUSTER_SECRET_SOPS_FILE: "{{ .KUBERNETES_DIR }}/flux/vars/cluster-secrets.secret.sops.yaml"
-  CUSTOM_SECRET_SOPS_FILE: "{{ .KUBERNETES_DIR }}/flux/vars/custom-secrets.secret.sops.yaml"
-  CLUSTER_SETTINGS_FILE: "{{ .KUBERNETES_DIR }}/flux/vars/cluster-settings.yaml"
-  AGE_KEY_SOPS_FILE: "{{ .KUBERNETES_DIR }}/bootstrap/age-key.secret.sops.yaml"
-  GITHUB_DEPLOY_KEY_FILE: "{{ .KUBERNETES_DIR }}/bootstrap/github-deploy-key.secret.sops.yaml"
+  BOOTSTRAP_DIR: "{{.KUBERNETES_DIR}}/bootstrap/flux"
+  AGE_KEY_SOPS_FILE: "{{.BOOTSTRAP_DIR}}/age-key.secret.sops.yaml"
+  GITHUB_DEPLOY_KEY_FILE: "{{.BOOTSTRAP_DIR}}/github-deploy-key.secret.sops.yaml"
+  CLUSTER_SETTINGS_FILE: "{{.KUBERNETES_DIR}}/flux/vars/cluster-settings.yaml"
+  CLUSTER_SECRETS_FILE: "{{.KUBERNETES_DIR}}/flux/vars/cluster-secrets.secret.sops.yaml"
 
 tasks:
-  verify:
-    desc: Verify flux meets the prerequisites
-    cmd: flux check --pre
-
-  bootstrap:
-    desc: Bootstrap Flux into a Kubernetes cluster
-    cmds:
-      # Install prometheus CRDs
-      - kubectl apply --server-side --filename https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/{{ .PROMETHEUS_OPERATOR_VERSION }}/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml
-      - kubectl apply --server-side --filename https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/{{ .PROMETHEUS_OPERATOR_VERSION }}/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml
-      - kubectl apply --server-side --filename https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/{{ .PROMETHEUS_OPERATOR_VERSION }}/example/prometheus-operator-crd/monitoring.coreos.com_scrapeconfigs.yaml
-      - kubectl apply --server-side --filename https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/{{ .PROMETHEUS_OPERATOR_VERSION }}/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml
-      # Install Flux
-      - kubectl apply --server-side --kustomize {{ .KUBERNETES_DIR }}/bootstrap # /flux
-      # Install secrets & configs
-      - kubectl delete secret sops-age -n flux-system --ignore-not-found
-      - cat {{ .SOPS_AGE_KEY_FILE }} | kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/dev/stdin
-      - sops --decrypt {{ .CLUSTER_SECRET_SOPS_FILE }} | kubectl apply --server-side --filename -
-      - sops --decrypt {{ .CUSTOM_SECRET_SOPS_FILE }} | kubectl apply --server-side --filename -
-      - kubectl apply --server-side --filename {{ .CLUSTER_SETTINGS_FILE }}
-      # Install Flux Kustomization resources
-      - kubectl apply --server-side --kustomize {{ .KUBERNETES_DIR }}/flux/config
-    preconditions:
-      - { msg: "Missing kubeconfig", sh: "test -f {{ .KUBECONFIG_FILE }}" }
-      - { msg: "Missing Sops Age key file", sh: "test -f {{ .AGE_FILE }}" }
-      # check that encrypted files exist
-      - test -f {{ .GITHUB_DEPLOY_KEY_FILE }}
-      - test -f {{ .CLUSTER_SECRET_SOPS_FILE }}
-      - test -f {{ .CUSTOM_SECRET_SOPS_FILE }}
-      - test -f {{ .CLUSTER_SETTINGS_FILE }}
-      # check that encrypted files can be successfully decrypted
-      - sops --decrypt {{ .AGE_KEY_SOPS_FILE }}
-      - sops --decrypt {{ .GITHUB_DEPLOY_KEY_FILE }}
-      - sops --decrypt {{ .CLUSTER_SECRET_SOPS_FILE }}
-      - sops --decrypt {{ .CUSTOM_SECRET_SOPS_FILE }}
-
   reconcile:
-    desc: Force update Flux to pull in changes from your Git repository
+    desc: Force Flux to pull in changes from Git
     cmds:
-      - flux reconcile kustomization cluster -n flux-system --with-source
-      - flux reconcile kustomization cluster-apps -n flux-system
+      - flux reconcile kustomization cluster --namespace flux-system --with-source
+      - flux reconcile kustomization cluster-apps --namespace flux-system
 
   apply:
-    desc: Apply a Flux Kustomization resource for a cluster
+    desc: "Build a Flux Kustomization locally and apply it [path=<ns>/<app>] [ks=<name>]"
     summary: |
+      Server-side applies a ks.yaml's build as kustomize-controller would, for
+      testing before a commit. A Kustomization that doesn't exist in the
+      cluster yet gets a dry run only.
       Args:
-        path: Path to the Flux Kustomization resource (required)
-        ks: Name of Flux Kustomization resource (required); must match the metadata.name
-        ns: Namespace the Flux Kustomization exists in (default: flux-system)
-    cmd: |
-      # flux build ks $(basename {{ .path }}) \
-      flux build ks {{ .ks }} \
-          --namespace {{ .ns }} \
-          --kustomization-file {{ .KUBERNETES_DIR }}/apps/{{ .path }}/ks.yaml \
-          --path {{ .KUBERNETES_DIR }}/apps/{{ .path }} \
-          {{- if contains "not found" .existing }}--dry-run \{{ end }}
-      | \
-      kubectl apply --server-side \
-          --field-manager=kustomize-controller -f -
+        path: Directory under kubernetes/apps holding ks.yaml (required), e.g. media/sonarr
+        ks: Name of the Flux Kustomization (required); its metadata.name
+        ns: Namespace of the Kustomization (default: flux-system)
     requires:
       vars: ["path", "ks"]
     vars:
-      ns: '{{ .ns | default "flux-system" }}'
-      # ks:
-      #   sh: flux --namespace {{ .ns }} get kustomizations $(basename {{ .path }}) 2>&1
+      ns: '{{.ns | default "flux-system"}}'
       existing:
-        sh: flux --namespace {{ .ns }} get kustomizations {{ .ks }} 2>&1
+        sh: flux --namespace {{.ns}} get kustomizations {{.ks}} 2>&1
+    cmd: |
+      flux build kustomization {{.ks}} \
+          --namespace {{.ns}} \
+          --kustomization-file {{.KUBERNETES_DIR}}/apps/{{.path}}/ks.yaml \
+          --path {{.KUBERNETES_DIR}}/apps/{{.path}} \
+          {{- if contains "not found" .existing}} --dry-run{{end}} \
+      | kubectl apply --server-side --field-manager=kustomize-controller --filename -
     preconditions:
-      - test -f {{ .KUBERNETES_DIR }}/apps/{{ .path }}/ks.yaml
+      - { msg: "Missing ks.yaml", sh: "test -f {{.KUBERNETES_DIR}}/apps/{{.path}}/ks.yaml" }
 
-  # ----------------------------------------------------------------------------
-  suspend_app:
-    internal: true
+  suspend-ks:
+    aliases: ["suspend_ks"]
+    desc: Suspend all Flux Kustomizations
+    prompt: Suspend every Flux Kustomization... continue?
     cmds:
-      - flux -n flux-system suspend kustomization {{ .ks }}
-      - flux -n {{ .ns }} suspend helmrelease {{ .app }}
-      - kubectl -n {{ .ns }} scale {{ .controller }} --replicas 0
-      - kubectl -n {{ .ns }} wait pod --for delete --selector="app.kubernetes.io/name={{ .app }}" --timeout=2m
+      - for: { var: namespaces }
+        cmd: flux suspend kustomization --all --namespace {{.ITEM}}
     vars:
-      app: '{{ or .app (fail "Variable `app` is required") }}'
-      ns: '{{ .ns | default "default" }}'
-      ks:
-        sh: |
-          kubectl -n {{ .ns }} get replicationsource {{ .app }} \
-            -o jsonpath="{.metadata.labels.kustomize\.toolkit\.fluxcd\.io/name}"
-      hr:
-        sh: |
-          ...
-      controller:
-        sh: |
-          kubectl get deployment,statefulset -A \
-            --selector app.kubernetes.io/name="${app}" \
-            -o jsonpath='{range .items[*]}{.kind}{" "}{.metadata.name}{end}'
+      namespaces: &ks-namespaces
+        sh: kubectl get kustomizations.kustomize.toolkit.fluxcd.io --all-namespaces --output jsonpath='{.items[*].metadata.namespace}' | tr ' ' '\n' | sort -u
 
-  resume_app:
+  resume-ks:
+    aliases: ["resume_ks"]
+    desc: Resume all Flux Kustomizations
     cmds:
-      - flux -n {{ .ns }} resume helmrelease {{ .app }}
-      - flux -n flux-system resume kustomization {{ .ks }}
-
-  # --------------------------------------------------------------------------
-  suspend_ks:
-    desc: Suspend all flux kustomizations
-    cmd: flux suspend kustomization --all
-
-  suspend_hr:
-    desc: Suspend all flux helmreleases
-    cmds:
-      - for: { var: helmreleases, split: "\n" }
-        cmd: flux suspend helmrelease {{ .ITEM }}
+      - for: { var: namespaces }
+        cmd: flux resume kustomization --all --namespace {{.ITEM}}
     vars:
-      helmreleases:
-        sh: |
-          kubectl get helmreleases -A \
-            -o jsonpath='{range .items[*]}{.metadata.name}{" -n "}{.metadata.namespace}{"\n"}{end}'
+      namespaces: *ks-namespaces
 
-  resume_ks:
-    desc: Resume all flux kustomizations
+  suspend-hr:
+    aliases: ["suspend_hr"]
+    desc: Suspend all HelmReleases
+    prompt: Suspend every HelmRelease... continue?
     cmds:
-      - flux resume kustomization --all
-
-  resume_hr:
-    desc: Resume all flux helmreleases
-    cmds:
-      - for: { var: helmreleases, split: "\n" }
-        cmd: flux resume helmrelease {{ .ITEM }}
+      - for: { var: namespaces }
+        cmd: flux suspend helmrelease --all --namespace {{.ITEM}}
     vars:
-      helmreleases:
-        sh: |
-          kubectl get helmreleases -A \
-            -o jsonpath='{range .items[*]}{.metadata.name}{" -n "}{.metadata.namespace}{"\n"}{end}'
+      namespaces: &hr-namespaces
+        sh: kubectl get helmreleases.helm.toolkit.fluxcd.io --all-namespaces --output jsonpath='{.items[*].metadata.namespace}' | tr ' ' '\n' | sort -u
 
-  # bounce-hr:
-  #   desc: Suspend and resume helmrelease
-  #   aliases: ["hr-bounce"]
-  #   cmds:
-  #     - flux suspend hr '{{ .hr }}' -n '{{ .ns }}'
-  #     - sleep 5
-  #     - flux resume hr '{{ .hr }}'  -n '{{ .ns }}' --force
-  #   vars:
-  #     hr: '{{ or .hr (fail "HelmRelease `hr` is required") }}'
-  #     ns: '{{ .ns | default "default" }}'
+  resume-hr:
+    aliases: ["resume_hr"]
+    desc: Resume all HelmReleases
+    cmds:
+      - for: { var: namespaces }
+        cmd: flux resume helmrelease --all --namespace {{.ITEM}}
+    vars:
+      namespaces: *hr-namespaces
 
-  # bounce-ks:
-  #   desc: Suspend and resume kustomization
-  #   aliases: ["ks-bounce"]
-  #   cmds:
-  #     - flux suspend kustomization '{{ .ks }}' -n '{{ .ns }}'
-  #     - sleep 5
-  #     - flux resume kustomization '{{ .ks }}' -n '{{ .ns }}'
-  #   vars:
-  #     ks: '{{ or .ks (fail "Kustomization `ks` is required") }}'
-  #     ns: '{{ .ns | default "flux-system" }}'
+  verify:
+    desc: Check the cluster meets Flux's prerequisites
+    cmd: flux check --pre
 
-  # bounce-failed-hr:
-  #   desc: Restart all failed helmreleases
-  #   aliases: ["hr-bounce-failed"]
-  #   cmds:
-  #     - kubectl get hr --all-namespaces | grep False | awk '{print $2, $1}' | xargs -L1 bash -c 'flux suspend hr $0 -n $1'
-  #     - kubectl get hr --all-namespaces | grep False | awk '{print $2, $1}' | xargs -L1 bash -c 'flux resume hr $0 -n $1'
+  bootstrap:
+    desc: "Install Flux into a new cluster and point it at this repo (UNTESTED since the Flux Operator move)"
+    summary: |
+      Not run since the cluster moved to Flux Operator; treat it as a checklist.
+      Needs a CNI first (see `task talos:bootstrap`).
+      1. Prometheus Operator CRDs, which many apps' ServiceMonitors need before
+         kube-prometheus-stack is up.
+      2. Plain Flux from kubernetes/bootstrap/flux; flux-operator adopts it once
+         kubernetes/apps/flux-system reconciles (resources are pre-renamed to match).
+      3. The secrets Flux needs before it can decrypt anything (bootstrap-secrets).
+      4. cluster-settings and cluster-secrets, which the `cluster` Kustomization's
+         postBuild substitutes from and so can't create itself.
+      5. The GitRepository and `cluster` Kustomization from kubernetes/flux/config.
+    prompt: Bootstrap Flux into the cluster in ./kubeconfig... continue?
+    cmds:
+      - for: [podmonitors, prometheusrules, scrapeconfigs, servicemonitors]
+        cmd: kubectl apply --server-side --filename https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/{{.PROMETHEUS_OPERATOR_VERSION}}/example/prometheus-operator-crd/monitoring.coreos.com_{{.ITEM}}.yaml
+      - kubectl apply --server-side --kustomize {{.BOOTSTRAP_DIR}}
+      - task: bootstrap-secrets
+      - kubectl apply --server-side --filename {{.CLUSTER_SETTINGS_FILE}}
+      - sops --decrypt {{.CLUSTER_SECRETS_FILE}} | kubectl apply --server-side --filename -
+      - kubectl apply --server-side --kustomize {{.KUBERNETES_DIR}}/flux/config
+    preconditions:
+      - { msg: "Missing kubeconfig", sh: "test -f {{.KUBECONFIG_FILE}}" }
+      - { msg: "Missing cluster settings", sh: "test -f {{.CLUSTER_SETTINGS_FILE}}" }
+      - { msg: "Cannot decrypt cluster secrets", sh: "sops --decrypt {{.CLUSTER_SECRETS_FILE}} >/dev/null" }
 
-  # bounce-failed-ks:
-  #   desc: Restart all failed kustomizations
-  #   aliases: ["ks-bounce-failed"]
-  #   cmds:
-  #     - kubectl get kustomization --all-namespaces | grep False | awk '{print $2, $1}' | xargs -L1 bash -c 'flux suspend kustomization $0 -n $1'
-  #     - kubectl get kustomization --all-namespaces | grep False | awk '{print $2, $1}' | xargs -L1 bash -c 'flux resume kustomization $0 -n $1'
-
-  # resume-all-hr:
-  #   desc: Resume suspended helmreleases
-  #   cmds:
-  #     - for: { var: suspended_hr, as: HR, split: "\n" }
-  #       cmd: |
-  #         echo '{{ .HR }}' |
-  #         xargs -L1 bash -c 'flux resume hr "$0" -n "$1"'
-  #   vars:
-  #     suspended_hr:
-  #       sh: |
-  #         kubectl get helmreleases --all-namespaces -o json |
-  #         jq -rc '.items[] |
-  #           select(.spec.suspend) |
-  #           [.metadata.name, .metadata.namespace] |
-  #         @tsv'
-  #   status:
-  #     - 'test -z "{{ .suspended_hr }}"'
-
-  # resume-all-ks:
-  #   desc: Resume suspended kustomizations
-  #   cmds:
-  #     - for: { var: suspended_ks, as: KS, split: "\n" }
-  #       cmd: |
-  #         echo '{{ .KS }}' |
-  #         xargs -L1 bash -c 'flux resume kustomization "$0" -n flux-system'
-  #   vars:
-  #     suspended_ks:
-  #       sh: |
-  #         kubectl get kustomization -n flux-system -o json |
-  #         jq -rc '.items[] |
-  #           select(.spec.suspend) |
-  #           .metadata.name
-  #         '
-  #   status:
-  #     - 'test -z "{{ .suspended_ks }}"'
-
-  # # TODO: specify status for delete
-  # # delete-jobs:
-  # #   desc: Delete all jobs
-  # #   cmd: kubectl delete job --all-namespaces --all
-
-  # ns-cleanup:
-  #   desc: Force terminate all namespaces stuck with finalizers
-  #   cmds:
-  #     - for: { var: terminating, as: NS, split: "\n" }
-  #       cmd: |
-  #         kubectl patch ns '{{ .NS }}' --type merge --patch='{"spec":{"finalizers": []}}'
-  #   vars:
-  #     terminating:
-  #       sh: |
-  #         kubectl get namespaces -o json |
-  #         jq -r '.items[] | select(.status.phase=="Terminating") |
-  #         .metadata.name
-  #         '
-  #   status:
-  #     - 'test -z "{{ .terminating }}"'
+  bootstrap-secrets:
+    desc: Create the sops-age and github-deploy-key Secrets Flux needs before it can decrypt anything
+    summary: |
+      These can't come from ExternalSecrets: the Bitwarden credential is itself
+      SOPS-encrypted, so a cold cluster would deadlock (see the flux-instance README).
+    cmds:
+      - kubectl create namespace flux-system --dry-run=client --output yaml | kubectl apply --server-side --filename -
+      - sops --decrypt {{.AGE_KEY_SOPS_FILE}} | kubectl apply --server-side --filename -
+      - sops --decrypt {{.GITHUB_DEPLOY_KEY_FILE}} | kubectl apply --server-side --filename -
+    preconditions:
+      - { msg: "Missing Sops Age key file", sh: "test -f {{.AGE_FILE}}" }
+      - { msg: "Cannot decrypt the age key secret", sh: "sops --decrypt {{.AGE_KEY_SOPS_FILE}} >/dev/null" }
+      - { msg: "Cannot decrypt the deploy key secret", sh: "sops --decrypt {{.GITHUB_DEPLOY_KEY_FILE}} >/dev/null" }
