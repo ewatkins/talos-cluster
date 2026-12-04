@@ -37,12 +37,21 @@ spec:
         target:
           kind: Pod
   values:
-    # extraInitContainers:
-    #  - name: 01-init-db
-    #    image: ghcr.io/ewatkins/postgres-init:16.8
-    #    envFrom:
-    #      - secretRef:
-    #          name: &secret grafana-secret
+    # Dashboard titles come from ./retitle/titles.json (see retitle.py). This
+    # renames the downloaded dashboards after the chart's download-dashboards
+    # init container; the sidecar's script does the same for labelled ones.
+    extraInitContainers:
+      - name: retitle-dashboards
+        image: quay.io/kiwigrid/k8s-sidecar:2.14.3
+        command: [python3, /retitle/retitle.py, /var/lib/grafana/dashboards]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
+          readOnlyRootFilesystem: true
+          seccompProfile: { type: RuntimeDefault }
+        volumeMounts:
+          - { name: storage, mountPath: /var/lib/grafana }
+          - { name: dashboard-retitle, mountPath: /retitle }
     replicas: 2
     annotations:
       reloader.stakater.com/search: "true"
@@ -74,8 +83,12 @@ spec:
     # timings from ./alerting plus the generated rules from ./alerting/rules.
     # Grafana only reads files directly in this directory, so both ConfigMaps
     # are projected into it. Reloader restarts the pods on change; the
-    # sidecar reload API is unusable because there is no local admin user.
+    # sidecar reload API only covers dashboards.
     extraContainerVolumes:
+      - name: dashboard-retitle
+        configMap:
+          name: grafana-dashboard-retitle
+          defaultMode: 0755
       - name: grafana-alerting
         projected:
           sources:
@@ -99,6 +112,15 @@ spec:
       dashboardproviders.yaml:
         apiVersion: 1
         providers:
+          # Labelled ConfigMaps/Secrets, renamed by the sidecar's script.
+          # Removing one must remove its dashboard, so deletion is allowed.
+          - name: sidecarProvider
+            orgId: 1
+            type: file
+            disableDeletion: false
+            options:
+              path: /tmp/dashboards/_titled
+              foldersFromFilesStructure: true
           - name: cluster
             orgId: 1
             folder: Cluster
@@ -216,98 +238,80 @@ spec:
                 - http://ip-api.com
     # Dashboards whose JSON uses ${DS_PROMETHEUS} map it to the datasource UID
     # (`prometheus`); mapping it to the name left their panels on a missing UID.
-    # `title` overrides the upstream title (the chart seds the top-level
-    # "title" key), so names read consistently within each folder.
     dashboards:
       cluster:
         kubernetes-api-server:
-          title: Kubernetes / API Server
           # renovate: depName="Kubernetes / System / API Server"
           gnetId: 15761
           revision: 21
           datasource: Prometheus
         kubernetes-global:
-          title: Kubernetes / Overview
           # renovate: depName="Kubernetes / Views / Global"
           gnetId: 15757
           revision: 46
           datasource: Prometheus
         kubernetes-namespaces:
-          title: Kubernetes / Namespaces
           # renovate: depName="Kubernetes / Views / Namespaces"
           gnetId: 15758
           revision: 47
           datasource: Prometheus
         kubernetes-nodes:
-          title: Kubernetes / Nodes
           # renovate: depName="Kubernetes / Views / Nodes"
           gnetId: 15759
           revision: 40
           datasource: Prometheus
         kubernetes-pods:
-          title: Kubernetes / Pods
           # renovate: depName="Kubernetes / Views / Pods"
           gnetId: 15760
           revision: 42
           datasource: Prometheus
         kubernetes-volumes:
-          title: Kubernetes / Volumes
           # renovate: depName="K8s / Storage / Volumes / Cluster"
           gnetId: 11454
           revision: 14
           datasource: Prometheus
       nodes:
         node-exporter-full:
-          title: Node Exporter / Full
           # renovate: depName="Node Exporter Full"
           gnetId: 1860
           revision: 46
           datasource: Prometheus
       networking:
         kubernetes-coredns:
-          title: CoreDNS
           # renovate: depName="Kubernetes / System / CoreDNS"
           gnetId: 15762
           revision: 22
           datasource: Prometheus
         cloudflare-tunnel:
-          title: Cloudflare Tunnels
           # renovate: depName="Cloudflare Tunnels (cloudflared)"
           gnetId: 17457
           revision: 6
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         external-dns:
-          title: External DNS
           # renovate: depName="External-dns"
           gnetId: 15038
           revision: 3
           datasource: Prometheus
       gitops:
         flux-cluster:
-          title: Flux / Cluster
           url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/cluster.json
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         flux-control-plane:
-          title: Flux / Control Plane
           url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/control-plane.json
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         flux-performance:
-          title: Flux / Performance
           url: https://raw.githubusercontent.com/controlplaneio-fluxcd/flux-operator/refs/heads/main/config/monitoring/dashboards/flux-performance.json
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         flux-k8s-api-performance:
-          title: Flux / Kubernetes API
           url: https://raw.githubusercontent.com/controlplaneio-fluxcd/flux-operator/refs/heads/main/config/monitoring/dashboards/flux-k8s-api-performance.json
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
       observability:
         prometheus:
-          title: Prometheus
           # renovate: depName="Prometheus"
           gnetId: 19105
           revision: 9
           datasource: Prometheus
         thanos-overview:
-          title: Thanos / Overview
           url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/thanos/dashboards/overview.json
           datasource: Prometheus
         thanos-query:
@@ -330,25 +334,20 @@ spec:
           url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/cert-manager/dashboards/cert-manager-overview.json
           datasource: Prometheus
         external-secrets:
-          title: External Secrets
           url: https://raw.githubusercontent.com/external-secrets/external-secrets/main/docs/snippets/dashboard.json
           datasource: Prometheus
         dragonfly:
-          title: Dragonfly
           url: https://raw.githubusercontent.com/dragonflydb/dragonfly/main/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         spegel:
-          title: Spegel
           # renovate: depName="Spegel"
           gnetId: 18089
           revision: 1
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         node-feature-discovery:
-          title: Node Feature Discovery
           url: https://raw.githubusercontent.com/kubernetes-sigs/node-feature-discovery/master/examples/grafana-dashboard.json
           datasource: Prometheus
         goldilocks:
-          title: VPA Recommendations
           # renovate: depName="Goldilocks"
           gnetId: 16294
           revision: 4
@@ -359,11 +358,12 @@ spec:
         searchNamespace: ALL
         label: grafana_dashboard
         folderAnnotation: grafana_folder
-        provider:
-          # Removing a labelled ConfigMap must remove its dashboard, or
-          # dropped dashboards linger in Grafana indefinitely.
-          disableDelete: false
-          foldersFromFilesStructure: true
+        # Grafana reads the renamed mirror the script writes (provider
+        # `sidecarProvider` in dashboardProviders), not the raw files.
+        SCProvider: false
+        script: /retitle/sidecar.sh
+        extraMounts:
+          - { name: dashboard-retitle, mountPath: /retitle }
       datasources:
         enabled: true
         searchNamespace: ALL

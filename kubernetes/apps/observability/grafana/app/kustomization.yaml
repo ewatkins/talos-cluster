@@ -18,6 +18,11 @@ configMapGenerator:
       - mute-timings.yaml=./alerting/mute-timings.yaml
       - policies.yaml=./alerting/policies.yaml
       - templates.yaml=./alerting/templates.yaml
+  - name: grafana-dashboard-retitle
+    files:
+      - retitle.py=./retitle/retitle.py
+      - sidecar.sh=./retitle/sidecar.sh
+      - titles.json=./retitle/titles.json
   # Template for the grafana-dashboard-minecraft-relay ExternalSecret.
   - name: grafana-dashboard-minecraft-relay
     files:

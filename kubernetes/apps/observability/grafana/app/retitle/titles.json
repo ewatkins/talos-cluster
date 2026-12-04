@@ -1,0 +1,37 @@
+{
+  "Kubernetes / Views / Global": "Kubernetes Overview",
+  "Kubernetes / Views / Namespaces": "Namespaces",
+  "Kubernetes / Views / Nodes": "Nodes",
+  "Kubernetes / Views / Pods": "Pods",
+  "Kubernetes / System / API Server": "API Server",
+  "K8s / Storage / Volumes / Cluster": "Volumes",
+  "Kubernetes / Controller Manager": "Controller Manager",
+  "Kubernetes / Kubelet": "Kubelet",
+  "Kubernetes / Scheduler": "Scheduler",
+
+  "Node Exporter Full": "Node Exporter",
+  "Node Exporter / USE Method / Cluster": "USE Method (Cluster)",
+  "Node Exporter / USE Method / Node": "USE Method (Node)",
+
+  "Cilium Metrics": "Cilium",
+  "Hubble Metrics and Monitoring": "Hubble",
+  "Hubble / Network Overview (Namespace)": "Hubble Network by Namespace",
+  "Kubernetes / System / CoreDNS": "CoreDNS",
+  "Cloudflare Tunnels (cloudflared)": "Cloudflare Tunnels",
+
+  "Flux Cluster Stats": "Flux Cluster",
+  "Flux Kubernetes API Performance": "Flux Kubernetes API",
+
+  "Grafana Overview": "Grafana",
+  "Thanos / Overview": "Thanos Overview",
+  "Thanos / Query": "Thanos Query",
+  "Thanos / Query Frontend": "Thanos Query Frontend",
+  "Thanos / Store": "Thanos Store",
+  "Thanos / Compact": "Thanos Compact",
+  "Thanos / Sidecar": "Thanos Sidecar",
+
+  "Cert Manager / Overview": "cert-manager",
+  "Dragonfly Dashboard": "Dragonfly",
+  "External Secrets Operator": "External Secrets",
+  "Spegel stateless cluster local OCI registry mirror": "Spegel"
+}
