@@ -37,13 +37,19 @@ spec:
         target:
           kind: Pod
   values:
-    # Dashboard titles come from ./retitle/titles.json (see retitle.py). This
-    # renames the downloaded dashboards after the chart's download-dashboards
-    # init container; the sidecar's script does the same for labelled ones.
+    # Dashboard titles and subfolders come from ./retitle/layout.json (see
+    # retitle.py). This places the downloaded dashboards after the chart's
+    # download-dashboards init container; the sidecar's script does the same
+    # for labelled ones.
     extraInitContainers:
       - name: retitle-dashboards
         image: quay.io/kiwigrid/k8s-sidecar:2.14.3
-        command: [python3, /retitle/retitle.py, /var/lib/grafana/dashboards]
+        command:
+          - python3
+          - /retitle/retitle.py
+          - --move
+          - /var/lib/grafana/dashboards/download
+          - /var/lib/grafana/dashboards/_titled
         securityContext:
           allowPrivilegeEscalation: false
           capabilities: { drop: ["ALL"] }
@@ -105,15 +111,22 @@ spec:
         check_for_updates: false
         check_for_plugin_updates: false
         reporting_enabled: false
-    # One folder per subject. Labelled ConfigMaps from other charts (kube-
-    # prometheus-stack, Cilium, the Minecraft dashboards) pick the same folder
-    # names through their grafana_folder annotation.
+    # Folders: one per subject, with subfolders set in ./retitle/layout.json.
+    # Grafana reads two trees, both built by retitle.py with nested folders:
+    # the downloaded dashboards (`dashboards` below) and the sidecar's
+    # labelled ConfigMaps/Secrets, whose grafana_folder annotation names the
+    # top-level folder. Deletion is allowed so removed dashboards go away.
     dashboardProviders:
       dashboardproviders.yaml:
         apiVersion: 1
         providers:
-          # Labelled ConfigMaps/Secrets, renamed by the sidecar's script.
-          # Removing one must remove its dashboard, so deletion is allowed.
+          - name: dashboards
+            orgId: 1
+            type: file
+            disableDeletion: false
+            options:
+              path: /var/lib/grafana/dashboards/_titled
+              foldersFromFilesStructure: true
           - name: sidecarProvider
             orgId: 1
             type: file
@@ -121,54 +134,46 @@ spec:
             options:
               path: /tmp/dashboards/_titled
               foldersFromFilesStructure: true
+          # Download locations only: the chart downloads each `dashboards`
+          # group into its provider's path, named after the folder, and the
+          # retitle-dashboards init container moves it into _titled before
+          # Grafana starts, so these always load empty.
           - name: cluster
             orgId: 1
             folder: Cluster
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/cluster
+              path: /var/lib/grafana/dashboards/download/Cluster
           - name: nodes
             orgId: 1
             folder: Nodes
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/nodes
+              path: /var/lib/grafana/dashboards/download/Nodes
           - name: networking
             orgId: 1
             folder: Networking
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/networking
+              path: /var/lib/grafana/dashboards/download/Networking
           - name: gitops
             orgId: 1
             folder: GitOps
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/gitops
+              path: /var/lib/grafana/dashboards/download/GitOps
           - name: observability
             orgId: 1
             folder: Observability
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/observability
+              path: /var/lib/grafana/dashboards/download/Observability
           - name: platform
             orgId: 1
             folder: Platform
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/platform
+              path: /var/lib/grafana/dashboards/download/Platform
     datasources:
       datasources.yaml:
         apiVersion: 1

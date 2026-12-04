@@ -22,7 +22,7 @@ configMapGenerator:
     files:
       - retitle.py=./retitle/retitle.py
       - sidecar.sh=./retitle/sidecar.sh
-      - titles.json=./retitle/titles.json
+      - layout.json=./retitle/layout.json
   # Template for the grafana-dashboard-minecraft-relay ExternalSecret.
   - name: grafana-dashboard-minecraft-relay
     files:

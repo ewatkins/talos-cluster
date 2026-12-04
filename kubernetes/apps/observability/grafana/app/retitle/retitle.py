@@ -1,38 +1,49 @@
 #!/usr/bin/env python3
-"""Give provisioned dashboards the titles in titles.json.
+"""Give provisioned dashboards the titles and folders in layout.json.
 
-    retitle.py SRC          rename in place (the downloaded dashboards)
-    retitle.py SRC DST      mirror SRC into DST, renamed (the sidecar's files)
+    retitle.py SRC DST          mirror SRC into DST (the sidecar's files)
+    retitle.py --move SRC DST   same, then delete SRC (the downloaded files)
 
-Upstream titles can't be changed at the source: grafana.com and mixin
+Each SRC/<dir>/<name>.json lands in DST/<folder>/<name>.json, where <dir> is
+the top-level folder (a grafana_folder annotation, or a download provider's
+directory) and layout.json may override the folder, nested with "/", and the
+title. Upstream titles can't be changed at the source: grafana.com and mixin
 dashboards are downloaded as-is, and kube-prometheus-stack and Cilium ship
-theirs inside their charts. In mirror mode a file is only rewritten when its
-content changes, so Grafana never sees a title flip back, and files gone from
-SRC are removed from DST.
+theirs inside their charts.
+
+A file is only rewritten when its content changes, so Grafana never sees a
+title flip back, and files no longer produced are removed from DST.
 """
 
 import json
 import os
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(HERE, "titles.json")) as fh:
-    TITLES = json.load(fh)
+with open(os.path.join(HERE, "layout.json")) as fh:
+    LAYOUT = {
+        old: new if isinstance(new, dict) else {"title": new}
+        for old, new in json.load(fh).items()
+    }
 
 
-def retitle(raw):
+def place(raw, folder):
+    """Return (folder, content) for a dashboard file."""
     try:
         dashboard = json.loads(raw)
     except ValueError:
-        return raw
-    title = dashboard.get("title") if isinstance(dashboard, dict) else None
-    if title not in TITLES:
-        return raw
-    dashboard["title"] = TITLES[title]
-    return json.dumps(dashboard, indent=2).encode()
+        return folder, raw
+    entry = LAYOUT.get(dashboard.get("title")) if isinstance(dashboard, dict) else None
+    if not entry:
+        return folder, raw
+    if entry.get("title", dashboard["title"]) != dashboard["title"]:
+        dashboard["title"] = entry["title"]
+        raw = json.dumps(dashboard, indent=2).encode()
+    return entry.get("folder", folder), raw
 
 
-def main(src, dst):
+def main(src, dst, move):
     src, dst = os.path.abspath(src), os.path.abspath(dst)
     kept = set()
     for root, dirs, files in os.walk(src):
@@ -41,10 +52,10 @@ def main(src, dst):
             if not name.endswith(".json"):
                 continue
             path = os.path.join(root, name)
-            out = os.path.join(dst, os.path.relpath(path, src))
-            kept.add(out)
             with open(path, "rb") as fh:
-                raw = retitle(fh.read())
+                folder, raw = place(fh.read(), os.path.relpath(root, src))
+            out = os.path.normpath(os.path.join(dst, folder, name))
+            kept.add(out)
             if os.path.exists(out):
                 with open(out, "rb") as fh:
                     if fh.read() == raw:
@@ -55,13 +66,16 @@ def main(src, dst):
             with open(out + ".tmp", "wb") as fh:
                 fh.write(raw)
             os.replace(out + ".tmp", out)
-    if dst != src:
-        for root, _, files in os.walk(dst):
-            for name in files:
-                path = os.path.join(root, name)
-                if path not in kept:
-                    os.remove(path)
+    for root, _, files in os.walk(dst):
+        for name in files:
+            path = os.path.join(root, name)
+            if path not in kept:
+                os.remove(path)
+    if move:
+        shutil.rmtree(src)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else sys.argv[1])
+    args = sys.argv[1:]
+    move = args[:1] == ["--move"]
+    main(*args[move:], move)
