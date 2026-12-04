@@ -81,14 +81,7 @@ An ExternalSecret is therefore *downstream* of SOPS decryption and cannot supply
 
 ## Grafana Dashboards
 
-Four `GrafanaDashboard` resources are deployed, all targeting the `grafana.internal/instance: grafana` Grafana instance with a Prometheus datasource:
-
-| Dashboard | Source |
-| --- | --- |
-| `flux-k8s-api-performance` | `controlplaneio-fluxcd/flux-operator` repo |
-| `flux-performance` | `controlplaneio-fluxcd/flux-operator` repo |
-| `flux-cluster` | `fluxcd/flux2-monitoring-example` repo |
-| `flux-control-plane` | `fluxcd/flux2-monitoring-example` repo |
+The Flux dashboards (`flux-cluster`, `flux-control-plane`, `flux-performance` and `flux-k8s-api-performance`) are provisioned by the Grafana HelmRelease into its **GitOps** folder. See [`observability/grafana`](../../observability/grafana/README.md).
 
 ## Links
 

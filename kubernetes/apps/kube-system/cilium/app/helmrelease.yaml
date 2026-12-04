@@ -22,6 +22,20 @@ spec:
     remediation:
       strategy: rollback
       retries: 3
+  # The Hubble DNS and L7 HTTP dashboards need L7 visibility policies, which
+  # aren't configured, so their panels are always empty.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ConfigMap
+              name: hubble-(dns-namespace|l7-http-metrics-by-workload)
+            patch: |
+              $patch: delete
+              apiVersion: v1
+              kind: ConfigMap
+              metadata:
+                name: not-used
   valuesFrom:
     - kind: ConfigMap
       name: cilium-helm-values
@@ -41,6 +55,8 @@ spec:
           enabled: true
         dashboards:
           enabled: true
+          annotations:
+            grafana_folder: Networking
       relay:
         enabled: true
         rollOutPods: true
