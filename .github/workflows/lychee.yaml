@@ -64,12 +64,16 @@ jobs:
         env:
           GH_TOKEN: "${{ steps.app-token.outputs.token }}"
         run: |
+          # Match the title exactly rather than through the search API: on
+          # 2026-04-27 search came back empty, jq printed "null", and a second
+          # dashboard issue was opened. Lowest number wins if one appears again.
           issue_number=$( \
               gh issue list \
-                  --search "in:title ${{ env.WORKFLOW_ISSUE_TITLE }}" \
                   --state open \
-                  --json number \
-                  | jq --raw-output '.[0].number' \
+                  --limit 500 \
+                  --json number,title \
+                  | jq --raw-output --arg title "${{ env.WORKFLOW_ISSUE_TITLE }}" \
+                      '[.[] | select(.title == $title)] | sort_by(.number) | .[0].number // empty' \
           )
           echo "issue-number=${issue_number}" >> $GITHUB_OUTPUT
           echo "${issue_number}"
