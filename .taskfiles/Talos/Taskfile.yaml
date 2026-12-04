@@ -72,7 +72,8 @@ tasks:
       Args:
         node: Node hostname (default: every node)
     cmds:
-      - topf upgrade --dry-run {{if .node}}--nodes-filter '^{{.node}}$'{{end}}
+      # Exits 2 when an upgrade is due, which is the case worth continuing for.
+      - topf upgrade --dry-run {{if .node}}--nodes-filter '^{{.node}}$'{{end}} || [ $? -eq 2 ]
       - topf upgrade --reboot-mode powercycle {{if .node}}--nodes-filter '^{{.node}}$'{{end}}
     preconditions: *preconditions
 
