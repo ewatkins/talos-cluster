@@ -13,6 +13,10 @@ configMapGenerator:
   - name: gatus-configmap
     files:
       - config.yaml=./resources/config.yaml
+    options:
+      # Picked up by the config-sync sidecar like every other endpoint ConfigMap.
+      labels:
+        gatus.io/enabled: "true"
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

@@ -10,7 +10,7 @@ Endpoints can be added in three ways:
 2. Via a dedicated `ConfigMap` with the label `gatus.io/enabled: "true"`
 3. Via a shared [Kustomize component](../../../components/gatus/)
 
-A `k8s-sidecar` init container runs alongside Gatus and watches cluster-wide for ConfigMaps carrying the `gatus.io/enabled` label. When a matching ConfigMap is created, updated, or deleted, the sidecar writes the config into the shared `/config` directory and Gatus picks it up without a restart.
+A `k8s-sidecar` (native sidecar) runs alongside Gatus and watches cluster-wide for ConfigMaps carrying the `gatus.io/enabled` label, the main config included. When a matching ConfigMap is created, updated, or deleted, the sidecar writes it into `/data/config` on the PVC (`GATUS_CONFIG_PATH`) and Gatus picks it up without a restart. The SQLite history lives beside it at `/data/sqlite.db`.
 
 ## Adding via ConfigMap
 
@@ -77,4 +77,4 @@ Add the following to `ks.yaml` under `postBuild.substitute` as needed:
 
 - [Documentation](https://gatus.io/docs)
 - [GitHub Repository](https://github.com/TwiN/gatus)
-- [Helm Chart](https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template) (deployed via `app-template`)
+- [Helm Chart](https://github.com/TwiN/helm-charts/tree/master/charts/gatus)

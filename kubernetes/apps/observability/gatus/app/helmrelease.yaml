@@ -1,15 +1,18 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: &app gatus
+  name: gatus
 spec:
   interval: 30m
-  chartRef:
-    kind: OCIRepository
-    name: app-template
-    namespace: flux-system
+  chart:
+    spec:
+      chart: gatus
+      version: 1.5.0
+      sourceRef:
+        kind: HelmRepository
+        name: twin
+        namespace: flux-system
   install:
     remediation:
       retries: 3
@@ -18,97 +21,83 @@ spec:
     remediation:
       retries: 3
   values:
-    controllers:
-      gatus:
-        annotations:
-          reloader.stakater.com/auto: "true"
-        initContainers:
-          init-config:
-            image:
-              repository: ghcr.io/home-operations/k8s-sidecar
-              tag: 2.14.3@sha256:cc81b13164b15474260b8721bb6a63da2212a704fb92b5496091aabae3038487
-            env:
-              FOLDER: /config
-              LABEL: gatus.io/enabled
-              NAMESPACE: ALL
-              RESOURCE: both
-              UNIQUE_FILENAMES: true
-              METHOD: WATCH
-            restartPolicy: Always
-            resources:
-              requests:
-                cpu: 10m
-                memory: 256Mi
-              limits:
-                memory: 512Mi
-        containers:
-          app:
-            image:
-              repository: ghcr.io/twin/gatus
-              tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
-            env:
-              TZ: America/Chicago
-              GATUS_CONFIG_PATH: /config
-              GATUS_DELAY_START_SECONDS: 5
-              WEB_PORT: &port 80
-            envFrom:
-              - secretRef:
-                  name: gatus-secret
-            probes:
-              liveness: &probes
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /health
-                    port: *port
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-              readiness: *probes
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
-            resources:
-              requests:
-                cpu: 100m
-              limits:
-                memory: 256Mi
-        serviceAccount:
-          identifier: gatus
-    defaultPodOptions:
-      automountServiceAccountToken: true
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
-    service:
-      app:
-        controller: gatus
-        ports:
-          http:
-            port: *port
-    serviceMonitor:
-      app:
-        serviceName: gatus
-        endpoints:
-          - port: http
-    ingress:
-      app:
-        enabled: false
+    fullnameOverride: gatus
+    annotations:
+      reloader.stakater.com/auto: "true"
+    deployment:
+      # One writer on the SQLite database, and no doubled alerts during a rollout.
+      strategy: Recreate
+    image:
+      repository: ghcr.io/twin/gatus
+      tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
     serviceAccount:
-      gatus: {}
+      create: true
+      name: gatus
+      # The k8s-sidecar needs the token to watch ConfigMaps cluster-wide (rbac.yaml).
+      autoMount: true
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+    # Set every field: Helm merges these over the chart's 65534 defaults.
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    service:
+      port: 80
+      targetPort: &port 8080
+    env:
+      TZ: America/Chicago
+      # The chart mounts its own (unused) ConfigMap read-only at /config, so the
+      # merged config directory lives on the PVC where the sidecar can write it.
+      GATUS_CONFIG_PATH: /data/config
+      GATUS_DELAY_START_SECONDS: 5
+      WEB_PORT: *port
+    envFrom:
+      - secretRef:
+          name: gatus-secret
+    resources:
+      requests:
+        cpu: 100m
+      limits:
+        memory: 256Mi
+    # Native sidecar: collects every ConfigMap labelled gatus.io/enabled (this
+    # app's main config included) into /data/config; Gatus reloads on change.
+    extraInitContainers:
+      - name: config-sync
+        image: ghcr.io/home-operations/k8s-sidecar:2.14.3@sha256:cc81b13164b15474260b8721bb6a63da2212a704fb92b5496091aabae3038487
+        restartPolicy: Always
+        env:
+          - { name: FOLDER, value: /data/config }
+          - { name: LABEL, value: gatus.io/enabled }
+          - { name: NAMESPACE, value: ALL }
+          - { name: RESOURCE, value: both }
+          - { name: UNIQUE_FILENAMES, value: "true" }
+          - { name: METHOD, value: WATCH }
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+        volumeMounts:
+          - name: gatus-data
+            mountPath: /data
     persistence:
-      config:
-        existingClaim: gatus
-      config-file:
-        type: configMap
-        name: gatus-configmap
-        globalMounts:
-          - path: /config/config.yaml
-            subPath: config.yaml
-            readOnly: true
+      enabled: true
+      existingClaim: gatus
+      mountPath: /data
+    serviceMonitor:
+      enabled: true
+    # Unused: the real config comes from gatus-configmap via the sidecar.
+    config: {}
