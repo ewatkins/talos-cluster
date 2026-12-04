@@ -2,7 +2,7 @@
 
 A second, throwaway Calagopus panel for developing extensions (Anvil) without
 touching the production panel. It runs the same image as `../app`, at
-<https://mcpanel-test.ewatkins.dev> (internal gateway only), with one wing:
+`https://mcpanel-test.ewatkins.dev` (internal gateway only), with one wing:
 `wing-test` (192.168.50.40, `test` in [`terraform/wings`](../../../../../terraform/wings/main.tf)).
 
 ## What persists
