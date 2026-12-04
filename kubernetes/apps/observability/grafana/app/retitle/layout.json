@@ -4,36 +4,58 @@
   "Kubernetes / Views / Nodes": "Nodes",
   "Kubernetes / Views / Pods": "Pods",
   "K8s / Storage / Volumes / Cluster": "Volumes",
-  "Kubernetes / System / API Server": { "title": "API Server", "folder": "Cluster/Control Plane" },
-  "Kubernetes / Controller Manager": { "title": "Controller Manager", "folder": "Cluster/Control Plane" },
-  "Kubernetes / Scheduler": { "title": "Scheduler", "folder": "Cluster/Control Plane" },
-  "Kubernetes / Kubelet": { "title": "Kubelet", "folder": "Cluster/Control Plane" },
-  "etcd": { "title": "etcd", "folder": "Cluster/Control Plane" },
-
+  "Kubernetes / System / API Server": {"title": "API Server", "folder": "Cluster/Control Plane"},
+  "Kubernetes / Controller Manager": {"title": "Controller Manager", "folder": "Cluster/Control Plane"},
+  "Kubernetes / Scheduler": {"title": "Scheduler", "folder": "Cluster/Control Plane"},
+  "Kubernetes / Kubelet": {"title": "Kubelet", "folder": "Cluster/Control Plane"},
+  "etcd": {"title": "etcd", "folder": "Cluster/Control Plane"},
   "Node Exporter Full": "Node Exporter",
   "Node Exporter / USE Method / Cluster": "Cluster Usage",
   "Node Exporter / USE Method / Node": "Node Usage",
-
   "Kubernetes / System / CoreDNS": "CoreDNS",
   "Cloudflare Tunnels (cloudflared)": "Cloudflare",
-  "Cilium Metrics": { "title": "Cilium", "folder": "Networking/Cilium" },
-  "Hubble Metrics and Monitoring": { "title": "Hubble", "folder": "Networking/Cilium" },
-  "Hubble / Network Overview (Namespace)": { "title": "Hubble Network", "folder": "Networking/Cilium" },
-
+  "Cilium Metrics": {"title": "Cilium", "folder": "Networking/Cilium"},
+  "Hubble / Network Overview (Namespace)": {"title": "Hubble Network", "folder": "Networking/Cilium"},
   "Flux Cluster Stats": "Flux",
-  "Flux Kubernetes API Performance": "Flux API",
-
-  "Grafana Overview": "Grafana",
-  "Thanos / Overview": { "title": "Overview", "folder": "Observability/Thanos" },
-  "Thanos / Query": { "title": "Query", "folder": "Observability/Thanos" },
-  "Thanos / Query Frontend": { "title": "Query Frontend", "folder": "Observability/Thanos" },
-  "Thanos / Store": { "title": "Store", "folder": "Observability/Thanos" },
-  "Thanos / Compact": { "title": "Compact", "folder": "Observability/Thanos" },
-  "Thanos / Sidecar": { "title": "Sidecar", "folder": "Observability/Thanos" },
-
+  "Flux Kubernetes API Performance": {
+    "title": "Flux API",
+    "replace": [
+      ["apiserver_storage_objects", "apiserver_resource_objects"]
+    ]
+  },
+  "Grafana Overview": {
+    "title": "Grafana",
+    "replace": [
+      ["grafana_alerting_result_total", "grafana_alerting_alerts"]
+    ]
+  },
+  "Thanos / Overview": {"title": "Overview", "folder": "Observability/Thanos"},
+  "Thanos / Query": {"title": "Query", "folder": "Observability/Thanos"},
+  "Thanos / Query Frontend": {"title": "Query Frontend", "folder": "Observability/Thanos"},
+  "Thanos / Store": {"title": "Store", "folder": "Observability/Thanos"},
+  "Thanos / Compact": {"title": "Compact", "folder": "Observability/Thanos"},
+  "Thanos / Sidecar": {"title": "Sidecar", "folder": "Observability/Thanos"},
   "Cert Manager / Overview": "Cert Manager",
   "Dragonfly Dashboard": "Dragonfly",
   "External Secrets Operator": "External Secrets",
-  "Spegel stateless cluster local OCI registry mirror": "Spegel",
-  "VPA Recommendations": "VPA"
+  "Spegel stateless cluster local OCI registry mirror": {
+    "title": "Spegel",
+    "replace": [
+      ["max(rate(http_request_duration_seconds_bucket{job=\"spegel\"})) [$__interval]", "histogram_quantile(1, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"spegel\"}[$__rate_interval])))"]
+    ]
+  },
+  "VPA Recommendations": "VPA",
+  "External DNS": {
+    "title": "External DNS",
+    "replace": [
+      ["kube_pod_info{pod=~\".*external-dns.*\"}", "kube_pod_container_info{container=\"external-dns\"}"],
+      ["pod=~\".*external-dns.*\"", "container=\"external-dns\""],
+      ["external_dns_registry_a_records {", "external_dns_registry_records {record_type=\"a\","],
+      ["external_dns_registry_aaaa_records {", "external_dns_registry_records {record_type=\"aaaa\","],
+      ["external_dns_source_a_records {", "external_dns_source_records {record_type=\"a\","],
+      ["external_dns_source_aaaa_records {", "external_dns_source_records {record_type=\"aaaa\","],
+      ["external_dns_controller_verified_a_records {", "external_dns_controller_verified_records {record_type=\"a\","],
+      ["external_dns_controller_verified_aaaa_records {", "external_dns_controller_verified_records {record_type=\"aaaa\","]
+    ]
+  }
 }

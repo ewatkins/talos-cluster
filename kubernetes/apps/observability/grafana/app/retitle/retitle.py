@@ -7,7 +7,8 @@
 Each SRC/<dir>/<name>.json lands in DST/<folder>/<name>.json, where <dir> is
 the top-level folder (a grafana_folder annotation, or a download provider's
 directory) and layout.json may override the folder, nested with "/", and the
-title. Upstream titles can't be changed at the source: grafana.com and mixin
+title, and fix queries with "replace": [old, new] string pairs applied in
+order to every string in the dashboard (expressions, variable queries). Upstream titles can't be changed at the source: grafana.com and mixin
 dashboards are downloaded as-is, and kube-prometheus-stack and Cilium ship
 theirs inside their charts.
 
@@ -36,10 +37,23 @@ def place(raw, folder):
     entry = LAYOUT.get(dashboard.get("title")) if isinstance(dashboard, dict) else None
     if not entry:
         return folder, raw
-    if entry.get("title", dashboard["title"]) != dashboard["title"]:
-        dashboard["title"] = entry["title"]
-        raw = json.dumps(dashboard, indent=2).encode()
+    fixed = replace(dashboard, entry.get("replace", []))
+    fixed["title"] = entry.get("title", dashboard["title"])
+    if fixed != dashboard:
+        raw = json.dumps(fixed, indent=2).encode()
     return entry.get("folder", folder), raw
+
+
+def replace(value, pairs):
+    """Copy of value with every string run through the replace pairs."""
+    if isinstance(value, dict):
+        return {k: replace(v, pairs) for k, v in value.items()}
+    if isinstance(value, list):
+        return [replace(v, pairs) for v in value]
+    if isinstance(value, str):
+        for old, new in pairs:
+            value = value.replace(old, new)
+    return value
 
 
 def main(src, dst, move):

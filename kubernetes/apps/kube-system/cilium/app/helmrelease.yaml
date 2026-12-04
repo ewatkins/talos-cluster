@@ -22,14 +22,15 @@ spec:
     remediation:
       strategy: rollback
       retries: 3
-  # The Hubble DNS and L7 HTTP dashboards need L7 visibility policies, which
-  # aren't configured, so their panels are always empty.
+  # The Hubble DNS, L7 HTTP and Metrics dashboards are mostly HTTP/DNS panels,
+  # which need L7 visibility policies that aren't configured, so they stay
+  # empty. Hubble Network (flows, drops) is kept.
   postRenderers:
     - kustomize:
         patches:
           - target:
               kind: ConfigMap
-              name: hubble-(dns-namespace|l7-http-metrics-by-workload)
+              name: hubble-(dashboard|dns-namespace|l7-http-metrics-by-workload)
             patch: |
               $patch: delete
               apiVersion: v1
