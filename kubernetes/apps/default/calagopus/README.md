@@ -253,6 +253,6 @@ here. That is expected.
 
 ## Links
 
-- [Calagopus documentation](https://calagopus.com/docs)
+- [Calagopus documentation](https://calagopus.com/docs/)
 - [Migrating from Pterodactyl](https://calagopus.com/docs/additional/migrations/pterodactyl)
 - [Panel repository](https://github.com/calagopus/panel)

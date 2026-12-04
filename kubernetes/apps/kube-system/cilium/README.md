@@ -82,7 +82,7 @@ Two Flux Kustomizations manage Cilium:
 
 ## Links
 
-- [Documentation](https://docs.cilium.io/)
+- [Documentation](https://docs.cilium.io/en/stable/)
 - [Helm Chart](https://github.com/cilium/cilium/tree/main/install/kubernetes/cilium)
 - [GitHub Repository](https://github.com/cilium/cilium)
 - [Hubble](https://github.com/cilium/hubble)

@@ -100,6 +100,6 @@ curl -X POST -g "https://prometheus.ewatkins.dev/api/v1/admin/tsdb/delete_series
 
 ## Links
 
-- [Documentation](https://prometheus.io/docs/)
+- [Documentation](https://prometheus.io/docs/introduction/overview/)
 - [GitHub Repository](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack)
 - [Prometheus Operator Docs](https://prometheus-operator.dev/)
