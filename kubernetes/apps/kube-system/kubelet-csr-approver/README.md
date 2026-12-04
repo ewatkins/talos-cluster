@@ -26,4 +26,4 @@ The `providerRegex` restricts automatic approval to CSRs whose common name match
 ## Links
 
 - [GitHub Repository](https://github.com/postfinance/kubelet-csr-approver)
-- [Helm Chart](https://github.com/postfinance/kubelet-csr-approver/tree/main/deploy/charts/kubelet-csr-approver)
+- [Helm Chart](https://github.com/postfinance/kubelet-csr-approver/tree/main/charts/kubelet-csr-approver)

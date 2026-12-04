@@ -1,4 +1,4 @@
-# [tuppr](https://github.com/home-operations/charts/tree/main/charts/tuppr)
+# [tuppr](https://github.com/home-operations/tuppr)
 
 tuppr manages automated, sequential upgrades of Talos Linux OS and Kubernetes versions across cluster nodes. It replaced the system-upgrade-controller. tuppr reads `TalosUpgrade` and `KubernetesUpgrade` custom resources from the `upgrades/` directory and upgrades nodes one at a time, ensuring cluster availability throughout.
 
@@ -31,6 +31,6 @@ The `tuppr-upgrades` Kustomization `dependsOn` the `tuppr` Kustomization, ensuri
 
 ## Links
 
-- [GitHub Repository](https://github.com/home-operations/charts/tree/main/charts/tuppr)
+- [GitHub Repository](https://github.com/home-operations/tuppr)
 - [Talos Linux Upgrade Documentation](https://www.talos.dev/latest/talos-guides/upgrading-talos/)
 - [Kubernetes Upgrade Documentation](https://www.talos.dev/latest/kubernetes-guides/upgrading-kubernetes/)

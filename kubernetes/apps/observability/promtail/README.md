@@ -13,4 +13,4 @@ Promtail runs as a DaemonSet on every cluster node, tailing container log files 
 
 - [Documentation](https://grafana.com/docs/loki/latest/send-data/promtail/)
 - [Helm Chart](https://github.com/grafana/helm-charts/tree/main/charts/promtail)
-- [GitHub Repository](https://github.com/grafana/loki/tree/main/clients/pkg/promtail)
+- [GitHub Repository](https://github.com/grafana/loki/tree/v3.5.0/clients/pkg/promtail) (removed from Loki `main` after its end of life)

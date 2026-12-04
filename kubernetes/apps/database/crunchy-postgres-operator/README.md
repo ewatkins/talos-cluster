@@ -124,4 +124,4 @@ kubectl get cronjob --all-namespaces \
 
 - [Documentation](https://access.crunchydata.com/documentation/postgres-operator/latest/)
 - [GitHub Repository](https://github.com/CrunchyData/postgres-operator)
-- [Helm Chart (OCI)](https://registry.developers.crunchydata.com/crunchydata/pgo)
+- Helm Chart (OCI): `oci://registry.developers.crunchydata.com/crunchydata/pgo`

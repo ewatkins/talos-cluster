@@ -12,7 +12,7 @@ The namespace has VolSync privileged movers enabled and Goldilocks VPA recommend
 | [bookorbit](bookorbit/README.md) | `books.ewatkins.dev` | Book library pairing each e-book with its audiobook: requests via Prowlarr and SABnzbd (`books`), reading, Kobo/KOReader sync |
 | [immich](immich/README.md) | `photos.ewatkins.dev` | Self-hosted photo and video backup with face recognition and smart search |
 | [jellyfin](jellyfin/README.md) | `jellyfin.ewatkins.dev` | Media server for streaming movies, TV shows, and music with Intel GPU transcoding |
-| [jellyseerr](jellyseerr/README.md) | `requests.ewatkins.dev`, `media.ewatkins.dev` | Media request portal for Jellyfin, fulfilled automatically by Radarr and Sonarr |
+| [seerr](seerr/) | `requests.ewatkins.dev`, `media.ewatkins.dev` | Media request portal for Jellyfin, fulfilled automatically by Radarr and Sonarr |
 | [notifiarr](notifiarr/README.md) | `notifiarr.ewatkins.dev` | Notification aggregator for the *arr stack, forwarding events to Discord and other services |
 | [paperless](paperless/README.md) | `paperless.ewatkins.dev` | Document management system with OCR, Keycloak OIDC authentication, and automated ingestion |
 | [profilarr](profilarr/README.md) | `profilarr.ewatkins.dev` | Manages Sonarr and Radarr quality profiles and custom formats from the TRaSH-Guides database, synced hourly |

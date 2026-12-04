@@ -61,6 +61,6 @@ All databases use `utf8` character set with `utf8_general_ci` collation. User se
 
 ## Links
 
-- [Documentation](https://mariadb-operator.github.io/mariadb-operator/latest/)
+- [Documentation](https://github.com/mariadb-operator/mariadb-operator/tree/main/docs)
 - [GitHub Repository](https://github.com/mariadb-operator/mariadb-operator)
 - [Helm Chart](https://github.com/mariadb-operator/mariadb-operator/tree/main/deploy/charts/mariadb-operator)

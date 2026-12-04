@@ -1,4 +1,4 @@
-# [Recommendarr](https://github.com/tannermiddleton/recommendarr)
+# [Recommendarr](https://hub.docker.com/r/tannermiddleton/recommendarr)
 
 Recommendarr analyzes the existing Sonarr and Radarr libraries and uses large language models to suggest new TV shows and movies that fit the collection's taste profile.
 
@@ -16,4 +16,4 @@ Recommendarr analyzes the existing Sonarr and Radarr libraries and uses large la
 
 ## Links
 
-- [GitHub Repository](https://github.com/tannermiddleton/recommendarr)
+- [Docker Hub](https://hub.docker.com/r/tannermiddleton/recommendarr) (the upstream GitHub repository has been deleted)
