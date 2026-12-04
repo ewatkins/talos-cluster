@@ -1,0 +1,10 @@
+---
+# Grafana keeps file-provisioned alert rules after their file is removed, so
+# rules dropped from Git must be deleted explicitly here.
+apiVersion: 1
+deleteRules:
+  # gatus.rules: Gatus alerts through Pushover itself since b98148f1.
+  - orgId: 1
+    uid: c8b6de22-4208-5204-89a1-ce204ac91465 # GatusEndpointDown
+  - orgId: 1
+    uid: 21259142-bc7e-55ba-9339-ea3ba9d8706f # GatusEndpointExposed
