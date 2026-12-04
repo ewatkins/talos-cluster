@@ -32,5 +32,5 @@ The `tuppr-upgrades` Kustomization `dependsOn` the `tuppr` Kustomization, ensuri
 ## Links
 
 - [GitHub Repository](https://github.com/home-operations/tuppr)
-- [Talos Linux Upgrade Documentation](https://www.talos.dev/latest/talos-guides/upgrading-talos/)
-- [Kubernetes Upgrade Documentation](https://www.talos.dev/latest/kubernetes-guides/upgrading-kubernetes/)
+- [Talos Linux Upgrade Documentation](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/lifecycle-management/upgrading-talos)
+- [Kubernetes Upgrade Documentation](https://docs.siderolabs.com/kubernetes-guides/advanced-guides/upgrading-kubernetes)

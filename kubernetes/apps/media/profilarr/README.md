@@ -58,6 +58,6 @@ Profilarr's own backups (Settings → Backups) are written to `/config/backups` 
 
 ## Links
 
-- [Documentation](https://dictionarry.dev/)
+- [Documentation](https://v2.dictionarry.dev/)
 - [GitHub Repository](https://github.com/Dictionarry-Hub/profilarr)
 - [TRaSH-Guides PCD](https://github.com/Dictionarry-Hub/trash-pcd)

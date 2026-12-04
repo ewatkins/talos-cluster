@@ -63,7 +63,7 @@ WebRTC, set `PROXY_HEADER=1` on `bedrock-webrtc-relay.service`.
 ## NetherNet (Bedrock 26.60, 2026-10-27)
 
 Bedrock 26.60, planned for October 27th, 2026, stops connecting over RakNet
-([GeyserMC blog](https://geysermc.org/blog/preparing-for-nethernet)). Clients
+([GeyserMC blog](https://geysermc.org/blog/preparing-for-nethernet/)). Clients
 then take a signaling request over TCP (built-in signaling, on the Bedrock
 port) and play over WebRTC on UDP. Geyser runs `transport: both`, so clients
 older than 26.50 keep using RakNet on UDP 19132 until GeyserMC drops it.

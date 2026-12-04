@@ -32,4 +32,4 @@ Node Feature Discovery labels nodes with detected PCI devices (including Intel G
 - [Documentation](https://github.com/intel/intel-resource-drivers-for-kubernetes/tree/main/doc)
 - [GitHub Repository](https://github.com/intel/intel-resource-drivers-for-kubernetes)
 - [CDI Specification](https://github.com/cncf-tags/container-device-interface)
-- [Kubernetes DRA](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
+- [Kubernetes DRA](https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/)

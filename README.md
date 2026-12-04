@@ -17,8 +17,8 @@
 
 <div align="center">
 
-[![Discord](https://img.shields.io/discord/673534664354430999?style=for-the-badge&label&logo=discord&logoColor=white&color=blue)](https://discord.gg/home-operations)&nbsp;&nbsp;
-[![Talos](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dtalos_version&style=for-the-badge&logo=talos&logoColor=FF7300&color=222222&label=%20)](https://www.talos.dev/)&nbsp;&nbsp;
+[![Discord](https://img.shields.io/discord/673534664354430999?style=for-the-badge&label&logo=discord&logoColor=white&color=blue)](https://discord.com/invite/home-operations)&nbsp;&nbsp;
+[![Talos](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dtalos_version&style=for-the-badge&logo=talos&logoColor=FF7300&color=222222&label=%20)](https://www.siderolabs.com/talos-linux)&nbsp;&nbsp;
 [![Kubernetes](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dkubernetes_version&style=for-the-badge&logo=kubernetes&logoColor=white&color=326CE5&label=%20)](https://kubernetes.io/)
 
 </div>
@@ -33,12 +33,12 @@
 
 <div align="center">
 
-[![Age-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_age_days&label=Age&style=for-the-badge&labelColor=222222)](https://github.com/kashalls/kromgo/)&nbsp;&nbsp;
-[![Uptime-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_uptime_days&label=Uptime&style=for-the-badge&labelColor=222222)](https://github.com/kashalls/kromgo/)&nbsp;&nbsp;
-[![Node-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_node_count&label=Nodes&style=for-the-badge&labelColor=222222)](https://github.com/kashalls/kromgo/)&nbsp;&nbsp;
-[![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_pod_count&label=Pods&style=for-the-badge&labelColor=222222)](https://github.com/kashalls/kromgo/)&nbsp;&nbsp;
-[![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_cpu_usage&label=CPU&style=for-the-badge&labelColor=222222)](https://github.com/kashalls/kromgo/)&nbsp;&nbsp;
-[![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_memory_usage&label=Memory&style=for-the-badge&labelColor=222222)](https://github.com/kashalls/kromgo/)&nbsp;&nbsp;
+[![Age-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_age_days&label=Age&style=for-the-badge&labelColor=222222)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Uptime-Days](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_uptime_days&label=Uptime&style=for-the-badge&labelColor=222222)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Node-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_node_count&label=Nodes&style=for-the-badge&labelColor=222222)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Pod-Count](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_pod_count&label=Pods&style=for-the-badge&labelColor=222222)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![CPU-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_cpu_usage&label=CPU&style=for-the-badge&labelColor=222222)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Memory-Usage](https://img.shields.io/endpoint?url=https%3A%2F%2Fkromgo.ewatkins.dev%2Fquery%3Fformat%3Dendpoint%26metric%3Dcluster_memory_usage&label=Memory&style=for-the-badge&labelColor=222222)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
 
 </div>
 
@@ -52,7 +52,7 @@ This is my mono-repository for my home Kubernetes cluster following GitOps princ
 
 ### ⚓ Kubernetes
 
-My Kubernetes Cluster is deployed using [Talos](https://www.talos.dev/) Linux. It currently is running as five virtual machines located on a singular Proxmox node, but in the future I will be separating into individual Proxmox nodes. I am primarily using OpenEBS for local storage, and Minio for object storage. The Talos VMs are backed up to an external drive regularly.
+My Kubernetes Cluster is deployed using [Talos](https://www.siderolabs.com/talos-linux) Linux. It currently is running as five virtual machines located on a singular Proxmox node, but in the future I will be separating into individual Proxmox nodes. I am primarily using OpenEBS for local storage, and Minio for object storage. The Talos VMs are backed up to an external drive regularly.
 
 #### Core Components
 
@@ -102,7 +102,7 @@ While I try to self-host almost everything myself, there are a couple of things 
 | Service                                     | Use                                                                                                         |   Cost |
 | :------------------------------------------ | :---------------------------------------------------------------------------------------------------------- | -----: |
 | [Bitwarden](https://bitwarden.com/)         | External Password Manager, and Secrets Manager with [External Secrets](https://external-secrets.io/)        | $10/yr |
-| [Cloudflare](https://cloudflare.com/)       | Domain Registration and Cloudflare Tunnels                                                                  | $10/yr |
+| [Cloudflare](https://www.cloudflare.com/)       | Domain Registration and Cloudflare Tunnels                                                                  | $10/yr |
 | [GitHub](https://github.com/)               | Hosting this repository and continuous integration/deployments                                              |   Free |
 | [Pushover](https://pushover.net/)           | Kubernetes Alerts and application notifications                                                             |     $5 |
 | [UptimeRobot](https://uptimerobot.com/)     | Monitoring external facing applications                                                                     |   Free |

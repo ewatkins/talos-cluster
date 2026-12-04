@@ -1,6 +1,6 @@
 # Crunchy Postgres Clusters
 
-PostgreSQL clusters managed by the [Crunchy Postgres Operator (PGO)](https://access.crunchydata.com/documentation/postgres-operator/latest/).
+PostgreSQL clusters managed by the [Crunchy Postgres Operator (PGO)](https://access.crunchydata.com/documentation/postgres-operator/latest).
 Each subdirectory is a separate `PostgresCluster` with its own Flux Kustomization.
 
 | Directory | Cluster | Version | Purpose |
@@ -84,5 +84,5 @@ kubectl get cronjob --all-namespaces \
 
 ## Links
 
-- [PGO Documentation](https://access.crunchydata.com/documentation/postgres-operator/latest/)
+- [PGO Documentation](https://access.crunchydata.com/documentation/postgres-operator/latest)
 - [GitHub Repository](https://github.com/CrunchyData/postgres-operator)
