@@ -1,6 +1,6 @@
 # [Grafana Alloy](https://grafana.com/docs/alloy/latest/)
 
-Alloy runs as a DaemonSet on every node, tailing the container log files under `/var/log/pods` and shipping them to [Loki](../loki/README.md). It replaces Promtail, which reached end of life; both run side by side until Alloy is verified.
+Alloy runs as a DaemonSet on every node, tailing the container log files under `/var/log/pods` and shipping them to [Loki](../loki/README.md). It replaced Promtail, which reached end of life, on 2026-12-04.
 
 The [config](app/resources/config.alloy) is a port of the Promtail chart's `kubernetes-pods` job, so log streams keep the same labels and existing LogQL queries, dashboards, and Loki alert rules work unchanged:
 
