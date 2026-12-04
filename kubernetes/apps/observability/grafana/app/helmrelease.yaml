@@ -127,12 +127,15 @@ spec:
             options:
               path: /var/lib/grafana/dashboards/_titled
               foldersFromFilesStructure: true
+          # On the storage volume, not the sidecar's /tmp/dashboards: the
+          # chart's download-dashboards init container mkdirs every provider
+          # path and only mounts storage.
           - name: sidecarProvider
             orgId: 1
             type: file
             disableDeletion: false
             options:
-              path: /tmp/dashboards/_titled
+              path: /var/lib/grafana/dashboards/_sidecar
               foldersFromFilesStructure: true
           # Download locations only: the chart downloads each `dashboards`
           # group into its provider's path, named after the folder, and the
@@ -369,6 +372,7 @@ spec:
         script: /retitle/sidecar.sh
         extraMounts:
           - { name: dashboard-retitle, mountPath: /retitle }
+          - { name: storage, mountPath: /var/lib/grafana }
       datasources:
         enabled: true
         searchNamespace: ALL
