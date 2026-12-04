@@ -57,6 +57,14 @@ spec:
       GF_UNIFIED_ALERTING_HA_PEERS: grafana-headless.observability.svc.cluster.local:9094
       # POD_IP is defined earlier in the container env by the chart.
       GF_UNIFIED_ALERTING_HA_ADVERTISE_ADDRESS: $(POD_IP):9094
+    # The dashboard sidecar signs in with these to trigger a provisioning
+    # reload; without them it used the chart's generated password and got 401.
+    # They only seed the user on an empty database: changing the password
+    # later needs `grafana cli admin reset-admin-password` too.
+    admin:
+      existingSecret: grafana-secret
+      userKey: GF_SECURITY_ADMIN_USER
+      passwordKey: GF_SECURITY_ADMIN_PASSWORD
     envFromSecrets:
       - name: grafana-secret
       - name: grafana-db-secret
