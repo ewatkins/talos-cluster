@@ -28,5 +28,5 @@ Immich runs two containers in separate controllers:
 
 ## Links
 
-- [Documentation](https://immich.app/docs/overview/introduction)
+- [Documentation](https://docs.immich.app/overview/quick-start/)
 - [GitHub Repository](https://github.com/immich-app/immich)
