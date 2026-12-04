@@ -91,7 +91,7 @@ spec:
       # paths are the volumes below, which fsGroup covers.
       #
       # The claimed GPU's render node is chowned to 99:100 by containerd
-      # (device_ownership_from_security_context in talconfig), which is what
+      # (device_ownership_from_security_context in talos/all/06-machine.yaml), which is what
       # actually grants access. The supplemental groups match Jellyfin and
       # unmanic so all three GPU consumers are configured alike.
       securityContext:

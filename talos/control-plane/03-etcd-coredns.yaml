@@ -1,0 +1,19 @@
+---
+machine:
+  # etcd lives on its own disk.
+  disks:
+    - device: /dev/sdb
+      partitions:
+        - mountpoint: /var/lib/etcd
+cluster:
+  etcd:
+    extraArgs:
+      listen-metrics-urls: "http://0.0.0.0:2381"
+    advertisedSubnets:
+      - 192.168.40.0/24
+---
+# CoreDNS is managed by Flux (kubernetes/apps/kube-system/coredns); Talos's own
+# manifest has a different selector and breaks upgrade-k8s's manifest sync.
+apiVersion: v1alpha1
+kind: KubeCoreDNSConfig
+enabled: false

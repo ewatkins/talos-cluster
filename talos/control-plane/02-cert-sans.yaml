@@ -1,0 +1,12 @@
+---
+machine:
+  certSANs:
+    # Node IPs
+    - 192.168.40.11
+    - 192.168.40.12
+    - 192.168.40.13
+    # Load balancers / VIPs
+    - 192.168.40.10
+    # Pod/Service Networks
+    - 10.69.0.0/16
+    - 10.96.0.0/16

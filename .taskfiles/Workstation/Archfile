@@ -12,5 +12,5 @@ moreutils
 rclone
 sops
 stern-bin
-talhelper-bin
 talosctl
+topf-bin

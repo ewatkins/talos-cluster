@@ -16,16 +16,19 @@ task reconcile                # Force Flux to sync Git → cluster (flux:reconci
 task validate                 # Validate all manifests against schemas (kubeconform)
 task resources                # Gather cluster diagnostics
 task flux:apply path=<ns>/<app> ks=<name>  # Server-side apply a Kustomization's build
-task talos:upgrade node=NODE  # Manual Talos upgrade of one node (always --reboot-mode=powercycle)
+task talos:render             # Render + validate machine configs into talos/clusterconfig
+task talos:diff [node=NODE]   # What applying topf.yaml would change on the nodes
+task talos:apply [node=NODE]  # Apply via topf (diff + confirm per node)
+task talos:upgrade node=NODE  # Manual Talos upgrade (topf, always --reboot-mode=powercycle)
 task talos:upgrade-k8s        # Manual Kubernetes upgrade (dry-run diff, then prompt)
-task talos:apply-node node=NODE  # Re-render clusterconfig, dry-run diff, then apply
+task talos:talosconfig        # Regenerate ./talosconfig from the Talos secrets
 task talos:kubeconfig         # Refresh ./kubeconfig from Talos
 task sops:encrypt             # Encrypt any unencrypted *.sops.* files
 task workstation:brew         # Install CLI tools locally — pick per platform:
                               #   :brew (Brewfile), :arch (Archfile), :generic-linux (curl into ~/.local/bin, bin_dir= to override)
 ```
 
-tuppr does routine Talos/Kubernetes upgrades; the `talos:` tasks are the manual path. `talos:bootstrap` and `flux:bootstrap` are a rebuild checklist that hasn't been run since the talhelper/Flux Operator moves.
+tuppr does routine Talos/Kubernetes upgrades; the `talos:` tasks are the manual path. `talos:bootstrap` and `flux:bootstrap` are a rebuild checklist that hasn't been run since the topf/Flux Operator moves.
 
 **Environment requirements:** Task sets `KUBECONFIG=./kubeconfig`, `TALOSCONFIG=./talosconfig` and `SOPS_AGE_KEY_FILE=./age.key` (all git-ignored; `age.key` can be a symlink to the real key), so tasks never follow whatever cluster the shell points at.
 
@@ -38,9 +41,11 @@ kubernetes/
 ├── components/    # Reusable Kustomize components shared across apps
 └── flux/          # Flux system config, variables, and top-level Kustomizations
 talos/
-├── talconfig.yaml         # Cluster definition (talhelper input)
-├── clusterconfig/         # Generated Talos node configs, git-ignored (do not hand-edit)
-└── talsecret.sops.yaml    # Encrypted Talos secrets
+├── topf.yaml              # Cluster definition: nodes, versions, schematics (topf input)
+├── all/ control-plane/ worker/  # Machine-config patches, merged in that order
+├── schematics/            # Image Factory schematics (control plane, iGPU workers)
+├── clusterconfig/         # Rendered node configs, git-ignored (do not hand-edit)
+└── secrets.sops.yaml      # Encrypted Talos secrets bundle
 .taskfiles/        # Task module definitions (one per concern)
 .renovate/         # Renovate bot configuration modules
 ```
@@ -95,7 +100,7 @@ Use `${VARIABLE_NAME}` syntax in manifests; variables are defined in those two f
 - Node IPs: superior=192.168.40.11, huron=192.168.40.12, michigan=192.168.40.13, erie=192.168.40.14, ontario=192.168.40.15, tahoe=192.168.40.16
 - Node subnet: `192.168.40.0/24` (VLAN 40, gateway `192.168.40.1`); migrated off `10.40.0.0/16` on 2026-08-20
 - Pod CIDR: `10.69.0.0/16` | Service CIDR: `10.96.0.0/16`
-- Generated node configs live in `talos/clusterconfig/` — regenerate with `talhelper genconfig` after editing `talconfig.yaml`
+- Machine configs are built by [topf](https://github.com/postfinance/topf) from `talos/topf.yaml` + patches (talhelper is archived). Patches use the Talos 1.14 documents (KubeAPIServerConfig, ResolverConfig, ...); declaring a setting in both v1alpha1 and its document is rejected, and `topf render` doesn't validate, so use `task talos:render`. kubelet deliberately stays v1alpha1 (extraMounts has no 1.14 equivalent)
 
 ## Validation
 

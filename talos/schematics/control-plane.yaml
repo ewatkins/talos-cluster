@@ -1,0 +1,7 @@
+---
+customization:
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/intel-ucode
+      - siderolabs/i915
+      - siderolabs/qemu-guest-agent

@@ -6,7 +6,7 @@ etcd keeps its database file at its high-water mark: compaction frees space insi
 
 ## Access
 
-The Job authenticates with a Talos `ServiceAccount` holding `os:operator`, the smallest role that may defragment. That depends on `talos/talconfig.yaml` allowing both the `os:operator` role and the `system-upgrade` namespace under `kubernetesTalosAPIAccess`.
+The Job authenticates with a Talos `ServiceAccount` holding `os:operator`, the smallest role that may defragment. That depends on `talos/control-plane/05-talos-api-access.yaml` allowing both the `os:operator` role and the `system-upgrade` namespace under `kubernetesTalosAPIAccess`.
 
 ## Running it by hand
 

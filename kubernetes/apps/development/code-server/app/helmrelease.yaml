@@ -49,7 +49,7 @@ spec:
               - |
                 set -eu
 
-                TALHELPER=v3.1.13
+                TOPF=v0.6.2
                 AGE=v1.3.1
                 FLUX=2.9.2
                 SOPS=v3.13.2
@@ -65,7 +65,7 @@ spec:
 
                 BIN=/home/ewatkins/.local/bin
                 MARKER="$${BIN}/.toolchain"
-                STAMP="$${TALHELPER} $${AGE} $${FLUX} $${SOPS} $${TASK} $${HELMFILE} $${JQ} $${KUSTOMIZE} $${YQ} $${TALOSCTL} $${KUBECONFORM} $${KUBECTL} $${HELM}"
+                STAMP="$${TOPF} $${AGE} $${FLUX} $${SOPS} $${TASK} $${HELMFILE} $${JQ} $${KUSTOMIZE} $${YQ} $${TALOSCTL} $${KUBECONFORM} $${KUBECTL} $${HELM}"
 
                 # The PVC is provisioned root-owned; code-server runs as uid 1000.
                 # .config is repaired too: an earlier revision mounted a secret
@@ -99,7 +99,7 @@ spec:
                 curl -fsSL -o kubectl    "https://dl.k8s.io/release/$${KUBECTL}/bin/linux/amd64/kubectl"
 
                 # Tarballs: extract just the binary we want
-                curl -fsSL "https://github.com/budimanjojo/talhelper/releases/download/$${TALHELPER}/talhelper_linux_amd64.tar.gz"            | tar xz talhelper
+                curl -fsSL "https://github.com/postfinance/topf/releases/download/$${TOPF}/topf_linux_amd64.tar.gz"                          | tar xz topf
                 curl -fsSL "https://github.com/FiloSottile/age/releases/download/$${AGE}/age-$${AGE}-linux-amd64.tar.gz"                      | tar xz --strip-components=1 age/age age/age-keygen
                 curl -fsSL "https://github.com/fluxcd/flux2/releases/download/v$${FLUX}/flux_$${FLUX}_linux_amd64.tar.gz"                     | tar xz flux
                 curl -fsSL "https://github.com/go-task/task/releases/download/$${TASK}/task_linux_amd64.tar.gz"                               | tar xz task
@@ -223,8 +223,8 @@ spec:
               LOGNAME: ewatkins
               PATH: /home/ewatkins/.local/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
               SOPS_AGE_KEY_FILE: /var/run/secrets/sops/age.key
-              # Written by `talhelper genconfig`; not stored as a secret
-              TALOSCONFIG: /home/ewatkins/projects/talos-cluster/talos/clusterconfig/talosconfig
+              # Written by `task talos:talosconfig`; not stored as a secret
+              TALOSCONFIG: /home/ewatkins/projects/talos-cluster/talosconfig
             # Installs the build-essential + clang .debs cached by y-devpkgs.
             # Offline and quick; a failure is logged and never blocks the IDE.
             lifecycle:
