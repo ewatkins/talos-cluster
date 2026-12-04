@@ -12,7 +12,6 @@ resources:
   # Flux-Kustomizations\
   - ./bazarr/ks.yaml
   - ./bookorbit/ks.yaml
-  - ./configarr/ks.yaml
   - ./dispatcharr/ks.yaml
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
@@ -20,6 +19,7 @@ resources:
   - ./nodecast-tv/ks.yaml
   - ./notifiarr/ks.yaml
   - ./paperless/ks.yaml
+  - ./profilarr/ks.yaml
   - ./prowlarr/ks.yaml
   - ./radarr/ks.yaml
   - ./recommendarr/ks.yaml
