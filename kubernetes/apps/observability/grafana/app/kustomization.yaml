@@ -14,6 +14,7 @@ configMapGenerator:
   - name: grafana-alerting
     files:
       - contact-points.yaml=./alerting/contact-points.yaml
+      - deleted-rules.yaml=./alerting/deleted-rules.yaml
       - mute-timings.yaml=./alerting/mute-timings.yaml
       - policies.yaml=./alerting/policies.yaml
       - templates.yaml=./alerting/templates.yaml

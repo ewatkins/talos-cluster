@@ -19,7 +19,7 @@ import uuid
 # Rule groups are filed into folders by name; anything unlisted lands in
 # DEFAULT_FOLDER. Folders only organise the UI: no route matches on them.
 FOLDERS = {
-    "Kubernetes": [
+    "Cluster": [
         "kube-apiserver-slos",
         "kube-state-metrics",
         "kubernetes-apps",
@@ -32,7 +32,7 @@ FOLDERS = {
         "kubernetes-system-scheduler",
     ],
     "Nodes": ["etcd", "node-exporter", "node-network", "oom"],
-    "Monitoring": [
+    "Observability": [
         "config-reloaders",
         "general.rules",
         "prometheus",
