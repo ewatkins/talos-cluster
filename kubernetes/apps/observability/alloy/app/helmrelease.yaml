@@ -1,0 +1,73 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alloy
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: alloy
+      version: 1.13.0
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: alloy
+    image:
+      registry: docker.io
+      repository: grafana/alloy
+      tag: v1.20.0@sha256:f111cce835516c5f99166342be7038496b52ced16667be5a11e19258a3e4cd30
+    controller:
+      type: daemonset
+      volumes:
+        extra:
+          # Positions survive pod restarts (the chart default is an emptyDir).
+          - name: storage
+            hostPath:
+              path: /var/lib/alloy
+              type: DirectoryOrCreate
+          # Promtail's read offsets, imported once on first start so the
+          # handover neither re-sends nor skips any log lines.
+          - name: promtail-positions
+            hostPath:
+              path: /run/promtail
+              type: DirectoryOrCreate
+    alloy:
+      configMap:
+        create: false
+        name: alloy-config
+        key: config.alloy
+      storagePath: /var/lib/alloy
+      mounts:
+        varlog: true
+        extra:
+          - name: storage
+            mountPath: /var/lib/alloy
+          - name: promtail-positions
+            mountPath: /run/promtail
+            readOnly: true
+      # Root to read /var/log/pods, like Promtail; nothing else.
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: ["ALL"] }
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+    serviceMonitor:
+      enabled: true
