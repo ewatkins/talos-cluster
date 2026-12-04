@@ -1,5 +1,5 @@
 {
-  "Kubernetes / Views / Global": "Kubernetes Overview",
+  "Kubernetes / Views / Global": "Overview",
   "Kubernetes / Views / Namespaces": "Namespaces",
   "Kubernetes / Views / Nodes": "Nodes",
   "Kubernetes / Views / Pods": "Pods",
@@ -10,26 +10,27 @@
   "Kubernetes / Scheduler": "Scheduler",
 
   "Node Exporter Full": "Node Exporter",
-  "Node Exporter / USE Method / Cluster": "USE Method (Cluster)",
-  "Node Exporter / USE Method / Node": "USE Method (Node)",
+  "Node Exporter / USE Method / Cluster": "Cluster Usage",
+  "Node Exporter / USE Method / Node": "Node Usage",
 
   "Cilium Metrics": "Cilium",
   "Hubble Metrics and Monitoring": "Hubble",
-  "Hubble / Network Overview (Namespace)": "Hubble Network by Namespace",
+  "Hubble / Network Overview (Namespace)": "Hubble Network",
   "Kubernetes / System / CoreDNS": "CoreDNS",
-  "Cloudflare Tunnels (cloudflared)": "Cloudflare Tunnels",
+  "Cloudflare Tunnels (cloudflared)": "Cloudflare",
 
-  "Flux Cluster Stats": "Flux Cluster",
-  "Flux Kubernetes API Performance": "Flux Kubernetes API",
+  "Flux Cluster Stats": "Flux",
+  "Flux Kubernetes API Performance": "Flux API",
 
   "Grafana Overview": "Grafana",
-  "Thanos / Overview": "Thanos Overview",
+  "Thanos / Overview": "Thanos",
   "Thanos / Query": "Thanos Query",
   "Thanos / Query Frontend": "Thanos Query Frontend",
   "Thanos / Store": "Thanos Store",
   "Thanos / Compact": "Thanos Compact",
   "Thanos / Sidecar": "Thanos Sidecar",
 
+  "VPA Recommendations": "VPA",
   "Cert Manager / Overview": "cert-manager",
   "Dragonfly Dashboard": "Dragonfly",
   "External Secrets Operator": "External Secrets",
