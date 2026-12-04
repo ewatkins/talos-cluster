@@ -80,6 +80,19 @@ spec:
           - { name: RESOURCE, value: both }
           - { name: UNIQUE_FILENAMES, value: "true" }
           - { name: METHOD, value: WATCH }
+          # Default 8080 collides with Gatus's WEB_PORT in the shared pod network.
+          - { name: HEALTH_PORT, value: "8081" }
+        # A native sidecar counts as started once its process runs, so without
+        # this Gatus can read GATUS_CONFIG_PATH before the first sync, find
+        # nothing, and fall back to the chart's ConfigMap at /config.
+        startupProbe:
+          exec:
+            command:
+              - test
+              - -s
+              - /data/config/namespace_observability.configmap_gatus-configmap.config.yaml
+          periodSeconds: 2
+          failureThreshold: 60
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -99,5 +112,9 @@ spec:
       mountPath: /data
     serviceMonitor:
       enabled: true
-    # Unused: the real config comes from gatus-configmap via the sidecar.
-    config: {}
+    # Unused: the real config comes from gatus-configmap via the sidecar. Gatus
+    # falls back to /config/config.yaml if GATUS_CONFIG_PATH is missing; an empty
+    # endpoint list makes that fail loudly instead of silently monitoring nothing.
+    # (`config: {}` alone keeps the chart's example endpoint: Helm merges maps.)
+    config:
+      endpoints: []
