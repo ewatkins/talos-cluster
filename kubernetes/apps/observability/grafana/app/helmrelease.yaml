@@ -37,12 +37,27 @@ spec:
         target:
           kind: Pod
   values:
-    # extraInitContainers:
-    #  - name: 01-init-db
-    #    image: ghcr.io/ewatkins/postgres-init:16.8
-    #    envFrom:
-    #      - secretRef:
-    #          name: &secret grafana-secret
+    # Dashboard titles and subfolders come from ./retitle/layout.json (see
+    # retitle.py). This places the downloaded dashboards after the chart's
+    # download-dashboards init container; the sidecar's script does the same
+    # for labelled ones.
+    extraInitContainers:
+      - name: retitle-dashboards
+        image: quay.io/kiwigrid/k8s-sidecar:2.14.3
+        command:
+          - python3
+          - /retitle/retitle.py
+          - --move
+          - /var/lib/grafana/dashboards/download
+          - /var/lib/grafana/dashboards/_titled
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
+          readOnlyRootFilesystem: true
+          seccompProfile: { type: RuntimeDefault }
+        volumeMounts:
+          - { name: storage, mountPath: /var/lib/grafana }
+          - { name: dashboard-retitle, mountPath: /retitle }
     replicas: 2
     annotations:
       reloader.stakater.com/search: "true"
@@ -74,8 +89,12 @@ spec:
     # timings from ./alerting plus the generated rules from ./alerting/rules.
     # Grafana only reads files directly in this directory, so both ConfigMaps
     # are projected into it. Reloader restarts the pods on change; the
-    # sidecar reload API is unusable because there is no local admin user.
+    # sidecar reload API only covers dashboards.
     extraContainerVolumes:
+      - name: dashboard-retitle
+        configMap:
+          name: grafana-dashboard-retitle
+          defaultMode: 0755
       - name: grafana-alerting
         projected:
           sources:
@@ -92,61 +111,69 @@ spec:
         check_for_updates: false
         check_for_plugin_updates: false
         reporting_enabled: false
-    # One folder per subject. Labelled ConfigMaps from other charts (kube-
-    # prometheus-stack, Cilium, the Minecraft dashboards) pick the same folder
-    # names through their grafana_folder annotation.
+    # Folders: one per subject, with subfolders set in ./retitle/layout.json.
+    # Grafana reads two trees, both built by retitle.py with nested folders:
+    # the downloaded dashboards (`dashboards` below) and the sidecar's
+    # labelled ConfigMaps/Secrets, whose grafana_folder annotation names the
+    # top-level folder. Deletion is allowed so removed dashboards go away.
     dashboardProviders:
       dashboardproviders.yaml:
         apiVersion: 1
         providers:
+          - name: dashboards
+            orgId: 1
+            type: file
+            disableDeletion: false
+            options:
+              path: /var/lib/grafana/dashboards/_titled
+              foldersFromFilesStructure: true
+          - name: sidecarProvider
+            orgId: 1
+            type: file
+            disableDeletion: false
+            options:
+              path: /tmp/dashboards/_titled
+              foldersFromFilesStructure: true
+          # Download locations only: the chart downloads each `dashboards`
+          # group into its provider's path, named after the folder, and the
+          # retitle-dashboards init container moves it into _titled before
+          # Grafana starts, so these always load empty.
           - name: cluster
             orgId: 1
             folder: Cluster
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/cluster
+              path: /var/lib/grafana/dashboards/download/Cluster
           - name: nodes
             orgId: 1
             folder: Nodes
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/nodes
+              path: /var/lib/grafana/dashboards/download/Nodes
           - name: networking
             orgId: 1
             folder: Networking
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/networking
+              path: /var/lib/grafana/dashboards/download/Networking
           - name: gitops
             orgId: 1
             folder: GitOps
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/gitops
+              path: /var/lib/grafana/dashboards/download/GitOps
           - name: observability
             orgId: 1
             folder: Observability
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/observability
+              path: /var/lib/grafana/dashboards/download/Observability
           - name: platform
             orgId: 1
             folder: Platform
             type: file
-            disableDeletion: false
-            editable: true
             options:
-              path: /var/lib/grafana/dashboards/platform
+              path: /var/lib/grafana/dashboards/download/Platform
     datasources:
       datasources.yaml:
         apiVersion: 1
@@ -336,11 +363,12 @@ spec:
         searchNamespace: ALL
         label: grafana_dashboard
         folderAnnotation: grafana_folder
-        provider:
-          # Removing a labelled ConfigMap must remove its dashboard, or
-          # dropped dashboards linger in Grafana indefinitely.
-          disableDelete: false
-          foldersFromFilesStructure: true
+        # Grafana reads the renamed mirror the script writes (provider
+        # `sidecarProvider` in dashboardProviders), not the raw files.
+        SCProvider: false
+        script: /retitle/sidecar.sh
+        extraMounts:
+          - { name: dashboard-retitle, mountPath: /retitle }
       datasources:
         enabled: true
         searchNamespace: ALL
