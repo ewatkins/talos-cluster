@@ -8,8 +8,6 @@ endpoint: https://192.168.40.10:6443
 allowSchedulingOnControlPlanes: true
 cniConfig:
   name: none
-additionalApiServerCertSans:
-  - cluster.local
 clusterPodNets:
   - 10.69.0.0/16
 clusterSvcNets:
@@ -176,22 +174,10 @@ controlPlane:
               - mountpoint: /var/lib/etcd
     - |-
       cluster:
-        proxy:
-          disabled: true
         # CoreDNS is managed by Flux (kubernetes/apps/kube-system/coredns); Talos's own
         # manifest has a different selector and breaks upgrade-k8s's manifest sync.
         coreDNS:
           disabled: true
-        apiServer:
-          extraArgs:
-            feature-gates: MutatingAdmissionPolicy=true
-            runtime-config: admissionregistration.k8s.io/v1beta1=true
-        controllerManager:
-          extraArgs:
-            bind-address: "0.0.0.0"
-        scheduler:
-          extraArgs:
-            bind-address: "0.0.0.0"
         etcd:
           extraArgs:
             listen-metrics-urls: "http://0.0.0.0:2381"
@@ -220,10 +206,48 @@ controlPlane:
           kubePrism:
             enabled: true
             port: 7445
-          hostDNS:
-            enabled: true
-            resolveMemberNames: true
-            forwardKubeDNSToHost: false
+    # Talos 1.14 moved these settings out of the v1alpha1 document; talhelper
+    # now renders the separate documents, and setting the same thing in
+    # v1alpha1 as well makes genconfig fail. kube-proxy is off because Cilium
+    # replaces it.
+    - |-
+      apiVersion: v1alpha1
+      kind: KubeProxyConfig
+      enabled: false
+    - |-
+      apiVersion: v1alpha1
+      kind: KubeAPIServerConfig
+      certExtraSANs:
+        - cluster.local
+      extraArgs:
+        feature-gates: MutatingAdmissionPolicy=true
+        runtime-config: admissionregistration.k8s.io/v1beta1=true
+    # Keep anonymous requests off entirely, as --anonymous-auth=false did
+    # before; the 1.14 default allows them on the health endpoints.
+    - |-
+      apiVersion: v1alpha1
+      kind: KubeAuthenticationConfig
+      configuration:
+        anonymous:
+          enabled: false
+          conditions: []
+    - |-
+      apiVersion: v1alpha1
+      kind: KubeControllerManagerConfig
+      extraArgs:
+        bind-address: "0.0.0.0"
+    - |-
+      apiVersion: v1alpha1
+      kind: KubeSchedulerConfig
+      extraArgs:
+        bind-address: "0.0.0.0"
+    - &resolver |-
+      apiVersion: v1alpha1
+      kind: ResolverConfig
+      hostDNS:
+        enabled: true
+        resolveMemberNames: true
+        forwardKubeDNSToHost: false
 worker:
   nameservers:
     - 192.168.40.1
@@ -279,7 +303,4 @@ worker:
           kubePrism:
             enabled: true
             port: 7445
-          hostDNS:
-            enabled: true
-            resolveMemberNames: true
-            forwardKubeDNSToHost: false
+    - *resolver
