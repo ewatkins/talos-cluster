@@ -15,6 +15,7 @@ The namespace has VolSync privileged movers enabled and Goldilocks VPA recommend
 | [jellyseerr](jellyseerr/README.md) | `requests.ewatkins.dev`, `media.ewatkins.dev` | Media request portal for Jellyfin, fulfilled automatically by Radarr and Sonarr |
 | [notifiarr](notifiarr/README.md) | `notifiarr.ewatkins.dev` | Notification aggregator for the *arr stack, forwarding events to Discord and other services |
 | [paperless](paperless/README.md) | `paperless.ewatkins.dev` | Document management system with OCR, Keycloak OIDC authentication, and automated ingestion |
+| [profilarr](profilarr/README.md) | `profilarr.ewatkins.dev` | Manages Sonarr and Radarr quality profiles and custom formats from the TRaSH-Guides database, synced hourly |
 | [prowlarr](prowlarr/README.md) | `prowlarr.ewatkins.dev` | Centralized indexer manager and proxy serving Sonarr and Radarr |
 | [radarr](radarr/README.md) | `radarr.ewatkins.dev` | Movie collection manager handling automated acquisition, sorting, and renaming |
 | [recommendarr](recommendarr/README.md) | `recommend.ewatkins.dev` | AI-powered recommendation engine suggesting new media based on existing library content |
