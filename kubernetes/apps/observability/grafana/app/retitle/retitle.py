@@ -2,7 +2,7 @@
 """Give provisioned dashboards the titles and folders in layout.json.
 
     retitle.py SRC DST          mirror SRC into DST (the sidecar's files)
-    retitle.py --move SRC DST   same, then delete SRC (the downloaded files)
+    retitle.py --move SRC DST   same, then delete SRC's files (the downloads)
 
 Each SRC/<dir>/<name>.json lands in DST/<folder>/<name>.json, where <dir> is
 the top-level folder (a grafana_folder annotation, or a download provider's
@@ -17,7 +17,6 @@ title flip back, and files no longer produced are removed from DST.
 
 import json
 import os
-import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -72,7 +71,12 @@ def main(src, dst, move):
             if path not in kept:
                 os.remove(path)
     if move:
-        shutil.rmtree(src)
+        # Keep the directories: they are the download providers' paths, and an
+        # empty one lets each provider drop dashboards it provisioned before,
+        # where a missing one only logs errors.
+        for root, _, files in os.walk(src):
+            for name in files:
+                os.remove(os.path.join(root, name))
 
 
 if __name__ == "__main__":
