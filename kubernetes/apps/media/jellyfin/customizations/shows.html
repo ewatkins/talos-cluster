@@ -311,6 +311,10 @@
 
   // --- Hero banner (Media Bar style, this tab's type only) ---------------
   var hero = pane.querySelector('.ctl-hero');
+  // TV: Jellyfin's scroll manager scrolls the page to centre whatever gets focus, which
+  // slid the banner half off screen on every Left/Right (then toTop snapped it back: a
+  // flicker). "custom" tells it this block handles its own vertical scrolling.
+  if (hero) hero.setAttribute('data-scroll-mode-y', 'custom');
   var heroTimer = null, heroIndex = 0;
 
   function playItem(id) {
