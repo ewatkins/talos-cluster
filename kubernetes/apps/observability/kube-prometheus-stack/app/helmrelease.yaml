@@ -81,6 +81,13 @@ spec:
       rules:
         # Monitors the retired Alertmanager; the chart renders it regardless.
         alertmanager: false
+      # Watch Prometheus's delivery to Alertmanager, which no longer exists, so
+      # PrometheusNotConnectedToAlertmanagers fires permanently. Grafana already
+      # skips them (scripts/grafana-alert-rules.py SKIP_ALERTS).
+      disabled:
+        PrometheusNotConnectedToAlertmanagers: true
+        PrometheusErrorSendingAlertsToSomeAlertmanagers: true
+        PrometheusErrorSendingAlertsToAnyAlertmanager: true
 
     kubelet:
       enabled: true
