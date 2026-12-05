@@ -841,6 +841,18 @@
   if (first) setup(first);
   fixTabFocus();
 
+  // Jellyfin's own backdrop (the Backdrops display setting) would show random library art
+  // behind the Home rows, under the banner. Mark Home (and its tabs) so branding.css can
+  // hide it there; details pages keep theirs. Jellyfin fires viewshow on each page shown.
+  if (!window.ctlBackdropHook) {
+    window.ctlBackdropHook = true;
+    var markHome = function (page) {
+      if (page && page.classList && page.classList.contains('page')) document.documentElement.classList.toggle('ctl-home-page', page.id === 'indexPage');
+    };
+    document.addEventListener('viewshow', function (e) { markHome(e.target); });
+    markHome(document.querySelector('.mainAnimatedPage:not(.hide)'));
+  }
+
   if (!window.ctlHomeAdopt) {
     window.ctlHomeAdopt = true;
     var adoptHome = function () {

@@ -325,6 +325,10 @@ html.layout-desktop .itemDetailPage .mainDetailButtons .detailButton { text-shad
    40% everywhere). Inactive pages carry .hide. Newer browsers only: older TVs skip this. */
 html:has(.itemDetailPage:not(.hide)) .backdropImage { filter: none !important; }
 
+/* Home and its tabs have their own banner: no Jellyfin backdrop behind the rows there.
+   html.ctl-home-page is set by the script in movies.html / shows.html. */
+html.ctl-home-page .backdropContainer { display: none !important; }
+
 /* The backdrop is the hero: the rows below it sit on solid page colour */
 html:not(.layout-mobile) .itemDetailPage .detailPageSecondaryContainer {
   background: linear-gradient(180deg, rgba(20,20,20,0) 0, #141414 4em) !important;

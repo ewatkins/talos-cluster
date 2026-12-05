@@ -67,7 +67,10 @@ backdrop, labelled Play/Trailer/Shuffle buttons with round toggles beside them,
 and round cast photos. On TV the focused button just changes to the accent colour.
 
 The TV app only shows a backdrop when **Settings → Display → Backdrops** is on
-for that device; Jellyfin never shows the details banner in TV layout.
+for that device (saved on the device; press Save at the bottom of the page);
+Jellyfin never shows the details banner in TV layout. With Backdrops on, Jellyfin
+would also put random library art behind the Home rows; the tab script marks
+Home with `html.ctl-home-page` and `branding.css` hides the backdrop there.
 
 Keep this CSS to selectors and properties that older webOS browsers understand
 (Chromium 68 on 2020 LG TVs): no `:is()`, `:where()`, `:has()`, `inset` or flex
