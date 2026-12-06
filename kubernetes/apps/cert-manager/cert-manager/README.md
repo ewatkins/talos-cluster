@@ -40,9 +40,9 @@ Both issuers use Cloudflare DNS-01 challenges scoped to the `ewatkins.dev` DNS z
 | Resource | Kind | Details |
 | --- | --- | --- |
 | `selfsigned-issuer` | `ClusterIssuer` | Bootstrap issuer with no backing CA |
-| `home-selfsigned-ca` | `Certificate` | ECDSA P-256 CA cert; org `ewatkins.dev`; secret `root-secret` |
+| `home-selfsigned-ca` | `Certificate` | ECDSA P-256 CA cert, 10y, key never rotated; org `ewatkins.dev`; secret `root-secret` |
 | `home-ca-issuer` | `ClusterIssuer` | CA issuer backed by `root-secret` |
-| `strong-selfsigned-ca` | `Certificate` | ECDSA P-384 CA cert; org `ewatkins.dev`; secret `strong-root-secret` |
+| `strong-selfsigned-ca` | `Certificate` | ECDSA P-384 CA cert, 10y, key never rotated; org `ewatkins.dev`; secret `strong-root-secret` |
 | `strong-ca-issuer` | `ClusterIssuer` | CA issuer backed by `strong-root-secret` |
 
 ## Secret Management

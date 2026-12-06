@@ -18,9 +18,15 @@ spec:
     organizations:
       - ewatkins.dev
   secretName: root-secret
+  # A CA renewal must keep its key: leaves signed before the renewal
+  # (bitwarden-tls-certs lives 7d) still have to verify against the new
+  # root, or ESO fails x509 checks until every leaf re-issues.
+  duration: 87600h # 10y
+  renewBefore: 8760h # 1y
   privateKey:
     algorithm: ECDSA
     size: 256
+    rotationPolicy: Never
   issuerRef:
     name: selfsigned-issuer
     kind: ClusterIssuer
@@ -47,9 +53,15 @@ spec:
     organizations:
       - ewatkins.dev
   secretName: strong-root-secret
+  # A CA renewal must keep its key: leaves signed before the renewal
+  # (bitwarden-tls-certs lives 7d) still have to verify against the new
+  # root, or ESO fails x509 checks until every leaf re-issues.
+  duration: 87600h # 10y
+  renewBefore: 8760h # 1y
   privateKey:
     algorithm: ECDSA
     size: 384
+    rotationPolicy: Never
   issuerRef:
     name: selfsigned-issuer
     kind: ClusterIssuer
