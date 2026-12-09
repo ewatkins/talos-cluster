@@ -328,7 +328,7 @@ together, and check
 first. On each wing:
 
 ```sh
-V=release-1.2.6   # the panel's version
+V=release-1.2.11  # the panel's version
 curl -fL -o /tmp/wings https://github.com/calagopus/wings/releases/download/$V/wings-rs-x86_64-linux
 sha256sum /tmp/wings   # compare with the digest on the release page
 sudo install -m 0755 /tmp/wings /usr/local/bin/wings && sudo systemctl restart wings
