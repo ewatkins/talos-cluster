@@ -1,25 +1,40 @@
 ---
-# Game servers on VLAN 50, pinged from inside the cluster. The addresses are
+# Game servers on VLAN 50, checked from inside the cluster. The addresses are
 # private and shown on the page on purpose; dont-resolve-failed-conditions
-# keeps the reply (MOTD, player sample, raw packet bytes) off the page when a
-# check fails.
+# keeps the reply (raw packet bytes) off the page when a check fails.
 #
-# Java checks send a Server List Ping: handshake (protocol 0, host
-# "localhost", port 0, next state status) then a status request. The server
-# answers with its status JSON; Paper puts the MOTD first, so match on
-# "description", which always lands inside the 1 KiB Gatus reads. Protocol
-# and port are 0 because servers ignore them for a status ping, and YAML
-# escapes above \x7f are re-encoded as UTF-8, which would corrupt the packet.
+# The Java checks attempt a login, not just a Server List Ping: a server whose
+# disk has gone bad can keep answering pings from memory while dropping every
+# login (2026-11-23 to 12-09 the wings' iSCSI disks returned EIO; Velocity
+# answered pings but closed each login with no message). Each body is a
+# handshake (host "localhost", port 25565, next state login) and a Login Start
+# for "gatus" with a zero UUID. The bytes go above \x7f (the protocol varint),
+# so the bodies are !!binary; YAML escapes above \x7f would be re-encoded as
+# UTF-8 and corrupt the packet.
+#
+# - Velocity (online mode) answers with an Encryption Request: 174 bytes,
+#   mostly its RSA key, so the check requires more than 150 bytes and no
+#   "text" (a Disconnect is a JSON text component). len([BODY]) falls back to
+#   the byte length because the reply isn't JSON. Velocity has
+#   haproxy-protocol = true (the Oracle relay sends a PROXY v2 header), so the
+#   body starts with a PROXY v1 line. Protocol 774 (1.21.11); any version
+#   Velocity supports works.
+# - The Paper backends use Velocity modern forwarding, so a direct login gets
+#   a Login Plugin Request on channel "velocity:player_info" before anything
+#   else. Paper rejects other client versions with "Outdated client/server",
+#   so each body carries the server's own protocol: 774 (1.21.11) for Atlas
+#   and Iridium, 777 (26.3) for Lobby and Homestead. When a server changes
+#   Minecraft version its check fails until the body is rebuilt for the new
+#   protocol number.
+#
+# Each probe leaves one "gatus ... lost connection: Disconnected" line in the
+# backend's log, and an "[initial connection] ... has disconnected" line in
+# Velocity's.
 #
 # The Bedrock check sends a RakNet unconnected ping (0x01, time 0, magic,
 # guid 0) to Geyser on the proxy, after a PROXY v2 header (Geyser takes the
-# player address from it, like Velocity). The bytes go above \x7f, so the
-# body is !!binary; Geyser answers with an unconnected pong ("MCPE;...").
-#
-# Velocity has haproxy-protocol = true (the Oracle relay sends a PROXY v2
-# header), so it drops any connection that doesn't start with one; the
-# velocity check sends a PROXY v1 line first. The backends behind Velocity
-# don't use PROXY, so their checks are unchanged.
+# player address from it, like Velocity); Geyser answers with an unconnected
+# pong ("MCPE;...").
 #
 # The path players take (mc.ewatkins.dev through the Oracle relay) is checked
 # from outside by the external Gatus on the GCP uptime VM.
@@ -35,55 +50,61 @@ data:
       - name: velocity
         group: Minecraft
         url: tcp://192.168.50.100:25565
-        body: "PROXY TCP4 127.0.0.1 192.168.50.100 1 25565\r\n\x0f\x00\x00\x09localhost\x00\x00\x01\x01\x00"
+        # Velocity 1.21.11 login → Encryption Request
+        body: !!binary UFJPWFkgVENQNCAxMjcuMC4wLjEgMTkyLjE2OC41MC4xMDAgMSAyNTU2NQ0KEACGBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
-          - '[BODY] == pat(*"description"*)'
+          - "len([BODY]) > 150"
+          - '[BODY] != pat(*"text"*)'
         ui: { dont-resolve-failed-conditions: true }
         alerts:
           - type: pushover
       - name: lobby
         group: Minecraft
         url: tcp://192.168.50.99:25565
-        body: "\x0f\x00\x00\x09localhost\x00\x00\x01\x01\x00"
+        # protocol 777 (26.3) login → velocity:player_info
+        body: !!binary EACJBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
-          - '[BODY] == pat(*"description"*)'
+          - "[BODY] == pat(*velocity:player_info*)"
         ui: { dont-resolve-failed-conditions: true }
         alerts:
           - type: pushover
       - name: homestead
         group: Minecraft
         url: tcp://192.168.50.20:25565
-        body: "\x0f\x00\x00\x09localhost\x00\x00\x01\x01\x00"
+        # protocol 777 (26.3) login → velocity:player_info
+        body: !!binary EACJBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
-          - '[BODY] == pat(*"description"*)'
+          - "[BODY] == pat(*velocity:player_info*)"
         ui: { dont-resolve-failed-conditions: true }
         alerts:
           - type: pushover
       - name: iridium
         group: Minecraft
         url: tcp://192.168.50.30:25565
-        body: "\x0f\x00\x00\x09localhost\x00\x00\x01\x01\x00"
+        # protocol 774 (1.21.11) login → velocity:player_info
+        body: !!binary EACGBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
-          - '[BODY] == pat(*"description"*)'
+          - "[BODY] == pat(*velocity:player_info*)"
         ui: { dont-resolve-failed-conditions: true }
         alerts:
           - type: pushover
       - name: atlas
         group: Minecraft
         url: tcp://192.168.50.10:25565
-        body: "\x0f\x00\x00\x09localhost\x00\x00\x01\x01\x00"
+        # protocol 774 (1.21.11) login → velocity:player_info
+        body: !!binary EACGBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
-          - '[BODY] == pat(*"description"*)'
+          - "[BODY] == pat(*velocity:player_info*)"
         ui: { dont-resolve-failed-conditions: true }
         alerts:
           - type: pushover
