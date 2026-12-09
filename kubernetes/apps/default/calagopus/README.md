@@ -7,7 +7,7 @@ copies a Pterodactyl database across.
 
 | Setting | Value |
 | --- | --- |
-| Image | `ghcr.io/calagopus/panel:1.2.6-heavy` (digest-pinned); the heavy variant can build extensions |
+| Image | `ghcr.io/calagopus/panel:<version>-heavy` (digest-pinned, Renovate-managed); the heavy variant can build extensions |
 | Database | `calagopus` on `crunchy-postgres-17`, through pgBouncer |
 | Cache | Shared Dragonfly, keys prefixed `calagopus::` |
 | File storage | 1 Gi `nfs-fast` PVC at `/var/lib/calagopus` |
@@ -60,12 +60,16 @@ secret is stored encrypted with `APP_ENCRYPTION_KEY`.
 | Login only | On: a Keycloak login must already be linked to a panel account |
 | Redirect URI | `https://mcpanel.ewatkins.dev/api/auth/oauth/<provider UUID>` |
 
-**Import from OpenID Discovery** in the create form does not work here: in
-the cluster `keycloak.ewatkins.dev` resolves to the external gateway
-(`192.168.40.30`), and the panel refuses to fetch user-supplied URLs on
-private addresses (`APP_BLOCKED_CIDRS`). Enter the endpoints by hand instead.
-Only the discovery import goes through that check; sign-in requests to the
-token and info URLs do not.
+In the cluster `keycloak.ewatkins.dev` resolves to the external gateway
+(`192.168.40.30`), and by default the panel refuses outbound requests to
+private addresses (`APP_BLOCKED_CIDRS`). Up to 1.2.10 that only affected
+**Import from OpenID Discovery**; since 1.2.11 the token and info requests
+made during sign-in go through the same check, and Keycloak logins failed
+with a 500 ("blocking internal IP address in outbound request:
+192.168.40.30" in the log). `APP_BLOCKED_CIDRS` in the HelmRelease is
+therefore the default list minus `192.168.40.30` alone. Because the variable
+replaces the defaults, compare it with `default_blocked_cidrs()` in the
+panel's `shared/src/env.rs` when upgrading.
 
 The redirect URI ends in the provider's UUID, which Calagopus assigns when the
 provider is created, so the provider comes first:

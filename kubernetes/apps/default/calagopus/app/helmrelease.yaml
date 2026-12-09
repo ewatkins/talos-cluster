@@ -54,6 +54,21 @@ spec:
               # TLS ends at the internal gateway; trust its X-Forwarded-For so
               # logins and rate limits see the real client address.
               APP_TRUSTED_PROXIES: 10.69.0.0/16
+              # Calagopus's default blocked list, except 192.168.40.30 (the
+              # external gateway, where keycloak.ewatkins.dev resolves in the
+              # cluster). Since 1.2.11 the OAuth token exchange goes through
+              # this check, so Keycloak sign-in failed with a 500. The 16
+              # 192.168.* entries are 192.168.0.0/16 minus that one address.
+              # The variable replaces the defaults rather than adding to
+              # them, so recheck shared/src/env.rs when upgrading.
+              APP_BLOCKED_CIDRS: >-
+                0.0.0.0/8,127.0.0.0/8,10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,
+                192.168.0.0/19,192.168.32.0/21,192.168.40.0/28,192.168.40.16/29,
+                192.168.40.24/30,192.168.40.28/31,192.168.40.31/32,192.168.40.32/27,
+                192.168.40.64/26,192.168.40.128/25,192.168.41.0/24,192.168.42.0/23,
+                192.168.44.0/22,192.168.48.0/20,192.168.64.0/18,192.168.128.0/17,
+                169.254.0.0/16,192.0.0.0/24,198.18.0.0/15,224.0.0.0/4,240.0.0.0/4,
+                ::/128,::1/128,fe80::/10,fc00::/7,2002::/16,ff00::/8
               # Shared Dragonfly. Every key is prefixed `calagopus::`, which
               # keeps it apart from the other tenants.
               REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379
