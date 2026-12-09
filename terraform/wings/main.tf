@@ -142,8 +142,8 @@ locals {
 
   # Keep in step with the panel image in
   # kubernetes/apps/default/calagopus/app/helmrelease.yaml.
-  wings_version = "release-1.2.5"
-  wings_sha256  = "2840795639a9ea06a2253469256b0b30ec0072d6242a22f0611296cb6f829e24"
+  wings_version = "release-1.2.11"
+  wings_sha256  = "844e6a0ecda5b0298a820da9906d9ce03d0b2fcbfe741ddb40000e091665376e"
 
   # Ubuntu's minimal cloud image (no snapd, a fraction of the standard
   # image's packages), downloaded once to shared storage by hand: fetching
