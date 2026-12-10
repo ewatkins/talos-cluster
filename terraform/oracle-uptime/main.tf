@@ -15,12 +15,13 @@ data "oci_identity_availability_domains" "ads" {
   compartment_id = var.compartment_ocid
 }
 
-# The newest Ubuntu 24.04 Minimal build for A1. Only read at create time; a
+# The newest Ubuntu 24.04 Minimal build for A1 (Arm images carry
+# "aarch64" in their version). Only read at create time; a
 # newer image doesn't replace the VM (ignore_changes below).
 data "oci_core_images" "ubuntu" {
   compartment_id           = var.compartment_ocid
   operating_system         = "Canonical Ubuntu"
-  operating_system_version = "24.04 Minimal"
+  operating_system_version = "24.04 Minimal aarch64"
   shape                    = "VM.Standard.A1.Flex"
   sort_by                  = "TIMECREATED"
   sort_order               = "DESC"
