@@ -5,11 +5,6 @@ variable "tenancy_ocid" {
   type        = string
 }
 
-variable "compartment_ocid" {
-  description = "The minecraft-relay compartment (the API key only reaches this one)."
-  type        = string
-}
-
 variable "user_ocid" {
   description = "API user the key belongs to."
   type        = string
