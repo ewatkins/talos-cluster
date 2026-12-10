@@ -208,7 +208,7 @@
         "type": "oci-logs-datasource",
         "uid": "oci-logs"
       },
-      "description": "Bytes sent to each source IP through the relay, from the relay's connection log (logged when a connection ends). Pings included; Home is everyone at home; Work is the work network; External Gatus is the uptime checker on GCP.",
+      "description": "Bytes sent to each source IP through the relay, from the relay's connection log (logged when a connection ends). Pings included; Home is everyone at home; Work is the work network; External Gatus is the uptime checker on its Oracle VM.",
       "gridPos": {
         "h": 9,
         "w": 24,
