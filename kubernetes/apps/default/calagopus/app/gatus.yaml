@@ -27,9 +27,16 @@
 #   Minecraft version its check fails until the body is rebuilt for the new
 #   protocol number.
 #
-# Each probe leaves one "gatus ... lost connection: Disconnected" line in the
-# backend's log, and an "[initial connection] ... has disconnected" line in
-# Velocity's.
+# Each probe would leave one "gatus (/192.168.40.x:port) lost connection:
+# Disconnected" line in the backend's log, and an "[initial connection]
+# /127.0.0.1:1 has disconnected" line in Velocity's (127.0.0.1:1 is the source
+# in the PROXY header above). Every server drops exactly those two lines with
+# a log4j RegexFilter: gatus-log-filter.xml in its server directory, merged
+# over the jar's own config by adding
+# -Dlog4j2.configurationFile=log4j2.xml,gatus-log-filter.xml before -jar in
+# its startup command (set in the panel, not in Git). A reinstalled server
+# needs the file back; a changed source address or player name here needs
+# the regex updated.
 #
 # The Bedrock check sends a RakNet unconnected ping (0x01, time 0, magic,
 # guid 0) to Geyser on the proxy, after a PROXY v2 header (Geyser takes the
