@@ -30,7 +30,7 @@ spec:
               repository: ghcr.io/immich-app/immich-server
               tag: v3.4.0@sha256:7b7b575029168bfb9eb901d868ce7dbfda0d7818e78aaace29b7b8a08cd4e7d5
             env:
-              TZ: "Etc/CST"
+              TZ: "${TIMEZONE}"
               IMMICH_MEDIA_LOCATION: &mediaLocation /library
               IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning.media.svc.cluster.local:3003
               IMMICH_TRUSTED_PROXIES: 10.69.0.0/16
