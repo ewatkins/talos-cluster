@@ -44,7 +44,8 @@
 # pong ("MCPE;...").
 #
 # The path players take (mc.ewatkins.dev through the Oracle relay) is checked
-# from outside by the external Gatus on the GCP uptime VM.
+# from outside by the external Gatus on the Oracle uptime VM
+# (terraform/oracle-uptime).
 apiVersion: v1
 kind: ConfigMap
 metadata:

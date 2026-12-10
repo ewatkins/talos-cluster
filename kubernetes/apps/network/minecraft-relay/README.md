@@ -116,7 +116,7 @@ handling.
 
 ## Monitoring
 
-The external Gatus on the GCP `uptime` VM (`/opt/gatus`, not in Git) checks
+The external Gatus on the Oracle `uptime` VM (`terraform/oracle-uptime`) checks
 `mc.ewatkins.dev` from outside: Java (TCP 25565), Bedrock (a RakNet ping on
 UDP 19132) and Bedrock NetherNet (`GET /v1/join` on TCP 19132), covering DNS,
 the VM, the port forwards, and Velocity/Geyser. NetherNet gameplay on UDP
