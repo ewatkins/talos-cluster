@@ -1,0 +1,28 @@
+# The external Gatus VM (terraform/oracle-uptime), applied by tofu-controller.
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
+  name: oracle-uptime
+  namespace: oracle-uptime
+spec:
+  interval: 1h
+  path: ./terraform/oracle-uptime
+  sourceRef:
+    kind: GitRepository
+    name: talos-cluster
+    namespace: flux-system
+  # Merging is the approval: every plan from main is applied. Review it on the
+  # PR first, where the branch planner posts it as a comment.
+  approvePlan: auto
+  backendConfig:
+    secretSuffix: oracle-uptime
+    inClusterConfig: true
+  branchPlanner:
+    enablePathScope: true
+  storeReadablePlan: human
+  # Removing this object must not take the VM down with it.
+  destroyResourcesOnDeletion: false
+  serviceAccountName: oracle-uptime-runner
+  varsFrom:
+    - kind: Secret
+      name: oracle-uptime-secret

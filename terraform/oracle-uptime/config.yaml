@@ -1,0 +1,123 @@
+# The external Gatus (https://uptime.ewatkins.dev), on the uptime VM in
+# Oracle (main.tf). It checks home and the public services from outside
+# the house. The VM pulls this file from main every 5 minutes and Gatus
+# reloads it, so a merge here is the deploy. ${...} values come from
+# /opt/gatus/gatus.env, which cloud-init writes from Bitwarden; the home
+# WAN IP stays out of this public repo.
+storage:
+  type: sqlite
+  path: /data/data.db
+
+ui:
+  title: "Status | External"
+  header: "Status | External"
+
+alerting:
+  pushover:
+    application-token: "${PUSHOVER_APP_TOKEN}"
+    user-key: "${PUSHOVER_USER_KEY}"
+    default-alert:
+      enabled: true
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+
+endpoints:
+  - name: ImOn Fiber
+    group: Home
+    url: "icmp://${HOME_WAN_IP}"
+    ui:
+      hide-url: true
+      hide-hostname: true
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: pushover
+
+  - name: Keycloak
+    group: Services
+    url: "https://keycloak.ewatkins.dev/realms/master/.well-known/openid-configuration"
+    interval: 2m
+    conditions:
+      - "[STATUS] == 200"
+      - "[RESPONSE_TIME] < 3000"
+    alerts:
+      - type: pushover
+
+  - name: Home Status Page
+    group: Services
+    url: "https://status.ewatkins.dev/"
+    interval: 2m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: pushover
+
+  - name: Kromgo
+    group: Services
+    url: "https://kromgo.ewatkins.dev/"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: pushover
+
+  - name: Privacy Policy
+    group: Websites
+    url: "https://privacy.ewatkins.dev/"
+    interval: 10m
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+    alerts:
+      - type: pushover
+
+  - name: Helm Charts
+    group: Websites
+    url: "https://helm.ewatkins.dev/index.yaml"
+    interval: 10m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: pushover
+
+  # Through the Oracle relay (mc.ewatkins.dev): HAProxy on TCP 25565
+  # to Velocity. The body is a status-request handshake.
+  - name: Java
+    group: Minecraft
+    url: "tcp://mc.ewatkins.dev:25565"
+    body: "\x15\x00\x00\x0fmc.ewatkins.dev\x00\x00\x01\x01\x00"
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+      - '[BODY] == pat(*"description"*)'
+    alerts:
+      - type: pushover
+
+  # RakNet unconnected ping to the relay on UDP 19132; Geyser answers with
+  # its status ("MCPE;motd;protocol;version;...").
+  - name: Bedrock
+    group: Minecraft
+    url: "udp://mc.ewatkins.dev:19132"
+    body: !!binary AQAAAAAAAAAAAP//AP7+/v79/f39EjRWeAAAAAAAAAAA
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+      - "[BODY] == pat(*MCPE;*)"
+      - "[RESPONSE_TIME] < 1000"
+    alerts:
+      - type: pushover
+
+  # NetherNet signaling (Bedrock 26.50+): Geyser's built-in signaling over
+  # HTTP on TCP 19132, through the relay. /v1/join returns the server status.
+  - name: Bedrock NetherNet
+    group: Minecraft
+    url: "http://mc.ewatkins.dev:19132/v1/join"
+    interval: 2m
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].version != \"\""
+      - "[BODY].protocol > 0"
+    alerts:
+      - type: pushover

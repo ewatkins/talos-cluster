@@ -15,6 +15,8 @@ data:
       name: calagopus-wings
     - namespace: oracle-relay
       name: oracle-relay
+    - namespace: oracle-uptime
+      name: oracle-uptime
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
