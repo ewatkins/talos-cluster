@@ -1,6 +1,6 @@
 ---
 # Push-only, LAN-only route into Loki for log shippers outside the cluster
-# (Alloy on wing-proxy, terraform/wings). Loki runs without auth, so
+# (Alloy on the Minecraft wings, terraform/wings). Loki runs without auth, so
 # nothing else (queries, rules, admin) is routed.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

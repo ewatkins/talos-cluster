@@ -1,6 +1,6 @@
 # [Loki](https://grafana.com/oss/loki/)
 
-Loki is the log aggregation backend for this cluster. It receives pod logs from [Alloy](../alloy/README.md) running on every node, plus the Minecraft server logs pushed by Alloy on the Wings VMs through `loki.ewatkins.dev`, and stores them for querying via Grafana. It indexes log metadata (labels) rather than full log content, keeping storage requirements low.
+Loki is the log aggregation backend for this cluster. It receives pod logs from [Alloy](../alloy/README.md) running on every node, plus the Minecraft server logs pushed by Alloy on every production Wings VM through `loki.ewatkins.dev`, and stores them for querying via Grafana. It indexes log metadata (labels) rather than full log content, keeping storage requirements low.
 
 ## Configuration
 
