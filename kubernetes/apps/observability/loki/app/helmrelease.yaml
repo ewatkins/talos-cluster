@@ -31,6 +31,13 @@ spec:
   values:
     deploymentMode: SingleBinary
     loki:
+      # No fsGroup: the volume is on NFS, which refuses chown, so kubelet's
+      # ownership pass never sticks and OnRootMismatch never skips it. Every
+      # start walked the whole volume (~50k files, ~8 min in ContainerCreating).
+      # Loki writes there fine as 10001 without it.
+      podSecurityContext:
+        fsGroup: null
+        fsGroupChangePolicy: null
       commonConfig:
         replication_factor: 1
       ingester:
@@ -63,8 +70,6 @@ spec:
           reporting_enabled: false
     singleBinary:
       replicas: 1
-      podSecurityContext:
-        fsGroupChangePolicy: OnRootMismatch
       persistence:
         enabled: true
         storageClass: nfs-slow
