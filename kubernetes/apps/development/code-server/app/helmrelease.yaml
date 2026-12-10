@@ -214,6 +214,12 @@ spec:
             image:
               repository: ghcr.io/coder/code-server
               tag: 4.146.0
+            # The image's ENTRYPOINT is `entrypoint.sh --bind-addr 0.0.0.0:8080 .`;
+            # that trailing `.` opens the working directory (/home/coder) as a
+            # folder and defeats --ignore-last-opened. Keep the script (fixuid,
+            # entrypoint.d hooks), drop its baked-in arguments.
+            command:
+              - /usr/bin/entrypoint.sh
             args:
               # Authentication is handled by the oauth2-proxy sidecar (Keycloak
               # OIDC), not by code-server. Loopback bind means the only network
@@ -480,6 +486,16 @@ spec:
             ssh:
               - path: /etc/profile.d/toolchain.sh
                 subPath: toolchain.sh
+                readOnly: true
+            # ssh resolves ~/.ssh from the passwd entry, not $HOME: with the
+            # image's passwd, uid 1000 is coder (/home/coder) and every pull
+            # fails host-key verification with no key to offer.
+            z-git-pull:
+              - path: /etc/passwd
+                subPath: passwd
+                readOnly: true
+              - path: /etc/group
+                subPath: group
                 readOnly: true
             oauth2-proxy:
               - path: /etc/oauth2-proxy/allowed-emails
