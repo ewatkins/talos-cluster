@@ -117,7 +117,9 @@ Both files are gitignored, and both live on the PVC, so this survives pod restar
 
 ### Auto-pull on pod start
 
-The `z-git-pull` init container runs `git pull --rebase --autostash` in every clone under `~/projects` (one or two levels deep, so `~/projects/talos-cluster` and `~/projects/minecraft/homestead` alike) before the IDE comes up, so a new session never opens onto a checkout that Renovate or another machine has since moved past. Each clone pulls its current branch's upstream; clones without one (detached HEAD, local-only branch) are skipped, and each pull is capped at 30 seconds. `--autostash` restores uncommitted work afterwards and `--rebase` replays local commits on top instead of creating merge commits.
+The `z-git-pull` init container runs `git pull --rebase --autostash` in every clone under `~/projects` (one or two levels deep, so `~/projects/talos-cluster` and `~/projects/minecraft/homestead` alike) before the IDE comes up, so a new session never opens onto a checkout that Renovate or another machine has since moved past. Each clone pulls its current branch's upstream; clones without one (detached HEAD, local-only branch) are skipped, and each pull is capped at 30 seconds.
+
+The same container then marks every clone as trusted in Claude Code (`hasTrustDialogAccepted` under `projects` in `~/.claude.json`), so a fresh clone never stops on the "trust this folder?" prompt — from the next pod start on. It runs here rather than later because no Claude process is up yet to write the file back over the edit; if `~/.claude.json` doesn't exist the step is skipped, and a failed edit leaves the file untouched. `--autostash` restores uncommitted work afterwards and `--rebase` replays local commits on top instead of creating merge commits.
 
 It reuses the code-server image (already on the node, already has git and ssh) rather than pulling a second image, and it is **best-effort by construction** — a missing clone, an unreachable GitHub, or a rebase conflict all `exit 0`, and a conflict additionally triggers `git rebase --abort` so the tree is never left mid-rebase. None of those may be the reason the IDE won't start.
 
