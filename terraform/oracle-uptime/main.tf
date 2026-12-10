@@ -144,7 +144,9 @@ resource "oci_core_instance" "uptime" {
 
   create_vnic_details {
     subnet_id        = oci_core_subnet.uptime.id
-    assign_public_ip = true
+    # No ephemeral IP: the reserved one below takes its place (a private IP
+    # holds only one public IP).
+    assign_public_ip = false
     hostname_label   = "uptime"
   }
 
@@ -167,7 +169,31 @@ resource "oci_core_instance" "uptime" {
   }
 }
 
+# A reserved IP, so the address survives a rebuild: Grafana labels the
+# checks' source address as External Gatus (external_gatus_ip in Bitwarden's
+# grafana-ip-labels), and SSH needs no lookup. It is also the VM's only route
+# out, so losing it stops every check.
+data "oci_core_vnic_attachments" "uptime" {
+  compartment_id = local.compartment_ocid
+  instance_id    = oci_core_instance.uptime.id
+}
+
+data "oci_core_private_ips" "uptime" {
+  vnic_id = data.oci_core_vnic_attachments.uptime.vnic_attachments[0].vnic_id
+}
+
+resource "oci_core_public_ip" "uptime" {
+  compartment_id = local.compartment_ocid
+  display_name   = "uptime"
+  lifetime       = "RESERVED"
+  private_ip_id  = data.oci_core_private_ips.uptime.private_ips[0].id
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 output "uptime_public_ip" {
-  description = "Public IP of the uptime VM, for SSH."
-  value       = oci_core_instance.uptime.public_ip
+  description = "Reserved public IP of the uptime VM."
+  value       = oci_core_public_ip.uptime.ip_address
 }
