@@ -8,9 +8,9 @@
 # there, inside Always Free's 4 + 24 (and 2 VCNs).
 
 locals {
-  # The uptime compartment, apart from minecraft-relay; the API key's group is
-  # granted it by an IAM policy made in the console. A local, not a variable,
-  # because oci-api-secret's compartment (the relay's) must not override it.
+  # The uptime compartment, apart from minecraft-relay. The uptime user's API
+  # key (oci-uptime) can manage only this compartment, through the uptime
+  # group's IAM policy (made by hand in the console).
   compartment_ocid = "ocid1.compartment.oc1..aaaaaaaa3jeams5hnq22aylxpyuieiozqsvrmr2kumcvompqqoazxwkwacdq"
   ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLUii06o9M7IuYRamEe5tB5GlOlB3zJu7ydmz99gHUc ewatkins@ewatkins-pc"
 }
