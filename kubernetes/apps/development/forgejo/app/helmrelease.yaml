@@ -71,6 +71,10 @@ spec:
       config:
         APP_NAME: Forgejo
         server:
+          # With ingress disabled the chart defaults both domains to
+          # git.example.com, which leaks into SSH clone URLs and the API.
+          DOMAIN: git.ewatkins.dev
+          SSH_DOMAIN: git.ewatkins.dev
           ROOT_URL: https://git.ewatkins.dev
           SSH_PORT: 22
           SSH_LISTEN_PORT: 22
