@@ -62,10 +62,11 @@ spec:
                 KUBECONFORM=v0.8.0
                 KUBECTL=v1.36.2
                 HELM=v3.21.3
+                BWS=2.1.0
 
                 BIN=/home/ewatkins/.local/bin
                 MARKER="$${BIN}/.toolchain"
-                STAMP="$${TOPF} $${AGE} $${FLUX} $${SOPS} $${TASK} $${HELMFILE} $${JQ} $${KUSTOMIZE} $${YQ} $${TALOSCTL} $${KUBECONFORM} $${KUBECTL} $${HELM}"
+                STAMP="$${TOPF} $${AGE} $${FLUX} $${SOPS} $${TASK} $${HELMFILE} $${JQ} $${KUSTOMIZE} $${YQ} $${TALOSCTL} $${KUBECONFORM} $${KUBECTL} $${HELM} $${BWS}"
 
                 # The PVC is provisioned root-owned; code-server runs as uid 1000.
                 # .config is repaired too: an earlier revision mounted a secret
@@ -107,6 +108,11 @@ spec:
                 curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F$${KUSTOMIZE}/kustomize_$${KUSTOMIZE}_linux_amd64.tar.gz" | tar xz kustomize
                 curl -fsSL "https://github.com/yannh/kubeconform/releases/download/$${KUBECONFORM}/kubeconform-linux-amd64.tar.gz"            | tar xz kubeconform
                 curl -fsSL "https://get.helm.sh/helm-$${HELM}-linux-amd64.tar.gz"                                                             | tar xz --strip-components=1 linux-amd64/helm
+
+                # Zip: the Bitwarden Secrets Manager CLI, static musl build. The
+                # access token is not stored here; it lives in ~/.secure/bws.token.
+                curl -fsSL -o /tmp/bws.zip "https://github.com/bitwarden/sdk-sm/releases/download/bws-v$${BWS}/bws-x86_64-unknown-linux-musl-$${BWS}.zip"
+                unzip -o -q /tmp/bws.zip bws
 
                 chmod 0755 *
                 echo "$${STAMP}" > "$${MARKER}"
