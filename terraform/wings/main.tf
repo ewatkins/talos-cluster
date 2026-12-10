@@ -341,6 +341,10 @@ resource "proxmox_haresource" "wing" {
   resource_id = "vm:${proxmox_virtual_environment_vm.wing[each.key].vm_id}"
   state       = "started"
   comment     = "wing-${each.key} (terraform/wings)"
+  # Retry a failed start up to 3 times on the node, then try up to 3 other
+  # nodes. Unset, Terraform would reset them to Proxmox's defaults (1 and 1).
+  max_restart  = 3
+  max_relocate = 3
 
   lifecycle {
     # WINGS.md rolls back by setting the HA state by hand; hourly drift
