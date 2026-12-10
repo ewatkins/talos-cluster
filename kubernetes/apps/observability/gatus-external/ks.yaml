@@ -1,0 +1,26 @@
+---
+# The external Gatus VM in Oracle (terraform/oracle-uptime), applied by
+# tofu-controller. The checks themselves are in that directory too; the VM
+# pulls them from main.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app oracle-uptime
+  namespace: flux-system
+spec:
+  targetNamespace: oracle-uptime
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: tofu-controller
+    - name: external-secrets-stores
+  path: ./kubernetes/apps/observability/gatus-external/terraform
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: talos-cluster
+  wait: false
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m

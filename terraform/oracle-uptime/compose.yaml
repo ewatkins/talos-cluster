@@ -1,0 +1,28 @@
+# The external Gatus and the Cloudflare Tunnel that publishes it as
+# uptime.ewatkins.dev. The VM pulls this file from main with config.yaml
+# (gatus-sync.timer in cloud-init.yaml) and runs `docker compose up -d` when
+# it changes, so Renovate's image bumps deploy on merge.
+services:
+  gatus:
+    image: ghcr.io/twin/gatus:v5.37.0
+    container_name: gatus
+    restart: unless-stopped
+    # Only cloudflared reaches it, over the compose network; the host port is
+    # for curl on the VM.
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file: ./gatus.env
+    volumes:
+      - ./config:/config:ro
+      - ./data:/data
+
+  # The tunnel's ingress (set in the Cloudflare dashboard) sends
+  # uptime.ewatkins.dev to http://gatus:8080, so the service keeps that name.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.9.3
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file: ./cloudflared.env
+    depends_on:
+      - gatus

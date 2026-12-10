@@ -1,0 +1,10 @@
+# A namespace of its own, so the runner's Secret access reaches only the
+# Oracle credentials and this stack's state.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oracle-uptime
+  annotations:
+    # Holds the OpenTofu state (tfstate-default-oracle-uptime). Never let a
+    # prune take it.
+    kustomize.toolkit.fluxcd.io/prune: disabled

@@ -1,0 +1,108 @@
+#cloud-config
+# The uptime VM (main.tf). Rendered by templatefile(): the $${...}
+# placeholders are filled from Bitwarden through oracle-uptime-secret, and
+# a literal dollar sign is written doubled. Changing this file does not
+# rebuild the VM (ignore_changes); taint it to apply a change.
+users:
+  - name: ewatkins
+    shell: /bin/bash
+    groups: [sudo]
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+disable_root: true
+ssh_pwauth: false
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - curl
+write_files:
+  - path: /opt/gatus/gatus.env
+    permissions: "0600"
+    content: |
+      PUSHOVER_APP_TOKEN=${pushover_token}
+      PUSHOVER_USER_KEY=${pushover_user_key}
+      HOME_WAN_IP=${home_wan_ip}
+  - path: /opt/gatus/cloudflared.env
+    permissions: "0600"
+    content: |
+      TUNNEL_TOKEN=${tunnel_token}
+  - path: /usr/local/sbin/gatus-sync
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # Pulls compose.yaml and config.yaml from main. Gatus reloads its config
+      # by itself; a new compose.yaml (an image bump) gets `up -d`.
+      set -euo pipefail
+      base=https://raw.githubusercontent.com/ewatkins/talos-cluster/main/terraform/oracle-uptime
+      tmp=$(mktemp -d)
+      trap 'rm -rf "$tmp"' EXIT
+      curl -fsS --retry 3 -o "$tmp/compose.yaml" "$base/compose.yaml"
+      curl -fsS --retry 3 -o "$tmp/config.yaml" "$base/config.yaml"
+      cd /opt/gatus
+      if ! cmp -s "$tmp/config.yaml" config/config.yaml; then
+        install -m 0644 "$tmp/config.yaml" config/config.yaml
+        echo "config.yaml updated"
+      fi
+      if ! cmp -s "$tmp/compose.yaml" compose.yaml || [ "$${1:-}" = --up ]; then
+        install -m 0644 "$tmp/compose.yaml" compose.yaml
+        docker compose up -d --remove-orphans
+        docker image prune -f >/dev/null
+        echo "compose.yaml applied"
+      fi
+  - path: /etc/systemd/system/gatus-sync.service
+    content: |
+      [Unit]
+      Description=Pull the external Gatus config from Git
+      Wants=network-online.target docker.service
+      After=network-online.target docker.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/gatus-sync
+  - path: /etc/systemd/system/gatus-sync.timer
+    content: |
+      [Unit]
+      Description=Pull the external Gatus config from Git every 5 minutes
+
+      [Timer]
+      OnBootSec=2min
+      OnUnitActiveSec=5min
+
+      [Install]
+      WantedBy=timers.target
+  - path: /etc/ssh/sshd_config.d/10-hardening.conf
+    content: |
+      # Key-only logins as ewatkins, nothing forwarded. Read before
+      # 50-cloud-init.conf, and the first value sshd sees wins.
+      AllowUsers ewatkins
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AuthorizedKeysFile .ssh/authorized_keys
+      MaxAuthTries 3
+      LoginGraceTime 20
+      X11Forwarding no
+      AllowTcpForwarding no
+      AllowAgentForwarding no
+      AllowStreamLocalForwarding no
+      PermitTunnel no
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+  - path: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    content: |
+      // Reboot for kernel/libc updates at 10:00 UTC (05:00 Central), a quiet hour.
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "10:00";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+runcmd:
+  - mkdir -p /opt/gatus/config /opt/gatus/data
+  - systemctl reload ssh
+  - systemctl enable --now docker.service
+  - /usr/local/sbin/gatus-sync --up
+  - systemctl daemon-reload
+  - systemctl enable --now gatus-sync.timer
