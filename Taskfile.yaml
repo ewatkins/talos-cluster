@@ -27,6 +27,9 @@ includes:
   kubernetes:
     aliases: ["k8s"]
     taskfile: .taskfiles/Kubernetes/Taskfile.yaml
+  proxmox:
+    aliases: ["pve"]
+    taskfile: .taskfiles/Proxmox/Taskfile.yaml
   sops: .taskfiles/Sops/Taskfile.yaml
   talos: .taskfiles/Talos/Taskfile.yaml
   workstation: .taskfiles/Workstation/Taskfile.yaml

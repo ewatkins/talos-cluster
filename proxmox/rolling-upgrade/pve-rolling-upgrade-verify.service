@@ -1,0 +1,13 @@
+[Unit]
+Description=Finish a rolling Proxmox VE upgrade after this node rebooted
+After=network-online.target pve-guests.service pve-ha-lrm.service
+Wants=network-online.target
+ConditionPathExists=/var/lib/pve-rolling-upgrade/verify
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pve-rolling-upgrade --verify-after-boot
+TimeoutStartSec=1h
+
+[Install]
+WantedBy=multi-user.target
