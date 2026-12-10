@@ -165,3 +165,9 @@ data:
       rm -f "$TMP"
     fi
     chown -R 1000:1000 /home/ewatkins/.ssh
+
+  # oauth2-proxy --authenticated-emails-file: the only Keycloak identities
+  # allowed in. A login here is a cluster-admin shell, so "any account in
+  # the master realm" (--email-domain=*) was too broad. One address per line.
+  allowed-emails: |
+    eric@ewatkins.dev

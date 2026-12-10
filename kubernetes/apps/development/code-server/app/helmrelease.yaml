@@ -162,9 +162,12 @@ spec:
                 cpu: 10m
               limits:
                 memory: 256Mi
-          # Bring the repo up to date with origin/main on every pod start, so a
-          # fresh IDE session doesn't open onto a checkout that Renovate has
-          # since moved past. Runs after `tools` (app-template orders init
+          # Bring every clone under ~/projects (one or two levels deep, e.g.
+          # projects/talos-cluster and projects/minecraft/homestead) up to date
+          # with its upstream on every pod start, so a fresh IDE session doesn't
+          # open onto a checkout that has since moved on. Clones with no upstream
+          # (detached HEAD, local-only branch) are skipped.
+          # Runs after `tools` (app-template orders init
           # containers by key, and z- sorts last) because that container is what
           # makes $HOME uid-1000-owned on a fresh PVC.
           #
@@ -181,15 +184,23 @@ spec:
               - /bin/sh
               - -c
               - |
-                REPO=/home/ewatkins/projects/talos-cluster
-                cd "$${REPO}" 2>/dev/null || { echo "no clone at $${REPO}, skipping"; exit 0; }
-                # --autostash so uncommitted work is restored afterwards, --rebase
-                # so local commits replay on top instead of spawning merge commits.
-                timeout 60 git pull --rebase --autostash origin main 2>&1 || {
-                  echo "pull failed, leaving the checkout as-is"
-                  # A conflicted rebase would otherwise leave the tree mid-rebase.
-                  git rebase --abort 2>/dev/null || true
-                }
+                for GITDIR in /home/ewatkins/projects/*/.git /home/ewatkins/projects/*/*/.git; do
+                  [ -d "$${GITDIR}" ] || continue
+                  REPO="$${GITDIR%/.git}"
+                  cd "$${REPO}" || continue
+                  if ! git rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
+                    echo "$${REPO}: no upstream, skipping"
+                    continue
+                  fi
+                  echo "$${REPO}:"
+                  # --autostash so uncommitted work is restored afterwards, --rebase
+                  # so local commits replay on top instead of spawning merge commits.
+                  timeout 30 git pull --rebase --autostash 2>&1 || {
+                    echo "pull failed, leaving the checkout as-is"
+                    # A conflicted rebase would otherwise leave the tree mid-rebase.
+                    git rebase --abort 2>/dev/null || true
+                  }
+                done
                 exit 0
             env:
               HOME: /home/ewatkins
@@ -212,9 +223,22 @@ spec:
               - none
               - --bind-addr
               - 127.0.0.1:8080
-              - /home/ewatkins
+              # Open an empty window rather than the last-opened folder, so a
+              # project is picked from the Project Manager sidebar each visit.
+              # A specific project is still one URL away: /?folder=<path>.
+              - --ignore-last-opened
+              # Every folder here is a personal clone; Restricted Mode only got
+              # in the way (disabled tasks, debugging and some extensions).
+              - --disable-workspace-trust
+              # Workbench UI state (layout, open editors, active sidebar view)
+              # lives on the PVC rather than in each browser's local storage,
+              # so it follows across browsers and survives cache clears.
+              - --enable-remote-storage
+              # Renovate owns the image tag; the weekly "new release" toast is noise.
+              - --disable-update-check
+              - --disable-telemetry
             env:
-              TZ: America/New_York
+              TZ: ${TIMEZONE}
               # The image bakes HOME=/home/coder and USER=coder (its original
               # passwd identity); override both to match the renamed uid 1000
               # (tools like the brew installer trust $USER).
@@ -281,7 +305,8 @@ spec:
               - --provider=oidc
               - --oidc-issuer-url=https://keycloak.ewatkins.dev/realms/master
               - --client-id=code-server
-              - --email-domain=*
+              # Allow-list, not --email-domain=*: see allowed-emails in configmap.yaml
+              - --authenticated-emails-file=/etc/oauth2-proxy/allowed-emails
               - --code-challenge-method=S256
               - --skip-provider-button
               - --cookie-secure=true
@@ -327,7 +352,7 @@ spec:
               repository: lscr.io/linuxserver/openssh-server
               tag: 10.3_p1-r0-ls231
             env:
-              TZ: America/Chicago
+              TZ: ${TIMEZONE}
               PUID: "1000"
               PGID: "1000"
               USER_NAME: ewatkins
@@ -455,6 +480,10 @@ spec:
             ssh:
               - path: /etc/profile.d/toolchain.sh
                 subPath: toolchain.sh
+                readOnly: true
+            oauth2-proxy:
+              - path: /etc/oauth2-proxy/allowed-emails
+                subPath: allowed-emails
                 readOnly: true
       tls:
         type: secret

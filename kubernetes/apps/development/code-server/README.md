@@ -12,11 +12,12 @@ VS Code in the browser, used as the central development environment for this clu
 | Auth | Keycloak OIDC via in-pod oauth2-proxy sidecar | TLS from cert-manager (`code-server-tls`); code-server itself runs `--auth none` on loopback |
 | Home | `/home/ewatkins` (PVC root) | `HOME` env overrides the image's `/home/coder` |
 | Identity | uid/gid 1000 = `ewatkins` | `code-server-identity` ConfigMap overrides `/etc/passwd`, `group`, `shadow`, and `sudoers.d/nopasswd` (all four needed — PAM validates sudo against shadow). Regenerate from the image when bumping its tag |
-| Workspace | `/home/ewatkins` | code-server opens the home directory itself |
+| Workspace | none (empty window) | `--ignore-last-opened`, no folder arg: pick a project from the Project Manager sidebar (`projectManager.git.baseFolders` = `~/projects`). Deep link: `/?folder=/home/ewatkins/projects/<name>` |
 | SSH | `ssh ewatkins@code.ewatkins.dev` (port 22) | Sidecar `linuxserver/openssh-server`; same IP as https via Cilium `lb-ipam-sharing-key` |
 | Config PVC | `code-server-config`, 50Gi, `ReadWriteOnce` | StorageClass `nfs-fast` |
 | Cluster access | ServiceAccount `code-server` bound to `cluster-admin` | `kubectl`/`flux` use the in-cluster config |
-| Resources | requests: 100m CPU, 256Mi memory; limits: 4Gi memory | |
+| Resources | requests: 100m CPU, 2Gi memory; limits: 8Gi memory | rustc release builds peak past 3Gi, and an OOM kill takes the whole IDE down |
+| Server flags | `--enable-remote-storage`, `--disable-workspace-trust`, `--disable-update-check`, `--disable-telemetry` | UI state lives on the PVC, not per-browser; no Restricted Mode; Renovate owns upgrades |
 
 ## Authentication
 
@@ -32,6 +33,8 @@ code-server has no native OIDC, so an **oauth2-proxy sidecar** owns port 443: it
 The generated client secret goes into the Bitwarden `code-server-secret` item as `CODE_SERVER_OIDC_CLIENT_SECRET`.
 
 oauth2-proxy also needs a cookie-encryption secret in the Bitwarden item: `CODE_SERVER_COOKIE_SECRET`, generated with `openssl rand -base64 32 | tr -- '+/' '-_'`.
+
+Signing in to Keycloak is not enough on its own: oauth2-proxy only admits the addresses listed in `allowed-emails` in `app/configmap.yaml` (`--authenticated-emails-file`), because a session here is a cluster-admin shell. Any other account in the `master` realm gets a 403 after login. Edit that list to grant access; the ConfigMap change rolls the pod via reloader.
 
 ## Toolchain
 
@@ -114,7 +117,7 @@ Both files are gitignored, and both live on the PVC, so this survives pod restar
 
 ### Auto-pull on pod start
 
-The `z-git-pull` init container runs `git pull --rebase --autostash origin main` in `~/projects/talos-cluster` before the IDE comes up, so a new session never opens onto a checkout that Renovate has since moved past. `--autostash` restores uncommitted work afterwards and `--rebase` replays local commits on top instead of creating merge commits.
+The `z-git-pull` init container runs `git pull --rebase --autostash` in every clone under `~/projects` (one or two levels deep, so `~/projects/talos-cluster` and `~/projects/minecraft/homestead` alike) before the IDE comes up, so a new session never opens onto a checkout that Renovate or another machine has since moved past. Each clone pulls its current branch's upstream; clones without one (detached HEAD, local-only branch) are skipped, and each pull is capped at 30 seconds. `--autostash` restores uncommitted work afterwards and `--rebase` replays local commits on top instead of creating merge commits.
 
 It reuses the code-server image (already on the node, already has git and ssh) rather than pulling a second image, and it is **best-effort by construction** — a missing clone, an unreachable GitHub, or a rebase conflict all `exit 0`, and a conflict additionally triggers `git rebase --abort` so the tree is never left mid-rebase. None of those may be the reason the IDE won't start.
 
