@@ -5,9 +5,12 @@ variable "tenancy_ocid" {
   type        = string
 }
 
+# Not from the secret: the uptime compartment, apart from minecraft-relay. The
+# API key's group is granted it by an IAM policy made in the console.
 variable "compartment_ocid" {
-  description = "The minecraft-relay compartment (the API key only reaches this one)."
+  description = "The uptime compartment."
   type        = string
+  default     = "ocid1.compartment.oc1..aaaaaaaa3jeams5hnq22aylxpyuieiozqsvrmr2kumcvompqqoazxwkwacdq"
 }
 
 variable "user_ocid" {

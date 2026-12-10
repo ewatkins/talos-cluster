@@ -1,7 +1,7 @@
 # The external Gatus (uptime.ewatkins.dev), moved here from a GCP VM: one
-# small VM in a VCN of its own, apart from the Minecraft relay's
-# (terraform/oracle-relay). It takes no inbound traffic but SSH; a Cloudflare
-# Tunnel publishes Gatus. The checks and the compose file sit beside this
+# small VM in its own compartment (uptime) and VCN, apart from the
+# Minecraft relay's (terraform/oracle-relay). It takes no inbound traffic but
+# SSH; a Cloudflare Tunnel publishes Gatus. The checks and the compose file sit beside this
 # file and the VM pulls them from main (cloud-init.yaml), so only a
 # cloud-init change needs a new VM. E2.1.Micro isn't offered in
 # us-chicago-1, so this is A1 like the relay: 1 OCPU + 2 GB here and 1 + 6
@@ -142,16 +142,6 @@ resource "oci_core_instance" "uptime" {
     subnet_id        = oci_core_subnet.uptime.id
     assign_public_ip = true
     hostname_label   = "uptime"
-  }
-
-  # Its logs stay on the VM: the relay's agent config
-  # (terraform/oracle-relay/logging.tf) matches every instance in the
-  # compartment, so keep this one's agent from sending syslog into relay-vm.
-  agent_config {
-    plugins_config {
-      name          = "Custom Logs Monitoring"
-      desired_state = "DISABLED"
-    }
   }
 
   metadata = {
