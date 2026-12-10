@@ -212,6 +212,11 @@ resource "proxmox_virtual_environment_vm" "wing" {
 
   on_boot = true
   started = true
+  # Boot after the Talos VMs (orders 1-6), the proxy first. Set in Proxmox
+  # by hand; declared here so drift correction doesn't remove it.
+  startup {
+    order = { proxy = 7, atlas = 8, homestead = 9, iridium = 10, test = 11 }[each.key]
+  }
   # No Proxmox protection: rebuilding a wing is a normal operation. Every
   # destroy still needs an approved plan, which is the safeguard.
   # HA may move the VM; follow it rather than recreate it.
@@ -341,6 +346,10 @@ resource "proxmox_haresource" "wing" {
   resource_id = "vm:${proxmox_virtual_environment_vm.wing[each.key].vm_id}"
   state       = "started"
   comment     = "wing-${each.key} (terraform/wings)"
+  # Retry a failed start up to 3 times on the node, then try up to 3 other
+  # nodes. Unset, Terraform would reset them to Proxmox's defaults (1 and 1).
+  max_restart  = 3
+  max_relocate = 3
 
   lifecycle {
     # WINGS.md rolls back by setting the HA state by hand; hourly drift
