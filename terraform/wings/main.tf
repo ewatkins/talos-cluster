@@ -31,8 +31,8 @@ locals {
   #                   (address:25565), or null. Only the proxy sets it:
   #                   the Oracle relay and the cluster nodes (Gatus).
   # ship_logs         Install Alloy to ship the game servers' logs to Loki
-  #                   (Velocity's logins and logouts, for the Grafana relay
-  #                   dashboard). Only the proxy sets it.
+  #                   (Velocity's logins and logouts feed the Grafana relay
+  #                   dashboard). Every production wing sets it; not test.
   wings = {
     atlas = {
       enabled           = true
@@ -48,7 +48,7 @@ locals {
       bluemap           = true
       second_nic        = null
       velocity_firewall = null
-      ship_logs         = false
+      ship_logs         = true
     }
     iridium = {
       enabled           = true
@@ -64,7 +64,7 @@ locals {
       bluemap           = false
       second_nic        = null
       velocity_firewall = null
-      ship_logs         = false
+      ship_logs         = true
     }
     homestead = {
       enabled = true
@@ -81,7 +81,7 @@ locals {
       bluemap           = true
       second_nic        = null
       velocity_firewall = null
-      ship_logs         = false
+      ship_logs         = true
     }
     # Minimal wing for the test panel (kubernetes/apps/default/calagopus/test),
     # to try extensions against a real node. Paired with that panel, not the
