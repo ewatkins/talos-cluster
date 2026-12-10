@@ -8,18 +8,22 @@
 # there, inside Always Free's 4 + 24 (and 2 VCNs).
 
 locals {
+  # The uptime compartment, apart from minecraft-relay; the API key's group is
+  # granted it by an IAM policy made in the console. A local, not a variable,
+  # because oci-api-secret's compartment (the relay's) must not override it.
+  compartment_ocid = "ocid1.compartment.oc1..aaaaaaaa3jeams5hnq22aylxpyuieiozqsvrmr2kumcvompqqoazxwkwacdq"
   ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLUii06o9M7IuYRamEe5tB5GlOlB3zJu7ydmz99gHUc ewatkins@ewatkins-pc"
 }
 
 data "oci_identity_availability_domains" "ads" {
-  compartment_id = var.compartment_ocid
+  compartment_id = local.compartment_ocid
 }
 
 # The newest Ubuntu 24.04 Minimal build for A1 (Arm images carry
 # "aarch64" in their version). Only read at create time; a
 # newer image doesn't replace the VM (ignore_changes below).
 data "oci_core_images" "ubuntu" {
-  compartment_id           = var.compartment_ocid
+  compartment_id           = local.compartment_ocid
   operating_system         = "Canonical Ubuntu"
   operating_system_version = "24.04 Minimal aarch64"
   shape                    = "VM.Standard.A1.Flex"
@@ -28,21 +32,21 @@ data "oci_core_images" "ubuntu" {
 }
 
 resource "oci_core_vcn" "uptime" {
-  compartment_id = var.compartment_ocid
+  compartment_id = local.compartment_ocid
   display_name   = "uptime-vcn"
   cidr_blocks    = ["10.1.0.0/16"]
   dns_label      = "uptime"
 }
 
 resource "oci_core_internet_gateway" "uptime" {
-  compartment_id = var.compartment_ocid
+  compartment_id = local.compartment_ocid
   vcn_id         = oci_core_vcn.uptime.id
   display_name   = "uptime-igw"
   enabled        = true
 }
 
 resource "oci_core_route_table" "uptime" {
-  compartment_id = var.compartment_ocid
+  compartment_id = local.compartment_ocid
   vcn_id         = oci_core_vcn.uptime.id
   display_name   = "uptime"
 
@@ -56,7 +60,7 @@ resource "oci_core_route_table" "uptime" {
 # Nothing comes in but SSH; Gatus is reached through the tunnel, which only
 # dials out.
 resource "oci_core_security_list" "uptime" {
-  compartment_id = var.compartment_ocid
+  compartment_id = local.compartment_ocid
   vcn_id         = oci_core_vcn.uptime.id
   display_name   = "uptime"
 
@@ -109,7 +113,7 @@ resource "oci_core_security_list" "uptime" {
 }
 
 resource "oci_core_subnet" "uptime" {
-  compartment_id             = var.compartment_ocid
+  compartment_id             = local.compartment_ocid
   vcn_id                     = oci_core_vcn.uptime.id
   display_name               = "uptime-subnet"
   cidr_block                 = "10.1.0.0/24"
@@ -122,7 +126,7 @@ resource "oci_core_subnet" "uptime" {
 }
 
 resource "oci_core_instance" "uptime" {
-  compartment_id      = var.compartment_ocid
+  compartment_id      = local.compartment_ocid
   availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain - 1].name
   display_name        = "uptime"
   shape               = "VM.Standard.A1.Flex"
