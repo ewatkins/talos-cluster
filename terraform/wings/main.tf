@@ -212,6 +212,11 @@ resource "proxmox_virtual_environment_vm" "wing" {
 
   on_boot = true
   started = true
+  # Boot after the Talos VMs (orders 1-6), the proxy first. Set in Proxmox
+  # by hand; declared here so drift correction doesn't remove it.
+  startup {
+    order = { proxy = 7, atlas = 8, homestead = 9, iridium = 10, test = 11 }[each.key]
+  }
   # No Proxmox protection: rebuilding a wing is a normal operation. Every
   # destroy still needs an approved plan, which is the safeguard.
   # HA may move the VM; follow it rather than recreate it.
