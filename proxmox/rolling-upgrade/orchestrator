@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Entrypoint of the always-running Upgrade-Orchestrator container on caspian.
+#
+#   orchestrator                  idle loop: start a scheduled run when it's due
+#   orchestrator run [--dry-run]  run now, in the foreground (docker exec)
+#   orchestrator schedule <epoch> run once at that time (replaces any schedule)
+#   orchestrator cancel           drop the schedule
+#   orchestrator status           print the schedule and whether a run is going
+#   orchestrator busy             exit 0 while a run is in progress
+#
+# The schedule lives in /state (appdata on the array), so it survives caspian
+# and container restarts. A run that comes due more than GRACE seconds late
+# (caspian was off at 4am) is skipped with a Pushover message rather than
+# started outside the maintenance window. Logs go to /logs, one file per run;
+# the last 20 are kept.
+set -uo pipefail
+
+STATE=${STATE:-/state}
+LOGS=${LOGS:-/logs}
+CONF_DIR=${CONF_DIR:-/config}
+GRACE=${GRACE:-3600}
+LOCK=/run/pve-rolling-upgrade.lock # the same lock pve-rolling-upgrade takes
+SCHEDULE=$STATE/schedule           # "<epoch> [args]"
+
+say() { echo "[$(date '+%F %T')] $*"; }
+
+busy() { ! flock -n "$LOCK" true 2>/dev/null; }
+
+pushover() { # title message
+  # shellcheck disable=SC1091
+  ( [ -f "$CONF_DIR/env" ] && . "$CONF_DIR/env"
+    [ -n "${PUSHOVER_TOKEN:-}" ] || exit 0
+    curl -s -m 20 --form-string "token=$PUSHOVER_TOKEN" --form-string "user=$PUSHOVER_USER_KEY" \
+      --form-string "title=$1" --form-string "message=$2" https://api.pushover.net/1/messages.json >/dev/null )
+}
+
+run() { # args for pve-rolling-upgrade
+  if busy; then echo "A run is already in progress"; return 1; fi
+  mkdir -p "$LOGS"
+  local log status
+  log="$LOGS/$(date +%F-%H%M%S)${1:+-dry-run}.log"
+  # The log file, the caller (docker exec) and the container's own log, which
+  # Unraid's Docker tab shows.
+  /usr/local/bin/pve-rolling-upgrade "$@" 2>&1 | tee -a "$log" /proc/1/fd/1 2>/dev/null
+  status=${PIPESTATUS[0]}
+  ls -1t "$LOGS"/*.log 2>/dev/null | tail -n +21 | xargs -r rm -f # keep the last 20
+  return "$status"
+}
+
+show_schedule() {
+  local at args
+  if [ -s "$SCHEDULE" ]; then
+    read -r at args <"$SCHEDULE"
+    echo "Scheduled: $(date -d "@$at" '+%a %F %R %Z')${args:+ ($args)}"
+  else
+    echo "Nothing scheduled"
+  fi
+}
+
+daemon() {
+  mkdir -p "$STATE" "$LOGS"
+  trap 'say "Stopping"; exit 0' TERM INT
+  say "Upgrade-Orchestrator idle; $(show_schedule)"
+  local at args now
+  while :; do
+    if [ -s "$SCHEDULE" ] && read -r at args <"$SCHEDULE" && now=$(date +%s) && [ "$now" -ge "$at" ]; then
+      rm -f "$SCHEDULE"
+      if [ $((now - at)) -gt "$GRACE" ]; then
+        say "Skipped the run due at $(date -d "@$at" '+%F %R'): $(((now - at) / 60)) minutes late"
+        pushover "Proxmox upgrade skipped" "The run scheduled for $(date -d "@$at" '+%F %R') was missed (caspian was down?). Schedule it again with task proxmox:schedule."
+      else
+        say "Starting the scheduled run"
+        # shellcheck disable=SC2086
+        run $args >/dev/null # run already copies its output to the container log
+        say "Run finished (exit $?); idle"
+      fi
+    fi
+    sleep 30 &
+    wait $!
+  done
+}
+
+case "${1:-daemon}" in
+  daemon) daemon ;;
+  run) shift; run "$@" ;;
+  schedule)
+    [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "usage: orchestrator schedule <epoch> [--dry-run]"; exit 2; }
+    [ "$2" -gt "$(date +%s)" ] || { echo "That time is in the past"; exit 1; }
+    mkdir -p "$STATE"
+    echo "$2${3:+ $3}" >"$SCHEDULE.tmp" && mv "$SCHEDULE.tmp" "$SCHEDULE"
+    say "Scheduled for $(date -d "@$2" '+%a %F %R %Z')" | tee /proc/1/fd/1 2>/dev/null
+    ;;
+  cancel)
+    if [ -s "$SCHEDULE" ]; then rm -f "$SCHEDULE"; say "Schedule cancelled" | tee /proc/1/fd/1 2>/dev/null
+    else echo "Nothing scheduled"; fi
+    ;;
+  status) show_schedule; if busy; then echo "A run is in progress"; else echo "Idle"; fi ;;
+  busy) busy ;;
+  *) echo "usage: orchestrator [daemon | run [--dry-run] | schedule <epoch> | cancel | status | busy]"; exit 2 ;;
+esac

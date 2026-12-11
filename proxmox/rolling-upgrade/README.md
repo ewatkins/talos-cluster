@@ -1,8 +1,8 @@
 # Rolling Proxmox VE upgrade
 
 Upgrades pve03, pve02 and then pve01, one node at a time, then the Proxmox
-Backup Server VM. It runs in a container on caspian (Unraid), outside the
-cluster, and drives every host over SSH, so it watches every reboot. Before each node it
+Backup Server VM. It runs in the always-on `Upgrade-Orchestrator` container on caspian
+(Unraid), outside the cluster, and drives every host over SSH, so it watches every reboot. Before each node it
 checks that the cluster is quorate, HA has no errors and every Kubernetes node
 is Ready. It then live-migrates the VMs on shared storage (the wings), runs
 `apt-get dist-upgrade` and reboots. It waits for the node, its VMs and
@@ -19,11 +19,11 @@ uncordons the nodes once their VMs are back. Proxmox gives an HA VM only 60
 seconds to shut down, too little for Talos to drain itself.
 
 ```sh
-task proxmox:install                    # build and create the container on caspian; key and credentials
+task proxmox:install                    # build and start the container on caspian; key and credentials
 task proxmox:check                      # dry run: health checks and the plan, no changes
 task proxmox:schedule                   # once, tomorrow at 04:00 Central
 task proxmox:schedule at="2026-12-13 04:00"
-task proxmox:status | cancel | now
+task proxmox:status | cancel | now      # now: start a run right away
 task proxmox:logs                       # pick a run and page through its log
 task proxmox:logs -- list | latest | 3 | follow
 task proxmox:logs -- rm 3 | rm 2-5 | rm dry-runs  # asks first; -y to skip
@@ -33,15 +33,19 @@ Before rebooting PBS it waits for PBS's own tasks (verify, prune, garbage
 collection) to finish.
 
 Everything lives in `/mnt/user/appdata/pve-rolling-upgrade` on caspian: the
-image build context, `run.sh`, `config/` (env, Kubernetes CA, SSH key and
-known_hosts; mounted read-only) and `logs/`. The SSH key is authorized as root
+image build context, `config/` (env, Kubernetes CA, SSH key and known_hosts;
+mounted read-only), `state/` (the schedule) and `logs/`. The SSH key is authorized as root
 on the nodes (`/etc/pve/priv/authorized_keys`) and on PBS. Kubernetes access
 (node status, cordon, evict) is the `proxmox-upgrade` service account
 (`kubernetes/apps/kube-system/proxmox-upgrade`).
 
-`install` creates the stopped `Upgrade-Orchestrator` container (it shows in
-Unraid's Docker tab with the Proxmox icon), and each run `docker start`s it. Docker can't change a
-container's arguments at start, so `run.sh` writes them (`--dry-run` or nothing)
-to `config/args` first. Re-run `install` after changing the script or
-Dockerfile; it rebuilds the image and recreates the container, but not while a
-run is in progress.
+The container (`orchestrator`, its entrypoint) runs all the time with
+`--restart unless-stopped` and shows in Unraid's Docker tab with the Proxmox
+icon, its log there carrying every run. It idles, checking `state/schedule`
+every 30 seconds, and starts the run when it's due. The schedule is on the
+array, so a caspian reboot keeps it; if the run comes due over an hour late
+(caspian was down at 4am), it's skipped with a Pushover message rather than
+started outside the window. `check` and `now` run it inside the container
+with `docker exec`; only one run can go at a time. Re-run `install` after
+changing the scripts or Dockerfile; it rebuilds the image and recreates the
+container (keeping the schedule), but not while a run is in progress.
