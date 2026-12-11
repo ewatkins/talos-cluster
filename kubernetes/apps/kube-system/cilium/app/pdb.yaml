@@ -1,0 +1,13 @@
+# Lets node drains (Talos shutdown, the rolling Proxmox upgrade) take one
+# replica at a time, so the others keep serving.
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cilium-operator
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      io.cilium/app: operator
+      name: cilium-operator

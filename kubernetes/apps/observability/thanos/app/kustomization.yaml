@@ -6,6 +6,7 @@ resources:
   - ./helmrelease.yaml
   - ./externalsecret.yaml
   - ./httproute.yaml
+  - ./pdb.yaml
 configMapGenerator:
   - name: thanos-cache-configmap
     files:
