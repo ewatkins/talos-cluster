@@ -12,6 +12,10 @@ talosVersion: v1.14.7
 schematicId: "@schematics/control-plane.yaml"
 secretsPath: secrets.sops.yaml
 
+# data.pve is the Proxmox host each VM is pinned to; it becomes the node's
+# topology.kubernetes.io/zone so spread rules keep replicas off a single host
+# (the rolling Proxmox upgrade reboots one host, i.e. two nodes, at a time).
+#
 # Addressing is static and selected by MAC rather than interface name:
 # predictable names are not stable across nodes (tahoe enumerates its NIC as
 # ens18, everyone else as ens19). An earlier `interface: ens19` + `dhcp: false`
@@ -22,28 +26,28 @@ nodes:
   - host: superior
     ip: 192.168.40.11
     role: control-plane
-    data: { mac: "bc:24:11:be:77:01" }
+    data: { mac: "bc:24:11:be:77:01", pve: pve01 }
   - host: huron
     ip: 192.168.40.12
     role: control-plane
-    data: { mac: "bc:24:11:be:77:02" }
+    data: { mac: "bc:24:11:be:77:02", pve: pve02 }
   - host: michigan
     ip: 192.168.40.13
     role: control-plane
-    data: { mac: "bc:24:11:be:77:03" }
+    data: { mac: "bc:24:11:be:77:03", pve: pve03 }
   # The workers are exactly the three iGPU nodes, with their own schematic.
   - host: erie
     ip: 192.168.40.14
     role: worker
     schematicId: "@schematics/worker.yaml"
-    data: { mac: "bc:24:11:be:77:04" }
+    data: { mac: "bc:24:11:be:77:04", pve: pve01 }
   - host: ontario
     ip: 192.168.40.15
     role: worker
     schematicId: "@schematics/worker.yaml"
-    data: { mac: "bc:24:11:be:77:05" }
+    data: { mac: "bc:24:11:be:77:05", pve: pve02 }
   - host: tahoe
     ip: 192.168.40.16
     role: worker
     schematicId: "@schematics/worker.yaml"
-    data: { mac: "bc:24:11:be:77:06" }
+    data: { mac: "bc:24:11:be:77:06", pve: pve03 }
