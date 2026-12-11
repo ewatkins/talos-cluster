@@ -24,7 +24,7 @@ task talos:upgrade-k8s        # Manual Kubernetes upgrade (dry-run diff, then pr
 task talos:talosconfig        # Regenerate ./talosconfig from the Talos secrets
 task talos:kubeconfig         # Refresh ./kubeconfig from Talos
 task proxmox:check           # Dry run of the rolling Proxmox upgrade (health + plan)
-task proxmox:schedule [at="tomorrow 04:00"]  # One-shot rolling Proxmox upgrade on pve01
+task proxmox:schedule [at="tomorrow 04:00"]  # One-shot rolling Proxmox + PBS upgrade (container on caspian)
 task sops:encrypt             # Encrypt any unencrypted *.sops.* files
 task workstation:brew         # Install CLI tools locally — pick per platform:
                               #   :brew (Brewfile), :arch (Archfile), :generic-linux (curl into ~/.local/bin, bin_dir= to override)

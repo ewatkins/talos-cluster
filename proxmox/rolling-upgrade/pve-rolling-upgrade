@@ -2,8 +2,10 @@
 # Rolling Proxmox VE upgrade: one node at a time, never touching the next node
 # until the last one is back and Kubernetes is healthy again.
 #
-# Runs on pve01 (installed by `task proxmox:install`). For each node, in
-# ORDER (pve01 last, because rebooting it ends this script):
+# Runs in a short-lived container on caspian (Unraid), outside the cluster, so
+# it never reboots itself (see Dockerfile and `task proxmox:install`). It drives
+# the nodes over SSH: Proxmox commands (pvesh, ha-manager) run on whichever node
+# isn't being upgraded. For each node, in ORDER:
 #   1. check the cluster is quorate, HA has no errors and every k8s node is Ready
 #   2. apt-get update; skip the node if nothing is upgradable
 #   3. live-migrate running VMs whose disks are all on shared storage (the
@@ -17,21 +19,29 @@
 # Any failure stops the run and sends a high-priority Pushover message.
 # HA's auto-rebalance moves the wings back afterwards.
 #
-# pve01's own post-reboot checks are done by pve-rolling-upgrade-verify.service.
+# Then, if PBS_ADDR is set, the Proxmox Backup Server VM gets the same
+# treatment: wait for its running tasks to finish, dist-upgrade, reboot, and
+# wait for it to come back.
 #
-# Usage: pve-rolling-upgrade [--dry-run | --verify-after-boot]
+# Usage: pve-rolling-upgrade [--dry-run]
 set -uo pipefail
 
-CONF_DIR=/etc/pve-rolling-upgrade
-STATE_DIR=/var/lib/pve-rolling-upgrade
-read -r -a ORDER <<<"${PVE_UPGRADE_ORDER:-pve03 pve02 pve01}"
-NODE_TIMEOUT=${NODE_TIMEOUT:-1500}    # seconds for a node to reboot and settle
-MIGRATE_TIMEOUT=${MIGRATE_TIMEOUT:-600}
-SELF=$(hostname)
-
-# PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN; CA in k8s-ca.crt
+CONF_DIR=${CONF_DIR:-/config}
+# env: PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN, optional PBS_ADDR.
+# Also k8s-ca.crt, and the SSH key and known_hosts for the nodes and PBS.
 # shellcheck disable=SC1091
 [ -f "$CONF_DIR/env" ] && . "$CONF_DIR/env"
+
+read -r -a ORDER <<<"${PVE_UPGRADE_ORDER:-pve03 pve02 pve01}"
+# Node name -> management address (this host doesn't resolve the node names).
+declare -A ADDR
+for kv in ${PVE_NODES:-pve01=192.168.30.10 pve02=192.168.30.20 pve03=192.168.30.30}; do ADDR[${kv%%=*}]=${kv#*=}; done
+NODE_TIMEOUT=${NODE_TIMEOUT:-1500}    # seconds for a node to reboot and settle
+MIGRATE_TIMEOUT=${MIGRATE_TIMEOUT:-600}
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30)
+[ -f "$CONF_DIR/id_ed25519" ] && SSH+=(-i "$CONF_DIR/id_ed25519")
+[ -f "$CONF_DIR/known_hosts" ] && SSH+=(-o "UserKnownHostsFile=$CONF_DIR/known_hosts" -o StrictHostKeyChecking=yes)
+CTL=${ORDER[0]} # node that runs pvesh/ha-manager; never the one being upgraded
 
 log() { echo "[$(date '+%F %T')] $*"; }
 
@@ -45,12 +55,23 @@ notify() { # title message [priority]
 
 fail() { notify "Proxmox upgrade stopped" "$*" 1; exit 1; }
 
-on() { # node command...: run on a node as root
+on() { # node command...: run on a node (or "pbs") as root
   local n=$1; shift
-  if [ "$n" = "$SELF" ]; then bash -c "$*"; else ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$n" "$*"; fi
+  "${SSH[@]}" -n "root@${ADDR[$n]}" "$*"
 }
 
-pj() { pvesh get "$@" --output-format json 2>/dev/null; }
+pve() { on "$CTL" "$(printf '%q ' "$@")"; } # Proxmox CLI on the control node
+
+pj() { pve pvesh get "$@" --output-format json 2>/dev/null; }
+
+use_ctl_other_than() { # pick an online node other than $1 to run Proxmox commands on
+  local n
+  for n in "${ORDER[@]}"; do
+    [ "$n" = "$1" ] && continue
+    on "$n" true 2>/dev/null && { CTL=$n; return; }
+  done
+  fail "No reachable Proxmox node besides $1"
+}
 
 # Prints the problem and returns 1 unless every node is online and quorate.
 cluster_ok() {
@@ -68,7 +89,7 @@ print("; ".join(bad)); sys.exit(1 if bad else 0)' "${ORDER[@]}"
 
 ha_ok() {
   local bad
-  bad=$(ha-manager status 2>&1 | grep -E -i "\b(error|fence|recovery)\b")
+  bad=$(pve ha-manager status 2>&1 | grep -E -i "\b(error|fence|recovery)\b")
   [ -z "$bad" ] || { echo "$bad"; return 1; }
 }
 
@@ -112,21 +133,21 @@ vm_on() { [ "$(vm_node "$1")" = "$2 running" ]; }
 
 rebooted() { # node old-boot-id
   local b
-  b=$(ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$1" cat /proc/sys/kernel/random/boot_id 2>/dev/null) && [ -n "$b" ] && [ "$b" != "$2" ]
+  b=$(on "$1" cat /proc/sys/kernel/random/boot_id 2>/dev/null) && [ -n "$b" ] && [ "$b" != "$2" ]
 }
 
-ha_managed() { ha-manager config 2>/dev/null | grep -q "^vm: *$1$"; }
+ha_managed() { pve ha-manager config 2>/dev/null | grep -q "^vm: *$1$"; }
 
 # A VM moves live if it has no passthrough devices, all its disks are on shared
 # storage, and HA isn't told to keep it in place (auto-rebalance 0). The Talos
 # control planes are pinned that way: they reboot with their node, so etcd never
 # has two members on one host.
-pinned() { ha-manager config 2>/dev/null | awk -v id="vm:$1" '$0==id{f=1;next} /^[a-z]+:/{f=0} f && /auto-rebalance 0/{p=1} END{exit !p}'; }
+pinned() { pve ha-manager config 2>/dev/null | awk -v id="vm:$1" '$0==id{f=1;next} /^[a-z]+:/{f=0} f && /auto-rebalance 0/{p=1} END{exit !p}'; }
 
 migratable() {
   local node=$1 vm=$2
   pinned "$vm" && return 1
-  python3 - "$node" "$vm" <<'EOF'
+  "${SSH[@]}" "root@${ADDR[$CTL]}" python3 - "$node" "$vm" <<'EOF'
 import json, re, subprocess, sys
 node, vm = sys.argv[1:]
 pj = lambda p: json.loads(subprocess.check_output(["pvesh", "get", p, "--output-format", "json"]))
@@ -140,13 +161,15 @@ EOF
 }
 
 pick_target() { # node to avoid -> the other online node running the fewest VMs
+  # PLANNED holds "vmid:node" moves a dry run pretends to have made.
   pj /cluster/resources --type vm | python3 -c '
 import json, sys
-avoid, nodes = sys.argv[1], sys.argv[2:]
+avoid, planned, nodes = sys.argv[1], dict(p.split(":") for p in sys.argv[2].split()), sys.argv[3:]
 count = {n: 0 for n in nodes if n != avoid}
 for r in json.load(sys.stdin):
-    if r.get("status") == "running" and r["node"] in count: count[r["node"]] += 1
-print(min(count, key=count.get))' "$1" "${ORDER[@]}"
+    node = planned.get(str(r.get("vmid")), r["node"])
+    if r.get("status") == "running" and node in count: count[node] += 1
+print(min(count, key=count.get))' "$1" "${PLANNED[*]:-}" "${ORDER[@]}"
 }
 
 migrate_off() {
@@ -155,11 +178,11 @@ migrate_off() {
     migratable "$node" "$vm" || continue
     target=$(pick_target "$node")
     log "Migrating VM $vm from $node to $target"
-    [ "$DRY_RUN" = 1 ] && continue
+    if [ "$DRY_RUN" = 1 ]; then PLANNED+=("$vm:$target"); continue; fi
     if ha_managed "$vm"; then
-      ha-manager crm-command migrate "vm:$vm" "$target" || fail "Could not start migration of VM $vm"
+      pve ha-manager crm-command migrate "vm:$vm" "$target" || fail "Could not start migration of VM $vm"
     else
-      pvesh create "/nodes/$node/qemu/$vm/migrate" --target "$target" --online 1 >/dev/null || fail "Could not migrate VM $vm"
+      pve pvesh create "/nodes/$node/qemu/$vm/migrate" --target "$target" --online 1 >/dev/null || fail "Could not migrate VM $vm"
     fi
     wait_for "$MIGRATE_TIMEOUT" "VM $vm on $target" vm_on "$vm" "$target" \
       || fail "VM $vm did not finish migrating to $target"
@@ -170,11 +193,11 @@ start_missing() { # node vmids...: start what should be running and isn't
   local node=$1 vm; shift
   for vm in "$@"; do
     vm_on "$vm" "$node" && continue
-    if ha_managed "$vm" && ! ha-manager config | grep -A3 "^vm: *$vm$" | grep -q "state ignored"; then
+    if ha_managed "$vm" && ! pve ha-manager config | grep -A3 "^vm: *$vm$" | grep -q "state ignored"; then
       continue # HA starts these itself
     fi
     log "Starting VM $vm on $node"
-    pvesh create "/nodes/$node/qemu/$vm/status/start" >/dev/null || log "Start of VM $vm failed"
+    pve pvesh create "/nodes/$node/qemu/$vm/status/start" >/dev/null || log "Start of VM $vm failed"
   done
 }
 
@@ -199,6 +222,7 @@ settle() { # node vmids...
 upgrade_node() {
   local node=$1 pkgs boot stay out
   log "=== $node"
+  use_ctl_other_than "$node"
   preflight "$node"
   on "$node" "apt-get update -qq" >/dev/null 2>&1 || fail "$node: apt-get update failed"
   pkgs=$(on "$node" "apt list --upgradable 2>/dev/null | grep -c /")
@@ -207,20 +231,16 @@ upgrade_node() {
 
   migrate_off "$node"
   stay=$(running_vms "$node")
+  if [ "$DRY_RUN" = 1 ]; then # leave out what the dry run "moved"
+    local p; for p in "${PLANNED[@]}"; do stay=$(tr ' ' '\n' <<<"$stay" | grep -vx "${p%%:*}" | tr '\n' ' '); done
+    stay=$(xargs <<<"$stay")
+  fi
   log "$node: VMs that will restart with the node: ${stay:-none}"
   [ "$DRY_RUN" = 1 ] && return
 
   out=$(on "$node" "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
     || fail "$node: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
   log "$node: upgraded to $(on "$node" "pveversion")"
-
-  if [ "$node" = "$SELF" ]; then
-    mkdir -p "$STATE_DIR"
-    echo "$stay" >"$STATE_DIR/verify"
-    notify "Proxmox upgrade" "$node upgraded ($pkgs packages); rebooting it last. Its checks run after boot."
-    systemctl reboot
-    exit 0
-  fi
 
   boot=$(on "$node" "cat /proc/sys/kernel/random/boot_id")
   on "$node" "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &"
@@ -232,22 +252,44 @@ upgrade_node() {
   notify "Proxmox upgrade" "$node done: $(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
 }
 
+upgrade_pbs() {
+  local pkgs boot out
+  log "=== pbs"
+  on pbs "apt-get update -qq" >/dev/null 2>&1 || fail "PBS: apt-get update failed"
+  pkgs=$(on pbs "apt list --upgradable 2>/dev/null | grep -c /")
+  if [ "${pkgs:-0}" -eq 0 ]; then log "pbs: up to date, skipping"; return; fi
+  log "pbs: $pkgs packages to upgrade"
+  [ "$DRY_RUN" = 1 ] && return
+  # Don't cut off a verify, prune or garbage collection; wait up to 2 hours.
+  out=$(wait_for 7200 "PBS tasks to finish" pbs_idle) || fail "PBS: $out"
+  out=$(on pbs "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
+    || fail "PBS: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
+  boot=$(on pbs "cat /proc/sys/kernel/random/boot_id")
+  on pbs "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &"
+  out=$(wait_for 900 "PBS to reboot" rebooted pbs "$boot") || fail "PBS: $out"
+  out=$(wait_for 300 "PBS API" on pbs "systemctl is-active -q proxmox-backup-proxy && proxmox-backup-manager versions >/dev/null") \
+    || fail "PBS: $out"
+  UPGRADED+=(pbs)
+  notify "Proxmox upgrade" "PBS done: $(on pbs "proxmox-backup-manager versions | head -1")"
+}
+
+pbs_idle() { # prints running tasks; returns 1 while any are running
+  local n
+  n=$(on pbs "proxmox-backup-manager task list --output-format json" | python3 -c 'import json,sys; t=json.load(sys.stdin); print(len(t)); [print(x.get("worker_type"), x.get("worker_id")) for x in t]')
+  [ "$(head -1 <<<"$n")" = 0 ] || { tail -n +2 <<<"$n" | xargs; return 1; }
+}
+
 DRY_RUN=0
 UPGRADED=()
+PLANNED=()
 case "${1:-}" in
   --dry-run) DRY_RUN=1 ;;
-  --verify-after-boot)
-    [ -f "$STATE_DIR/verify" ] || exit 0
-    read -r -a stay <"$STATE_DIR/verify"
-    rm -f "$STATE_DIR/verify"
-    settle "$SELF" "${stay[@]}"
-    notify "Proxmox upgrade finished" "$SELF done: $(pveversion | cut -d' ' -f1), kernel $(uname -r). All nodes upgraded and Kubernetes is Ready."
-    exit 0 ;;
   "") ;;
-  *) echo "usage: $0 [--dry-run | --verify-after-boot]"; exit 2 ;;
+  *) echo "usage: $0 [--dry-run]"; exit 2 ;;
 esac
 
-[ "${ORDER[-1]}" = "$SELF" ] || { echo "$SELF must be last in ORDER"; exit 2; }
+for n in "${ORDER[@]}"; do [ -n "${ADDR[$n]:-}" ] || { echo "no address for $n in PVE_NODES"; exit 2; }; done
+[ -n "${PBS_ADDR:-}" ] && ADDR[pbs]=$PBS_ADDR
 exec 9>/run/pve-rolling-upgrade.lock
 flock -n 9 || { echo "already running"; exit 1; }
 for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$f"; exit 2; }; done
@@ -255,9 +297,10 @@ for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$
 [ "$DRY_RUN" = 1 ] && log "DRY RUN: checking and planning only"
 notify "Proxmox upgrade" "Starting rolling upgrade: ${ORDER[*]}"
 for node in "${ORDER[@]}"; do upgrade_node "$node"; done
+[ -n "${PBS_ADDR:-}" ] && upgrade_pbs
 [ "$DRY_RUN" = 1 ] && log "Dry run finished" && exit 0
 if [ ${#UPGRADED[@]} -gt 0 ]; then
-  notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}; $SELF was already up to date."
+  notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}. Everything is back and Kubernetes is Ready."
 else
   notify "Proxmox upgrade finished" "Every node was already up to date."
 fi
