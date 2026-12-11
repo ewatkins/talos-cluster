@@ -12,14 +12,14 @@ ui:
   header: Status
   logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
   link: https://github.com/ewatkins/talos-cluster
-  # Content spans 85% of the window (the UI caps it at 1280px), with four
+  # Content spans 96% of the window (the UI caps it at 1280px), with four
   # checks per row on wide screens (the UI stops at three). Targets v5.38's
   # Tailwind classes (max-w-7xl, the endpoint grids); recheck after a redesign.
   # custom.css loads before Gatus's own app.css, so each rule needs two
   # classes to outrank the single-class rules it overrides (.container sets
   # a fixed max-width per breakpoint).
   custom-css: |
-    .container.max-w-7xl { max-width: 85vw; }
+    .container.max-w-7xl { max-width: 96vw; }
     @media (min-width: 1280px) {
       .grid.lg\:grid-cols-3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
