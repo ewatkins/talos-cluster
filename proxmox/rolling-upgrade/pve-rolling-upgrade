@@ -44,6 +44,9 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30)
 CTL=${ORDER[0]} # node that runs pvesh/ha-manager; never the one being upgraded
 
 log() { echo "[$(date '+%F %T')] $*"; }
+# Progress from inside $(...) captures goes to stderr; run.sh logs both streams.
+progress() { log "$@" >&2; }
+dur() { if [ "$1" -ge 60 ]; then printf '%dm%02ds' $(($1 / 60)) $(($1 % 60)); else printf '%ds' "$1"; fi; }
 
 notify() { # title message [priority]
   log "NOTIFY: $1: $2"
@@ -110,9 +113,13 @@ print(", ".join(bad)); sys.exit(1 if bad or not items else 0)'
 
 wait_for() { # timeout description command...
   local t=$1 what=$2 out; shift 2
-  local end=$((SECONDS + t))
+  local start=$SECONDS end=$((SECONDS + t)) next=$((SECONDS + 300))
   until out=$("$@"); do
     [ $SECONDS -ge $end ] && { echo "timed out after ${t}s waiting for $what: $out"; return 1; }
+    if [ $SECONDS -ge $next ]; then # a heartbeat every 5 minutes
+      progress "still waiting for $what ($(dur $((SECONDS - start))))${out:+: $out}"
+      next=$((SECONDS + 300))
+    fi
     sleep 15
   done
 }
@@ -123,6 +130,7 @@ preflight() {
   out=$(ha_ok) || fail "HA has problems before $1: $out"
   # A node can be briefly NotReady; give it 5 minutes before giving up.
   out=$(wait_for 300 "Kubernetes nodes Ready" k8s_ok) || fail "Kubernetes not healthy before $1: $out"
+  log "$1: health checks passed (cluster quorate, HA clean, Kubernetes Ready)"
 }
 
 running_vms() { pj "/nodes/$1/qemu" | python3 -c 'import json,sys; print(" ".join(sorted(str(v["vmid"]) for v in json.load(sys.stdin) if v.get("status")=="running")))'; }
@@ -184,8 +192,10 @@ migrate_off() {
     else
       pve pvesh create "/nodes/$node/qemu/$vm/migrate" --target "$target" --online 1 >/dev/null || fail "Could not migrate VM $vm"
     fi
+    local t0=$SECONDS
     wait_for "$MIGRATE_TIMEOUT" "VM $vm on $target" vm_on "$vm" "$target" \
       || fail "VM $vm did not finish migrating to $target"
+    log "VM $vm running on $target after $(dur $((SECONDS - t0)))"
   done
 }
 
@@ -206,17 +216,21 @@ all_running() { local node=$1 vm missing=(); shift
   [ ${#missing[@]} -eq 0 ] || { echo "not running: ${missing[*]}"; return 1; }
 }
 
-# After a node reboots: rejoin, VMs back, Kubernetes Ready.
-settle() { # node vmids...
-  local node=$1 out; shift
+# After a node reboots: rejoin, VMs back, Kubernetes Ready. t0 = when the
+# reboot was issued, for the timings in the log.
+settle() { # node t0 vmids...
+  local node=$1 t0=$2 out; shift 2
   out=$(wait_for "$NODE_TIMEOUT" "$node to rejoin" cluster_ok) || fail "$node: $out"
+  log "$node: rejoined the cluster after $(dur $((SECONDS - t0)))"
   sleep 60 # let pve-guests and the HA LRM start their VMs first
   start_missing "$node" "$@"
   out=$(wait_for 600 "VMs on $node" all_running "$node" "$@") || {
     start_missing "$node" "$@"
     out=$(wait_for 300 "VMs on $node" all_running "$node" "$@") || fail "$node: $out"
   }
+  [ $# -gt 0 ] && log "$node: VMs running again after $(dur $((SECONDS - t0))): $*"
   out=$(wait_for "$NODE_TIMEOUT" "Kubernetes nodes Ready" k8s_ok) || fail "After $node: $out"
+  log "$node: Kubernetes nodes Ready after $(dur $((SECONDS - t0)))"
 }
 
 upgrade_node() {
@@ -238,16 +252,20 @@ upgrade_node() {
   log "$node: VMs that will restart with the node: ${stay:-none}"
   [ "$DRY_RUN" = 1 ] && return
 
+  log "$node: running apt-get dist-upgrade"
   out=$(on "$node" "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
     || fail "$node: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
   log "$node: upgraded to $(on "$node" "pveversion")"
 
   boot=$(on "$node" "cat /proc/sys/kernel/random/boot_id")
+  log "$node: rebooting"
+  local t0=$SECONDS
   on "$node" "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &"
   out=$(wait_for "$NODE_TIMEOUT" "$node to reboot" rebooted "$node" "$boot") \
     || fail "$node: $out"
+  log "$node: back after $(dur $((SECONDS - t0))), kernel $(on "$node" "uname -r")"
   # shellcheck disable=SC2086
-  settle "$node" $stay
+  settle "$node" "$t0" $stay
   UPGRADED+=("$node")
   notify "Proxmox upgrade" "$node done: $(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
 }
@@ -261,14 +279,22 @@ upgrade_pbs() {
   log "pbs: $pkgs packages to upgrade"
   [ "$DRY_RUN" = 1 ] && return
   # Don't cut off a verify, prune or garbage collection; wait up to 2 hours.
-  out=$(wait_for 7200 "PBS tasks to finish" pbs_idle) || fail "PBS: $out"
+  if ! pbs_idle >/dev/null; then
+    log "pbs: waiting for its running tasks to finish"
+    out=$(wait_for 7200 "PBS tasks to finish" pbs_idle) || fail "PBS: $out"
+  fi
+  log "pbs: running apt-get dist-upgrade"
   out=$(on pbs "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
     || fail "PBS: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
   boot=$(on pbs "cat /proc/sys/kernel/random/boot_id")
+  log "pbs: rebooting"
+  local t0=$SECONDS
   on pbs "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &"
   out=$(wait_for 900 "PBS to reboot" rebooted pbs "$boot") || fail "PBS: $out"
+  log "pbs: back after $(dur $((SECONDS - t0))), kernel $(on pbs "uname -r")"
   out=$(wait_for 300 "PBS API" on pbs "systemctl is-active -q proxmox-backup-proxy && proxmox-backup-manager versions >/dev/null") \
     || fail "PBS: $out"
+  log "pbs: backup service up after $(dur $((SECONDS - t0)))"
   UPGRADED+=(pbs)
   notify "Proxmox upgrade" "PBS done: $(on pbs "proxmox-backup-manager versions | head -1")"
 }
