@@ -12,9 +12,11 @@ ui:
   header: Status
   logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
   link: https://github.com/ewatkins/talos-cluster
-  # Four checks per row on wide screens (the UI stops at three). Targets the
-  # endpoint grids' Tailwind classes in v5.38; recheck after a UI redesign.
+  # Content spans 85% of the window (the UI caps it at 1280px), with four
+  # checks per row on wide screens (the UI stops at three). Targets v5.38's
+  # Tailwind classes (max-w-7xl, the endpoint grids); recheck after a redesign.
   custom-css: |
+    .max-w-7xl { max-width: 85vw; }
     @media (min-width: 1280px) {
       .grid.lg\:grid-cols-3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
