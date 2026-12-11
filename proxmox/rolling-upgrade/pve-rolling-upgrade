@@ -278,15 +278,18 @@ settle() { # node t0 vmids...
 }
 
 upgrade_node() {
-  local node=$1 pkgs boot stay out
+  local node=$1 pkgs rb boot stay out
   log "=== $node"
   CURRENT=$node
   use_ctl_other_than "$node"
   preflight "$node"
   on "$node" "apt-get update -qq" >/dev/null 2>&1 || fail "$node: apt-get update failed"
   pkgs=$(on "$node" "apt list --upgradable 2>/dev/null | grep -c /")
-  if [ "${pkgs:-0}" -eq 0 ]; then log "$node: up to date, skipping"; CURRENT=""; return; fi
-  log "$node: $pkgs packages to upgrade"
+  # Up to date but still on an old kernel (e.g. upgraded by hand): reboot it anyway.
+  rb=$(on "$node" "[ -f /run/reboot-required ] && uname -r")
+  if [ "${pkgs:-0}" -eq 0 ] && [ -z "$rb" ]; then log "$node: up to date, skipping"; CURRENT=""; return; fi
+  if [ "${pkgs:-0}" -gt 0 ]; then log "$node: $pkgs packages to upgrade"
+  else log "$node: 0 packages to upgrade, but a reboot is pending (still on kernel $rb)"; fi
 
   migrate_off "$node"
   stay=$(running_vms "$node")
@@ -302,10 +305,12 @@ upgrade_node() {
     return
   fi
 
-  log "$node: running apt-get dist-upgrade"
-  out=$(on "$node" "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
-    || fail "$node: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
-  log "$node: upgraded to $(on "$node" "pveversion")"
+  if [ "${pkgs:-0}" -gt 0 ]; then
+    log "$node: running apt-get dist-upgrade"
+    out=$(on "$node" "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
+      || fail "$node: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
+    log "$node: upgraded to $(on "$node" "pveversion")"
+  fi
 
   # Drain before the reboot: Proxmox gives HA VMs only 60s to shut down, too
   # little for Talos to drain them itself while honouring PDBs.
@@ -335,23 +340,27 @@ upgrade_node() {
 }
 
 upgrade_pbs() {
-  local pkgs boot out
+  local pkgs rb boot out
   log "=== pbs"
   CURRENT=pbs
   on pbs "apt-get update -qq" >/dev/null 2>&1 || fail "PBS: apt-get update failed"
   pkgs=$(on pbs "apt list --upgradable 2>/dev/null | grep -c /")
-  if [ "${pkgs:-0}" -eq 0 ]; then log "pbs: up to date, skipping"; return; fi
+  rb=$(on pbs "[ -f /run/reboot-required ] && uname -r")
+  if [ "${pkgs:-0}" -eq 0 ] && [ -z "$rb" ]; then log "pbs: up to date, skipping"; return; fi
   out=$(host_ok pbs) || fail "PBS: $out"
-  log "pbs: $pkgs packages to upgrade"
+  if [ "${pkgs:-0}" -gt 0 ]; then log "pbs: $pkgs packages to upgrade"
+  else log "pbs: 0 packages to upgrade, but a reboot is pending (still on kernel $rb)"; fi
   [ "$DRY_RUN" = 1 ] && return
   # Don't cut off a verify, prune or garbage collection; wait up to 2 hours.
   if ! pbs_idle >/dev/null; then
     log "pbs: waiting for its running tasks to finish"
     out=$(wait_for 7200 "PBS tasks to finish" pbs_idle) || fail "PBS: $out"
   fi
-  log "pbs: running apt-get dist-upgrade"
-  out=$(on pbs "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
-    || fail "PBS: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
+  if [ "${pkgs:-0}" -gt 0 ]; then
+    log "pbs: running apt-get dist-upgrade"
+    out=$(on pbs "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
+      || fail "PBS: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
+  fi
   boot=$(on pbs "cat /proc/sys/kernel/random/boot_id")
   log "pbs: rebooting"
   local t0=$SECONDS
