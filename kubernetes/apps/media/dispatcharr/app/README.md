@@ -111,13 +111,13 @@ default profile are set to `max_streams: 1` to match (database, not Git). While 
 "unlimited", Dispatcharr opened second connections that the provider answered with HTTP 500
 on *every* channel — and enough of those got the account temporarily refused outright.
 
-*Settings → Proxy → Channel Shutdown Delay* is **2 s** (database, not Git). nodecast-tv (since
-removed) opened every channel twice back to back: an `ffprobe`, then the real transcode session. With the
-delay at 0 the probe's disconnect started a teardown, and the session arriving ~150 ms later
-got `Refusing to initialize channel …; teardown or pending shutdown active` → HTTP 500. Any
-delay fixes that (`Cancelled pending shutdown … (client reconnected)`); keep it short,
-because the old channel holds the only provider connection for that long after a channel
-switch. 10 s made switching slow.
+*Settings → Proxy → Channel Shutdown Delay* is **0 s** (database, not Git), so a channel
+switch frees the only provider connection immediately. It was 2 s while nodecast-tv (since
+removed) ran: it opened every channel twice back to back, an `ffprobe` then the real
+transcode session, and at 0 the probe's disconnect started a teardown that the session
+arriving ~150 ms later hit: `Refusing to initialize channel …; teardown or pending shutdown
+active` → HTTP 500. If a client that probes first shows up again, a short delay (1–2 s; 10 s
+made switching slow) fixes it (`Cancelled pending shutdown … (client reconnected)`).
 
 Relatedly, `Redis command failed during ownership acquisition` in the logs is not a Redis
 fault: redis-py returns `None` from `SET NX` when the key already exists, which Dispatcharr
