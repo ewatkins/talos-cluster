@@ -9,7 +9,7 @@ copies a Pterodactyl database across.
 | --- | --- |
 | Image | `ghcr.io/calagopus/panel:<version>-heavy` (digest-pinned, Renovate-managed); the heavy variant can build extensions |
 | Database | `calagopus` on `crunchy-postgres-17`, through pgBouncer |
-| Cache | Shared Dragonfly, keys prefixed `calagopus::` |
+| Cache | Shared Valkey, keys prefixed `calagopus::` |
 | File storage | 1 Gi `nfs-fast` PVC at `/var/lib/calagopus` |
 | Extension builds | 5 Gi `nfs-fast` PVC `calagopus-build`, mounted at `/app/binaries`, `/app/translations`, `/app/extensions` and `/app/repo/database/extension-migrations` |
 | Encryption key | `calagopus-secret` Bitwarden item, `encryption_key` field |

@@ -1,6 +1,6 @@
 # Dispatcharr
 
-IPTV channel manager. Runs in modular mode: Postgres (Crunchy pg17) and Redis (Dragonfly
+IPTV channel manager. Runs in modular mode: Postgres (Crunchy pg17) and Redis (Valkey
 db5) are external and Celery runs as its own container.
 
 The pod also hosts **three of the companion tools**. See

@@ -27,7 +27,7 @@ Every dashboard comes from Git; anything created or edited in the UI isn't kept 
 | Networking | CoreDNS, External DNS, Cloudflare; **Cilium/**: Cilium, Hubble Network |
 | GitOps | Flux cluster, control plane, performance and API performance |
 | Observability | Prometheus, Grafana; **Thanos/**: Overview, Query, Query Frontend, Store, Compact, Sidecar |
-| Platform | cert-manager, External Secrets, Dragonfly, Spegel, Node Feature Discovery, VPA recommendations |
+| Platform | cert-manager, External Secrets, Valkey, Spegel, Node Feature Discovery, VPA recommendations |
 | Minecraft | minecraft-relay analytics, security and bandwidth |
 
 kube-prometheus-stack and Cilium ship more dashboards than are kept; their HelmReleases drop the rest with `postRenderers`.

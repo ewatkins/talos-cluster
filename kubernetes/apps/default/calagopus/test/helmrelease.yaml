@@ -56,7 +56,7 @@ spec:
               APP_USE_DECRYPTION_CACHE: "true"
               APP_USE_INTERNAL_CACHE: "true"
               APP_TRUSTED_PROXIES: 10.69.0.0/16
-              # Shared Dragonfly, under its own prefix.
+              # Shared Valkey, under its own prefix.
               REDIS_URL: redis://valkey.database.svc.cluster.local:6379
               REDIS_KEY_PREFIX: calagopus-test
             envFrom:

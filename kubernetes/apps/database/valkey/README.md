@@ -1,7 +1,8 @@
 # Valkey
 
 [Valkey](https://valkey.io/) is the Redis-compatible store behind the cluster's
-application caches, sessions and job queues. It replaced Dragonfly.
+application caches, sessions and job queues. It replaced Dragonfly (and the
+Dragonfly operator) in December 2026.
 
 There are three instances, all built from the
 [`components/valkey`](../../../components/valkey/helmrelease.yaml) Kustomize
