@@ -75,7 +75,7 @@ spec:
                   topologyKey: kubernetes.io/hostname
             # Bottom of the iGPU ranking (no PriorityClass, see
             # ../../priorityclasses.yaml) and allowed to go without. Never take
-            # tahoe's iGPU: nodecast-tv is pinned there by its local PVC. With
+            # tahoe's iGPU: Jellyfin is pinned there. With
             # the Jellyfin anti-affinity above, losing erie or ontario leaves
             # unmanic Pending rather than displacing anything.
             nodeAffinity:

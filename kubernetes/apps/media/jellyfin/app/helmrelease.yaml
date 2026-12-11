@@ -80,17 +80,14 @@ spec:
                     matchLabels:
                       app.kubernetes.io/name: unmanic
                   topologyKey: kubernetes.io/hostname
-            # nodecast-tv's local PVC pins it to tahoe and it claims tahoe's
-            # iGPU; each iGPU is exclusive, so stay off it when erie or ontario
-            # can take us. Preferred, not required: if tahoe is all that is
-            # left, Jellyfin's higher priority preempts nodecast-tv there.
+            # Pinned to tahoe, the iGPU worker on pve03. Required, so if tahoe
+            # is down Jellyfin stays Pending instead of moving to erie/ontario.
             nodeAffinity:
-              preferredDuringSchedulingIgnoredDuringExecution:
-                - weight: 100
-                  preference:
-                    matchExpressions:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
                       - key: kubernetes.io/hostname
-                        operator: NotIn
+                        operator: In
                         values: ["tahoe"]
           securityContext:
             seccompProfile:

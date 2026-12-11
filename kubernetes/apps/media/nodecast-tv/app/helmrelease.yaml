@@ -20,6 +20,9 @@ spec:
   values:
     controllers:
       nodecast-tv:
+        # Scaled down: Jellyfin now holds tahoe's iGPU, and this app's local
+        # PVC pins it to tahoe. Likely to be removed; the PVC keeps its data.
+        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
