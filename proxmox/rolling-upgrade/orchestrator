@@ -71,7 +71,8 @@ daemon() {
     rm -f "$RUNNING"
     echo "[$(date '+%F %T')] Proxmox upgrade stopped: interrupted (the container or caspian restarted)" >>"$was"
     say "The run logged in $was was interrupted"
-    pushover "Proxmox upgrade interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade." 1
+    /usr/local/bin/pve-rolling-upgrade --unmute 2>&1 | sed "s/^/[$(date '+%F %T')] /" >>"$was"
+    pushover "Proxmox upgrade interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade. Gatus was unmuted; a Grafana silence expires on its own." 1
   fi
   say "Upgrade-Orchestrator idle; $(show_schedule)"
   local at args now

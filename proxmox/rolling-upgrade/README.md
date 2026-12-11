@@ -60,3 +60,11 @@ Two optional Bitwarden secrets, picked up by `install`:
   The upgrade then mutes Grafana alerting for the run (everything but the
   Watchdog heartbeat) and unmutes it at the end or on failure; the silence
   expires on its own after 6 hours.
+
+The in-cluster Gatus is muted for every run, with no setup: the upgrade creates
+`observability/proxmox-upgrade-maintenance`, a ConfigMap with a Gatus
+maintenance window (now, 4 hours, that weekday, UTC) that Gatus's config-sync
+sidecar loads, and deletes it at the end, on failure, or when an interrupted
+run is noticed. Every value in it is generated: an invalid maintenance block
+crashes Gatus. The external Gatus stays on, since public services shouldn't go
+down during a run.
