@@ -420,7 +420,7 @@ spec:
           browser:
             image:
               repository: docker.io/chromedp/headless-shell
-              tag: stable@sha256:61b560cea3966a0a935563cc1c4a17b92541bde7b75901301aef75576644d496
+              tag: stable@sha256:d37e2e4618c3c2616e71c17a22df2689c5c22ce526972fb759b60d009251832b
             command:
               - /headless-shell/headless-shell
               # Chrome's sandbox needs user namespaces, which RuntimeDefault
