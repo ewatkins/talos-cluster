@@ -31,7 +31,8 @@
 set -uo pipefail
 
 CONF_DIR=${CONF_DIR:-/config}
-# env: PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN, optional PBS_ADDR.
+# env: PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN, optional PBS_ADDR,
+# optional GRAFANA_URL + GRAFANA_TOKEN (to mute Grafana alerts during the run).
 # Also k8s-ca.crt, and the SSH key and known_hosts for the nodes and PBS.
 # shellcheck disable=SC1091
 [ -f "$CONF_DIR/env" ] && . "$CONF_DIR/env"
@@ -413,6 +414,42 @@ restore_rebalance() {
   CRS_SAVED=""
 }
 
+# Mute Grafana alerting for the run (everything but the Watchdog heartbeat):
+# nodes and pods going down is the plan, not news. The silence expires on its
+# own after 6 hours if the unmute never happens.
+SILENCE_ID=""
+mute_alerts() {
+  if [ -z "${GRAFANA_TOKEN:-}" ] || [ -z "${GRAFANA_URL:-}" ]; then log "Grafana alerts stay on (no GRAFANA_TOKEN)"; return; fi
+  if [ "$DRY_RUN" = 1 ]; then log "Would mute Grafana alerts for the run"; return; fi
+  local body
+  body=$(python3 -c 'import json, datetime as d
+n = d.datetime.now(d.timezone.utc)
+print(json.dumps({"matchers": [{"name": "alertname", "value": ".+", "isRegex": True, "isEqual": True},
+                               {"name": "alertname", "value": "Watchdog", "isRegex": False, "isEqual": False}],
+                  "startsAt": n.isoformat(), "endsAt": (n + d.timedelta(hours=6)).isoformat(),
+                  "createdBy": "proxmox-upgrade", "comment": "Rolling Proxmox upgrade in progress"}))')
+  if SILENCE_ID=$(curl -sf -m 20 -H "Authorization: Bearer $GRAFANA_TOKEN" -H "Content-Type: application/json" \
+      -X POST "$GRAFANA_URL/api/alertmanager/grafana/api/v2/silences" -d "$body" \
+      | python3 -c 'import json,sys; print(json.load(sys.stdin)["silenceID"])') && [ -n "$SILENCE_ID" ]; then
+    log "Muted Grafana alerts for the run (silence $SILENCE_ID)"
+  else
+    SILENCE_ID=""
+    log "Could not mute Grafana alerts; carrying on"
+  fi
+}
+unmute_alerts() {
+  [ -n "$SILENCE_ID" ] || return 0
+  if curl -sf -m 20 -H "Authorization: Bearer $GRAFANA_TOKEN" -X DELETE \
+      "$GRAFANA_URL/api/alertmanager/grafana/api/v2/silence/$SILENCE_ID" >/dev/null; then
+    log "Unmuted Grafana alerts"
+  else
+    log "Could not remove Grafana silence $SILENCE_ID; it expires within 6 hours"
+  fi
+  SILENCE_ID=""
+}
+
+cleanup() { restore_rebalance; unmute_alerts; }
+
 pbs_idle() { # prints running tasks; returns 1 while any are running
   local n
   n=$(on pbs "proxmox-backup-manager task list --output-format json" | python3 -c 'import json,sys; t=json.load(sys.stdin); print(len(t)); [print(x.get("worker_type"), x.get("worker_id")) for x in t]')
@@ -437,12 +474,14 @@ for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$
 
 [ "$DRY_RUN" = 1 ] && log "DRY RUN: checking and planning only"
 notify "Proxmox upgrade" "Starting rolling upgrade: ${ORDER[*]}"
-trap restore_rebalance EXIT
+trap cleanup EXIT
+mute_alerts
 pause_rebalance
 for node in "${ORDER[@]}"; do upgrade_node "$node"; done
 restore_rebalance # PBS doesn't need it paused; this lets HA move the wings back
 [ -n "${PBS_ADDR:-}" ] && upgrade_pbs
 [ "$DRY_RUN" = 1 ] && log "Dry run finished" && exit 0
+unmute_alerts
 if [ ${#UPGRADED[@]} -gt 0 ]; then
   notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}. Everything is back and Kubernetes is Ready."
 else

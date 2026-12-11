@@ -29,8 +29,12 @@ tasks:
       is in progress. Creates an SSH key in config/ and
       authorizes it as root on the nodes (the cluster shares
       /etc/pve/priv/authorized_keys) and on PBS, then records their host keys.
-      Writes config/env with the Pushover keys (Bitwarden secret "pushover") and
-      the proxmox-upgrade service-account token (cordon, evict, node status).
+      Writes config/env: the Pushover user key (Bitwarden "pushover") and app
+      token (~/.secure/proxmox-pushover.token, else Bitwarden
+      "pushover-proxmox-upgrade", else the shared one in "pushover"),
+      the Grafana service-account token for muting alerts during a run
+      ("grafana-proxmox-upgrade", optional), and the proxmox-upgrade
+      Kubernetes service-account token (cordon, evict, node status).
     cmds:
       - ssh {{.ORCH_HOST}} 'install -d -m 700 {{.DIR}}/build {{.DIR}}/config {{.DIR}}/state && rm -f {{.DIR}}/run.sh {{.DIR}}/config/args'
       - scp -q {{.SRC_DIR}}/Dockerfile {{.SRC_DIR}}/pve-rolling-upgrade {{.SRC_DIR}}/orchestrator {{.ORCH_HOST}}:{{.DIR}}/build/
@@ -59,11 +63,19 @@ tasks:
       - kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.ca\.crt}' | base64 -d | ssh {{.ORCH_HOST}} 'cat > {{.DIR}}/config/k8s-ca.crt'
       - |
         set -euo pipefail
-        pushover=$(BWS_ACCESS_TOKEN=$(cat ~/.secure/bws.token) bws secret list -o json | jq -r '.[] | select(.key=="pushover") | .value')
+        secrets=$(BWS_ACCESS_TOKEN=$(cat ~/.secure/bws.token) bws secret list -o json)
+        bw() { jq -r --arg k "$1" '.[] | select(.key==$k) | .value' <<<"$secrets"; }
+        pushover=$(bw pushover)
+        # Its own Pushover app: ~/.secure/proxmox-pushover.token, else Bitwarden
+        # pushover-proxmox-upgrade, else the shared (Gatus) app token.
+        app=$(tr -d '[:space:]' < ~/.secure/proxmox-pushover.token 2>/dev/null || true)
+        app=${app:-$(bw pushover-proxmox-upgrade)}
+        grafana=$(bw grafana-proxmox-upgrade) # Grafana service-account token for silences
         token=$(kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.token}' | base64 -d)
         {
-          echo "PUSHOVER_TOKEN=$(jq -r .PUSHOVER_TOKEN <<<"$pushover")"
+          echo "PUSHOVER_TOKEN=${app:-$(jq -r .PUSHOVER_TOKEN <<<"$pushover")}"
           echo "PUSHOVER_USER_KEY=$(jq -r .PUSHOVER_USER_KEY <<<"$pushover")"
+          if [ -n "$grafana" ]; then echo "GRAFANA_URL=https://grafana.ewatkins.dev"; echo "GRAFANA_TOKEN=$grafana"; fi
           echo "K8S_API=https://192.168.40.10:6443"
           echo "K8S_TOKEN=$token"
           echo "PBS_ADDR={{.PBS_ADDR}}"
