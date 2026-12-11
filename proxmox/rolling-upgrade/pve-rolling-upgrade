@@ -136,13 +136,41 @@ wait_for() { # timeout description command...
   done
 }
 
+# The host side of a node's health: dpkg not left half-done by an earlier run,
+# and room for a new kernel. pve02 and PBS once had an unused systemd-boot
+# copying every kernel onto the EFI partition until it filled and dpkg failed
+# mid-upgrade; this catches that (and a full root) before anything changes.
+ESP_MIN_MB=300 ROOT_MIN_MB=4096
+host_ok() { # node
+  on "$1" "
+    a=\$(dpkg --audit 2>&1)
+    [ -z \"\$a\" ] || { echo \"dpkg has unfinished packages (run dpkg --configure -a):\" \$(echo \"\$a\" | grep '^ ' | cut -c2- | cut -d' ' -f1); exit 1; }
+    for m in /boot/efi:$ESP_MIN_MB /:$ROOT_MIN_MB; do
+      d=\${m%%:*} need=\${m#*:}
+      mountpoint -q \$d || continue
+      free=\$(df -Pm \$d | awk 'NR==2{print \$4}')
+      [ \"\$free\" -ge \"\$need\" ] || { echo \"only \${free}MB free on \$d (need \${need}MB)\"; exit 1; }
+    done"
+}
+
+# Old kernels pile up otherwise; Proxmox keeps the running and newest ones.
+autoremove() { # node, after it is back on its new kernel
+  local out
+  if out=$(on "$1" "DEBIAN_FRONTEND=noninteractive apt-get -y -q autoremove --purge" 2>&1); then
+    log "$1: removed old packages: $(grep -oP '^Removing \K\S+' <<<"$out" | xargs | sed 's/^$/none/')"
+  else
+    log "$1: autoremove failed (not fatal): $(tail -2 <<<"$out")"
+  fi
+}
+
 preflight() {
   local out
   out=$(cluster_ok) || fail "Cluster not healthy before $1: $out"
   out=$(ha_ok) || fail "HA has problems before $1: $out"
   # A node can be briefly NotReady; give it 5 minutes before giving up.
   out=$(wait_for 300 "Kubernetes nodes Ready" k8s_ok) || fail "Kubernetes not healthy before $1: $out"
-  log "$1: health checks passed (cluster quorate, HA clean, Kubernetes Ready)"
+  out=$(host_ok "$1") || fail "$1: $out"
+  log "$1: health checks passed (cluster quorate, HA clean, Kubernetes Ready, dpkg clean, disk space)"
 }
 
 running_vms() { pj "/nodes/$1/qemu" | python3 -c 'import json,sys; print(" ".join(sorted(str(v["vmid"]) for v in json.load(sys.stdin) if v.get("status")=="running")))'; }
@@ -300,6 +328,7 @@ upgrade_node() {
   log "$node: back after $(dur $((SECONDS - t0))), kernel $(on "$node" "uname -r")"
   # shellcheck disable=SC2086
   settle "$node" "$t0" $stay
+  autoremove "$node"
   UPGRADED+=("$node")
   notify "${node^^} Upgraded" "$(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
   CURRENT=""
@@ -312,6 +341,7 @@ upgrade_pbs() {
   on pbs "apt-get update -qq" >/dev/null 2>&1 || fail "PBS: apt-get update failed"
   pkgs=$(on pbs "apt list --upgradable 2>/dev/null | grep -c /")
   if [ "${pkgs:-0}" -eq 0 ]; then log "pbs: up to date, skipping"; return; fi
+  out=$(host_ok pbs) || fail "PBS: $out"
   log "pbs: $pkgs packages to upgrade"
   [ "$DRY_RUN" = 1 ] && return
   # Don't cut off a verify, prune or garbage collection; wait up to 2 hours.
@@ -331,6 +361,7 @@ upgrade_pbs() {
   out=$(wait_for 300 "PBS API" on pbs "systemctl is-active -q proxmox-backup-proxy && proxmox-backup-manager versions >/dev/null") \
     || fail "PBS: $out"
   log "pbs: backup service up after $(dur $((SECONDS - t0)))"
+  autoremove pbs
   UPGRADED+=(pbs)
   notify "PBS Upgraded" "$(on pbs "proxmox-backup-manager versions | head -1")"
   CURRENT=""
