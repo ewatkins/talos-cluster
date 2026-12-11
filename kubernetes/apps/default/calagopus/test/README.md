@@ -12,7 +12,7 @@ touching the production panel. It runs the same image as `../app`, at
 | Panel data (users, nodes, servers, settings) | `calagopus-test` database in `crunchy-postgres-17` | Yes |
 | Encryption key, admin login | Bitwarden item `calagopus-test-secret` | Yes |
 | Compiled binaries, uploaded extensions | `calagopus-test-build` PVC (`nfs-fast`) | No: re-upload the extension |
-| Cache | Dragonfly, prefix `calagopus-test` | Not needed |
+| Cache | Shared Valkey, prefix `calagopus-test` | Not needed |
 | Wing pairing | `/etc/calagopus-wings/config.yml` on the VM | Yes |
 
 First-run setup is done by the [seed Job](./seed.yaml), not the setup wizard:

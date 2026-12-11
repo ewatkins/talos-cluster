@@ -344,9 +344,6 @@ spec:
         external-secrets:
           url: https://raw.githubusercontent.com/external-secrets/external-secrets/main/docs/snippets/dashboard.json
           datasource: Prometheus
-        dragonfly:
-          url: https://raw.githubusercontent.com/dragonflydb/dragonfly/main/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json
-          datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
         valkey:
           # Valkey's redis_exporter sidecars (kubernetes/components/valkey).
           # renovate: depName="Redis Dashboard for Prometheus Redis Exporter 1.x"

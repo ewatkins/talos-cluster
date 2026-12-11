@@ -12,7 +12,6 @@ resources:
   - ./mariadb/ks.yaml
 
   # Redis
-  - ./dragonfly/ks.yaml
   - ./valkey/ks.yaml
   - ./redisinsight/ks.yaml
 

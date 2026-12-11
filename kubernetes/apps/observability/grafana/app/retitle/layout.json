@@ -36,7 +36,7 @@
   "Thanos / Compact": {"title": "Compact", "folder": "Observability/Thanos"},
   "Thanos / Sidecar": {"title": "Sidecar", "folder": "Observability/Thanos"},
   "Cert Manager / Overview": "Cert Manager",
-  "Dragonfly Dashboard": "Dragonfly",
+  "Redis Dashboard for Prometheus Redis Exporter 1.x": "Valkey",
   "External Secrets Operator": "External Secrets",
   "Spegel stateless cluster local OCI registry mirror": {
     "title": "Spegel",
