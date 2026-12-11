@@ -85,7 +85,7 @@ spec:
                 name: calagopus-test-admin
           env:
             - name: REDIS_URL
-              value: redis://dragonfly.database.svc.cluster.local:6379
+              value: redis://valkey.database.svc.cluster.local:6379
             - name: REDIS_KEY_PREFIX
               value: calagopus-test
           command: [sh, -euc]

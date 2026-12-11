@@ -41,7 +41,7 @@ spec:
               DB_SSLMODE: prefer
               DB_WAIT_TIMEOUT: "5"
               MAX_DB_WAIT_TIME: "120"
-              REDIS_HOST: &redis netbox-dragonfly.default.svc.cluster.local
+              REDIS_HOST: &redis netbox-valkey.default.svc.cluster.local
               REDIS_PORT: &redisPort "6379"
               REDIS_DATABASE: "0"
               REDIS_SSL: "false"

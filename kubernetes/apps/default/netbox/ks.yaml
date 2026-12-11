@@ -12,10 +12,10 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/gatus/internal
+    - ../../../../components/valkey
   dependsOn:
     - name: crunchy-postgres-operator-cluster
     - name: crunchy-postgres-operator-secretstore
-    - name: dragonfly
   path: ./kubernetes/apps/default/netbox/app
   prune: true
   sourceRef:

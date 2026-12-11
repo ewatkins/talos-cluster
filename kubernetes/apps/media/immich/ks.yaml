@@ -12,6 +12,7 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/gatus/media
+    - ../../../../components/valkey
   dependsOn:
     - name: crunchy-postgres-vector
     - name: crunchy-postgres-operator-secretstore

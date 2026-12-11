@@ -71,7 +71,7 @@ spec:
                 ::/128,::1/128,fe80::/10,fc00::/7,2002::/16,ff00::/8
               # Shared Dragonfly. Every key is prefixed `calagopus::`, which
               # keeps it apart from the other tenants.
-              REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379
+              REDIS_URL: redis://valkey.database.svc.cluster.local:6379
               REDIS_KEY_PREFIX: calagopus
             envFrom:
               - secretRef:
