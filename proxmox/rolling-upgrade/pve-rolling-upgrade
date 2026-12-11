@@ -62,7 +62,13 @@ notify() { # title message [priority]
     https://api.pushover.net/1/messages.json >/dev/null || log "Pushover failed"
 }
 
-fail() { notify "Proxmox upgrade stopped" "$*" 1; exit 1; }
+# Titled after what was being upgraded (CURRENT), else the run as a whole.
+CURRENT=""
+fail() {
+  if [ -n "$CURRENT" ]; then notify "${CURRENT^^} Upgrade Failed" "$*" 1
+  else notify "Proxmox Upgrades Stopped" "$*" 1; fi
+  exit 1
+}
 
 on() { # node command...: run on a node (or "pbs") as root
   local n=$1; shift
@@ -246,11 +252,12 @@ settle() { # node t0 vmids...
 upgrade_node() {
   local node=$1 pkgs boot stay out
   log "=== $node"
+  CURRENT=$node
   use_ctl_other_than "$node"
   preflight "$node"
   on "$node" "apt-get update -qq" >/dev/null 2>&1 || fail "$node: apt-get update failed"
   pkgs=$(on "$node" "apt list --upgradable 2>/dev/null | grep -c /")
-  if [ "${pkgs:-0}" -eq 0 ]; then log "$node: up to date, skipping"; return; fi
+  if [ "${pkgs:-0}" -eq 0 ]; then log "$node: up to date, skipping"; CURRENT=""; return; fi
   log "$node: $pkgs packages to upgrade"
 
   migrate_off "$node"
@@ -263,6 +270,7 @@ upgrade_node() {
   KNODES=$(kube zone "$node") || fail "$node: could not list its Kubernetes nodes"
   if [ "$DRY_RUN" = 1 ]; then
     [ -n "$KNODES" ] && log "$node: would drain Kubernetes nodes $KNODES ($(kube count $KNODES) pods)"
+    CURRENT=""
     return
   fi
 
@@ -293,12 +301,14 @@ upgrade_node() {
   # shellcheck disable=SC2086
   settle "$node" "$t0" $stay
   UPGRADED+=("$node")
-  notify "Proxmox upgrade" "$node done: $(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
+  notify "${node^^} Upgraded" "$(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
+  CURRENT=""
 }
 
 upgrade_pbs() {
   local pkgs boot out
   log "=== pbs"
+  CURRENT=pbs
   on pbs "apt-get update -qq" >/dev/null 2>&1 || fail "PBS: apt-get update failed"
   pkgs=$(on pbs "apt list --upgradable 2>/dev/null | grep -c /")
   if [ "${pkgs:-0}" -eq 0 ]; then log "pbs: up to date, skipping"; return; fi
@@ -322,7 +332,8 @@ upgrade_pbs() {
     || fail "PBS: $out"
   log "pbs: backup service up after $(dur $((SECONDS - t0)))"
   UPGRADED+=(pbs)
-  notify "Proxmox upgrade" "PBS done: $(on pbs "proxmox-backup-manager versions | head -1")"
+  notify "PBS Upgraded" "$(on pbs "proxmox-backup-manager versions | head -1")"
+  CURRENT=""
 }
 
 # Kubernetes helper for the drain. The Talos nodes on a Proxmox host are the
@@ -451,7 +462,7 @@ pause_rebalance() {
 restore_rebalance() {
   [ -n "$CRS_SAVED" ] || return 0
   if pve pvesh set /cluster/options --crs "$CRS_SAVED"; then log "Restored HA auto-rebalance ($CRS_SAVED)"
-  else notify "Proxmox upgrade" "Could not restore the datacenter crs setting; set it back to: $CRS_SAVED" 1; fi
+  else notify "HA Rebalance Not Restored" "Could not restore the datacenter crs setting; set it back to: $CRS_SAVED" 1; fi
   CRS_SAVED=""
 }
 
@@ -537,7 +548,7 @@ flock -n 9 || { echo "already running"; exit 1; }
 for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$f"; exit 2; }; done
 
 [ "$DRY_RUN" = 1 ] && log "DRY RUN: checking and planning only"
-notify "Proxmox upgrade" "Starting rolling upgrade: ${ORDER[*]}"
+notify "Proxmox Upgrades Started" "Rolling upgrade of ${ORDER[*]^^}${PBS_ADDR:+, then PBS}"
 trap cleanup EXIT
 mute_alerts
 pause_rebalance
@@ -547,7 +558,7 @@ restore_rebalance # PBS doesn't need it paused; this lets HA move the wings back
 [ "$DRY_RUN" = 1 ] && log "Dry run finished" && exit 0
 unmute_alerts
 if [ ${#UPGRADED[@]} -gt 0 ]; then
-  notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}. Everything is back and Kubernetes is Ready."
+  notify "Proxmox Upgrades Finished" "Upgraded ${UPGRADED[*]^^}. Everything is back and Kubernetes is Ready."
 else
-  notify "Proxmox upgrade finished" "Every node was already up to date."
+  notify "Proxmox Already Up to Date" "Every node was already up to date."
 fi
