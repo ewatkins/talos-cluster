@@ -7,7 +7,7 @@ customization:
   # QSV use. It also drops the "Failed to disable SAGV" WARN trace at boot.
   #
   # The VMs use Standard VGA rather than VirtIO-GPU because virtio-gpu claims
-  # renderD128, and nodecast-tv hardcodes that path.
+  # renderD128, and Jellyfin's encoding.xml points QSV at that path.
   extraKernelArgs:
     - i915.disable_display=1
   systemExtensions:

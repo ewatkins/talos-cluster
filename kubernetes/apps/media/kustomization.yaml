@@ -16,7 +16,6 @@ resources:
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
   - ./seerr/ks.yaml
-  - ./nodecast-tv/ks.yaml
   - ./notifiarr/ks.yaml
   - ./paperless/ks.yaml
   - ./profilarr/ks.yaml

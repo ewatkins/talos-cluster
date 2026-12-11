@@ -16,7 +16,7 @@ spec:
       # can take longer than 15s to build a user's rows (it 504'd and the web
       # client fell back to the stock home screen), and a direct-play stream
       # or download is one response held open for the length of the file.
-      # Disabled rather than raised, same as Dispatcharr and nodecast-tv.
+      # Disabled rather than raised, same as Dispatcharr.
       requestTimeout: "0s"
       # Repeats the gateway default (upstream-idle-timeout), which this replaces.
       connectionIdleTimeout: 4s
