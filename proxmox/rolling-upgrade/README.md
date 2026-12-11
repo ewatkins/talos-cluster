@@ -53,8 +53,9 @@ container (keeping the schedule), but not while a run is in progress.
 Two optional Bitwarden secrets, picked up by `install`:
 
 - `pushover-proxmox-upgrade`: the token of a Pushover application of its own,
-  so upgrade messages don't arrive as Gatus. Without it, the shared app token
-  in `pushover` is used.
+  so upgrade messages don't arrive as Gatus. `~/.secure/proxmox-pushover.token`
+  on the machine running `install` takes precedence; without either, the shared
+  app token in `pushover` is used.
 - `grafana-proxmox-upgrade`: a Grafana service-account token (role Editor).
   The upgrade then mutes Grafana alerting for the run (everything but the
   Watchdog heartbeat) and unmutes it at the end or on failure; the silence

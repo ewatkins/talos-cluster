@@ -29,8 +29,9 @@ tasks:
       is in progress. Creates an SSH key in config/ and
       authorizes it as root on the nodes (the cluster shares
       /etc/pve/priv/authorized_keys) and on PBS, then records their host keys.
-      Writes config/env from Bitwarden: the Pushover user key ("pushover") and
-      app token ("pushover-proxmox-upgrade", else the shared one in "pushover"),
+      Writes config/env: the Pushover user key (Bitwarden "pushover") and app
+      token (~/.secure/proxmox-pushover.token, else Bitwarden
+      "pushover-proxmox-upgrade", else the shared one in "pushover"),
       the Grafana service-account token for muting alerts during a run
       ("grafana-proxmox-upgrade", optional), and the proxmox-upgrade
       Kubernetes service-account token (cordon, evict, node status).
@@ -65,7 +66,10 @@ tasks:
         secrets=$(BWS_ACCESS_TOKEN=$(cat ~/.secure/bws.token) bws secret list -o json)
         bw() { jq -r --arg k "$1" '.[] | select(.key==$k) | .value' <<<"$secrets"; }
         pushover=$(bw pushover)
-        app=$(bw pushover-proxmox-upgrade)   # its own Pushover app; else the shared (Gatus) one
+        # Its own Pushover app: ~/.secure/proxmox-pushover.token, else Bitwarden
+        # pushover-proxmox-upgrade, else the shared (Gatus) app token.
+        app=$(tr -d '[:space:]' < ~/.secure/proxmox-pushover.token 2>/dev/null || true)
+        app=${app:-$(bw pushover-proxmox-upgrade)}
         grafana=$(bw grafana-proxmox-upgrade) # Grafana service-account token for silences
         token=$(kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.token}' | base64 -d)
         {
