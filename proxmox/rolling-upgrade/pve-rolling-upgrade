@@ -412,6 +412,13 @@ def evictable(nodes):
             if any(o.get("kind") == "DaemonSet" for o in m.get("ownerReferences") or []): continue
             if "kubernetes.io/config.mirror" in (m.get("annotations") or {}): continue
             if p["status"].get("phase") in ("Succeeded", "Failed"): continue
+            # Pods that tolerate the cordon taint (tuppr's chart does, so it can
+            # uncordon after its own reboots) are rescheduled straight back
+            # onto the cordoned node, so evicting them only loops until the
+            # timeout. Leave them, like DaemonSet pods; the reboot stops them.
+            if any(t.get("operator") == "Exists" and t.get("key") in (None, "", "node.kubernetes.io/unschedulable")
+                   and t.get("effect") in (None, "", "NoSchedule")
+                   for t in p["spec"].get("tolerations") or []): continue
             out.append((m["namespace"], m["name"]))
     return out
 def gatus_config(text):
