@@ -4,7 +4,7 @@
 # it changes, so Renovate's image bumps deploy on merge.
 services:
   gatus:
-    image: ghcr.io/twin/gatus:v5.37.0
+    image: ghcr.io/twin/gatus:v5.38.0
     container_name: gatus
     restart: unless-stopped
     # Only cloudflared reaches it, over the compose network; the host port is
