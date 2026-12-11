@@ -13,6 +13,7 @@ resources:
 
   # Redis
   - ./dragonfly/ks.yaml
+  - ./valkey/ks.yaml
   - ./redisinsight/ks.yaml
 
   #- ./emqx/ks.yaml

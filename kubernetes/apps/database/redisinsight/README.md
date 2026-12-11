@@ -1,6 +1,6 @@
 # [RedisInsight](https://github.com/redis/RedisInsight)
 
-A web-based GUI for exploring and managing Redis-compatible databases. Used to query and inspect the Dragonfly cluster. RedisInsight is compatible with Dragonfly — connect using the standard Redis connection format (`dragonfly.database.svc.cluster.local:6379`).
+A web-based GUI for exploring and managing Redis-compatible databases. Used to query and inspect Valkey: connect with the standard Redis connection format (`valkey.database.svc.cluster.local:6379`, or `immich-valkey.media` / `netbox-valkey.default`).
 
 ## Configuration
 

@@ -33,7 +33,7 @@ spec:
               CORS_ORIGIN: "https://patchmon.ewatkins.dev"
               TRUST_PROXY: "true"
               ENABLE_HSTS: "false"
-              REDIS_HOST: dragonfly.database.svc.cluster.local
+              REDIS_HOST: valkey.database.svc.cluster.local
               REDIS_PORT: "6379"
               REDIS_DB: "0"
               # Windows RDP (guacd sidecar in this pod)

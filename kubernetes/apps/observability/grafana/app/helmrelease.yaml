@@ -347,6 +347,12 @@ spec:
         dragonfly:
           url: https://raw.githubusercontent.com/dragonflydb/dragonfly/main/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json
           datasource: [{ name: DS_PROMETHEUS, value: prometheus }]
+        valkey:
+          # Valkey's redis_exporter sidecars (kubernetes/components/valkey).
+          # renovate: depName="Redis Dashboard for Prometheus Redis Exporter 1.x"
+          gnetId: 763
+          revision: 6
+          datasource: [{ name: DS_PROM, value: prometheus }]
         spegel:
           # renovate: depName="Spegel"
           gnetId: 18089

@@ -38,7 +38,7 @@ spec:
               DISPATCHARR_ENV: modular
               DISPATCHARR_PORT: &port 9191
               DISPATCHARR_LOG_LEVEL: info
-              REDIS_HOST: dragonfly.database.svc.cluster.local
+              REDIS_HOST: valkey.database.svc.cluster.local
               REDIS_PORT: "6379"
               # Dragonfly db0 is shared (paperless, forgejo, patchmon,
               # thanos). Paperless also runs Celery there, and two Celery apps
@@ -83,7 +83,7 @@ spec:
               DISPATCHARR_ENV: modular
               DISPATCHARR_PORT: *port
               DISPATCHARR_LOG_LEVEL: info
-              REDIS_HOST: dragonfly.database.svc.cluster.local
+              REDIS_HOST: valkey.database.svc.cluster.local
               REDIS_PORT: "6379"
               # Dragonfly db0 is shared (paperless, forgejo, patchmon,
               # thanos). Paperless also runs Celery there, and two Celery apps

@@ -1,0 +1,124 @@
+---
+# A single Valkey pod for one app (or the shared `valkey` in database), with a
+# redis_exporter sidecar. Named ${VALKEY_NAME}, default ${APP}-valkey; the
+# Service has the same name, port 6379.
+#
+# Deliberately one replica and no persistence: these are caches and job
+# queues, nothing here is the source of truth. A drain or reboot costs a short
+# blip while the pod moves, and clients reconnect. Sentinel failover would need
+# a proxy in front, since the apps only take a single Redis host.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${VALKEY_NAME:-${APP}-valkey}
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    controllers:
+      valkey:
+        strategy: RollingUpdate
+        containers:
+          app:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+            command: ["valkey-server"]
+            args:
+              # Memory only, like Dragonfly was: no RDB snapshots, no AOF.
+              - --save
+              - ""
+              - --appendonly
+              - "no"
+              # Below the 512Mi limit so Valkey refuses writes before the
+              # kernel kills it. noeviction because the queues (BullMQ,
+              # Celery, RQ) must not lose jobs to eviction.
+              - --maxmemory
+              - ${VALKEY_MAXMEMORY:-400mb}
+              - --maxmemory-policy
+              - noeviction
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["valkey-cli", "ping"]
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *probe
+            resources:
+              requests:
+                cpu: ${VALKEY_CPU:-20m}
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+          exporter:
+            image:
+              repository: docker.io/oliver006/redis_exporter
+              tag: v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+            env:
+              REDIS_ADDR: redis://localhost:6379
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+    service:
+      app:
+        forceRename: ${VALKEY_NAME:-${APP}-valkey}
+        controller: valkey
+        ports:
+          redis:
+            primary: true
+            port: 6379
+          metrics:
+            port: 9121
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: metrics
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
+    persistence:
+      data:
+        type: emptyDir
+        advancedMounts:
+          valkey:
+            app:
+              - path: /data

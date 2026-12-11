@@ -11,7 +11,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
-    - name: dragonfly-cluster
+    - name: valkey
   path: ./kubernetes/apps/observability/thanos/app
   prune: true
   sourceRef:
