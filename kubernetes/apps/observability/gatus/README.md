@@ -28,7 +28,7 @@ data:
   config.yaml: |
     endpoints:
       - name: "${APP}"
-        group: internal
+        group: "${GATUS_GROUP:-Apps}"
         url: "https://${GATUS_SUBDOMAIN:-${APP}}.${GATUS_DOMAIN:-default.domain}"
         interval: 1m
         ui:
@@ -42,9 +42,13 @@ data:
 
 ## Alerting
 
+### Groups
+
+The `internal` component puts a check in **Apps** and the `media` component in **Media**; set `GATUS_GROUP` in the app's `ks.yaml` `postBuild.substitute` to file it elsewhere. Current groups: Proxmox, Network, Databases, Storage (infrastructure); Monitoring, Dev, Apps (internal tools); Media, Arr; Minecraft; External; Guarded. Keep groups to about seven checks; the page shows four per row on wide screens (`ui.custom-css` in the main config). A check's key is `<group>_<name>`, so moving it starts its history over.
+
 Gatus sends alerts to Pushover itself (`alerting.pushover` in the main [config](app/resources/config.yaml)); nothing goes through Grafana. Each endpoint opts in with an `alerts` entry, and `default-alert` supplies the rest: 5 failures in a row to fire, 2 successes to resolve, a notice on resolve, and a reminder every 12h.
 
-Groups that other things depend on (External, Infrastructure, S3, Guarded) send at high priority with a 4h reminder:
+Groups that other things depend on (External, Proxmox, Network, Databases, Storage, Guarded) send at high priority with a 4h reminder:
 
 ```yaml
 alerts:

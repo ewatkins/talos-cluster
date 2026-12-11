@@ -16,7 +16,7 @@ the home subnets onto the tailnet.
   CRDs exist, via `dependsOn`), its `subnet-router` `ProxyClass` (metrics and
   `/healthz` on port 9002, at the fixed ClusterIP `${TAILSCALE_ROUTER}` via
   `service.yaml`), and the Gatus checks against them (`gatus.yaml`:
-  `tailscale` and `tailscale-warnings` in the Infrastructure group).
+  `tailscale` and `tailscale-warnings` in the Network group).
 
 ## Advertised routes
 

@@ -18,7 +18,7 @@ data:
   config.yaml: |
     endpoints:
       - name: tailscale
-        group: Infrastructure
+        group: Network
         url: http://${TAILSCALE_ROUTER}:9002/healthz
         interval: 1m
         conditions:
@@ -30,7 +30,7 @@ data:
           - type: pushover
             minimum-reminder-interval: 4h
       - name: tailscale-warnings
-        group: Infrastructure
+        group: Network
         url: http://${TAILSCALE_ROUTER}:9002/metrics
         interval: 5m
         conditions:

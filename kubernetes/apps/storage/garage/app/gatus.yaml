@@ -9,7 +9,7 @@ data:
   config.yaml: |
     endpoints:
       - name: s3
-        group: S3
+        group: Storage
         url: https://s3-garage.ewatkins.dev
         interval: 1m
         ui:
@@ -22,7 +22,7 @@ data:
             provider-override:
               priority: 1
       - name: garage-health
-        group: S3
+        group: Storage
         url: http://garage-api.storage.svc.cluster.local:3903/health
         interval: 1m
         ui:
@@ -36,7 +36,7 @@ data:
             provider-override:
               priority: 1
       - name: garage-0
-        group: S3
+        group: Storage
         url: tcp://garage-0.garage.storage.svc.cluster.local:3901
         interval: 1m
         ui:
@@ -50,7 +50,7 @@ data:
             provider-override:
               priority: 1
       - name: garage-1
-        group: S3
+        group: Storage
         url: tcp://garage-1.garage.storage.svc.cluster.local:3901
         interval: 1m
         ui:
@@ -64,7 +64,7 @@ data:
             provider-override:
               priority: 1
       - name: garage-2
-        group: S3
+        group: Storage
         url: tcp://garage-2.garage.storage.svc.cluster.local:3901
         interval: 1m
         ui:

@@ -9,7 +9,7 @@ data:
   config.yaml: |
     endpoints:
       - name: mariadb
-        group: Infrastructure
+        group: Databases
         url: tcp://192.168.40.120:3306
         interval: 1m
         conditions: ["[CONNECTED] == true"]

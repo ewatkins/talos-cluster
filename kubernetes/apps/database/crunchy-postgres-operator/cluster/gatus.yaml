@@ -12,7 +12,7 @@ data:
       # pgBouncer; the vector cluster has no proxy so it is checked directly
       # against its primary service.
       - name: crunchy-pgo
-        group: Infrastructure
+        group: Databases
         url: tcp://crunchy-postgres-pgbouncer.database.svc.cluster.local:5432
         interval: 1m
         conditions: ["[CONNECTED] == true"]
@@ -26,7 +26,7 @@ data:
               priority: 1
 
       - name: crunchy-pgo-17
-        group: Infrastructure
+        group: Databases
         url: tcp://crunchy-postgres-17-pgbouncer.database.svc.cluster.local:5432
         interval: 1m
         conditions: ["[CONNECTED] == true"]
@@ -40,7 +40,7 @@ data:
               priority: 1
 
       - name: crunchy-pgo-vector
-        group: Infrastructure
+        group: Databases
         url: tcp://crunchy-postgres-vector-primary.database.svc.cluster.local:5432
         interval: 1m
         conditions: ["[CONNECTED] == true"]
@@ -56,7 +56,7 @@ data:
       # Backup health, read from the pgBackRest exporter metrics via the
       # Prometheus query API. Covers all crunchy clusters (max across them).
       - name: crunchy-pgo-wal-archiving
-        group: Infrastructure
+        group: Databases
         url: "http://prometheus-operated.observability.svc.cluster.local:9090/api/v1/query?query=max%28increase%28ccp_archive_command_status_failed_count%5B10m%5D%29%29%20or%20on%28%29%20vector%280%29"
         interval: 5m
         conditions:
@@ -74,7 +74,7 @@ data:
               priority: 1
 
       - name: crunchy-pgo-backups
-        group: Infrastructure
+        group: Databases
         url: "http://prometheus-operated.observability.svc.cluster.local:9090/api/v1/query?query=max%28ccp_backrest_last_info_backup_error%29%20or%20on%28%29%20vector%280%29"
         interval: 5m
         conditions:

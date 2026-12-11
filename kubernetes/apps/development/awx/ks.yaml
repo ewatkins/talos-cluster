@@ -48,5 +48,6 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      GATUS_GROUP: Dev
       # AWX redirects / to /#/login for anonymous users, which still answers 200.
       GATUS_PATH: /api/v2/ping/

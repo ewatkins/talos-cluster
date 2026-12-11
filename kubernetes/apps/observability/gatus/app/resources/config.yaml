@@ -12,10 +12,16 @@ ui:
   header: Status
   logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
   link: https://github.com/ewatkins/talos-cluster
+  # Four checks per row on wide screens (the UI stops at three). Targets the
+  # endpoint grids' Tailwind classes in v5.38; recheck after a UI redesign.
+  custom-css: |
+    @media (min-width: 1280px) {
+      .grid.lg\:grid-cols-3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
 # Pushover alerting. Endpoints opt in with `alerts: [{type: pushover}]`, and
 # default-alert fills in the rest. Severity is per endpoint via
-# provider-override: groups others depend on (External, Infrastructure, S3,
-# Guarded) send at priority 1 (high, bypasses quiet hours) with a 4h reminder;
+# provider-override: groups others depend on (External, Proxmox, Network,
+# Databases, Storage, Guarded) send at priority 1 (high, bypasses quiet hours) with a 4h reminder;
 # everything else at the default priority 0 with a 12h reminder. Gatus's
 # Pushover provider has no retry/expire, so emergency priority 2 is unusable.
 alerting:
@@ -50,7 +56,7 @@ endpoints:
         provider-override:
           priority: 1
   - name: internet
-    group: Infrastructure
+    group: Network
     url: ${SECRET_INTERNET_PING_URL}
     interval: 1m
     client:
@@ -69,7 +75,7 @@ endpoints:
   # Proxmox hosts and the backup server, by their web UI. The rolling upgrade
   # (proxmox/rolling-upgrade) mutes these while it reboots them.
   - name: pve01
-    group: Infrastructure
+    group: Proxmox
     url: https://pve01.ewatkins.dev:8006
     interval: 1m
     conditions:
@@ -81,7 +87,7 @@ endpoints:
         provider-override:
           priority: 1
   - name: pve02
-    group: Infrastructure
+    group: Proxmox
     url: https://pve02.ewatkins.dev:8006
     interval: 1m
     conditions:
@@ -93,7 +99,7 @@ endpoints:
         provider-override:
           priority: 1
   - name: pve03
-    group: Infrastructure
+    group: Proxmox
     url: https://pve03.ewatkins.dev:8006
     interval: 1m
     conditions:
@@ -105,7 +111,7 @@ endpoints:
         provider-override:
           priority: 1
   - name: pbs
-    group: Infrastructure
+    group: Proxmox
     url: https://pbs.ewatkins.dev:8007
     interval: 1m
     conditions:

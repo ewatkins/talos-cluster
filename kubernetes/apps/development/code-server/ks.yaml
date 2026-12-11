@@ -20,6 +20,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      GATUS_GROUP: Dev
       GATUS_SUBDOMAIN: code
       # oauth2-proxy's own health endpoint: unauthenticated and no redirect.
       # Probing / instead would follow the login redirect to Keycloak and end up
