@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/tailscale.com/proxyclass_v1alpha1.json
+# Gives the subnet router a local HTTP server on <pod-ip>:9002: /metrics, and
+# /healthz for Gatus (gatus.yaml). The operator puts both behind the
+# ts-home-network-<suffix>-metrics Service in this namespace.
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: subnet-router
+spec:
+  metrics:
+    enable: true
+  statefulSet:
+    pod:
+      tailscaleContainer:
+        env:
+          # /healthz: 200 once the node has a tailnet IP, 503 before that.
+          - name: TS_ENABLE_HEALTH_CHECK
+            value: "true"

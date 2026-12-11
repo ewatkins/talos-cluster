@@ -8,6 +8,7 @@ metadata:
   name: home-network
 spec:
   hostname: talos-subnet-router
+  proxyClass: subnet-router # metrics + /healthz for Gatus
   subnetRouter:
     advertiseRoutes:
       # The ISP modem's admin page, reachable from the LAN through the gateway.

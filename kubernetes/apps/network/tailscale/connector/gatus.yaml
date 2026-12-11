@@ -1,0 +1,46 @@
+# Status-page checks for the subnet router / exit node, against the local
+# server the subnet-router ProxyClass turns on (proxyclass.yaml).
+#
+# - tailscale: /healthz is 200 once the node is logged in with a tailnet IP.
+# - tailscale-warnings: tailscaled's own health warnings (lost control-server
+#   connection, DERP trouble, ...). /healthz stays 200 through those, so the
+#   metric catches a router that's up but can't carry traffic.
+#
+# The Service name carries the operator's suffix for this Connector (c4mcz);
+# recreating the Connector changes it, and these checks fail until updated.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tailscale-gatus-ep
+  labels:
+    gatus.io/enabled: "true"
+data:
+  config.yaml: |
+    endpoints:
+      - name: tailscale
+        group: Infrastructure
+        url: http://ts-home-network-c4mcz-metrics.network.svc.cluster.local:9002/healthz
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
+        ui:
+          hide-url: true
+          hide-hostname: true
+        alerts:
+          - type: pushover
+            minimum-reminder-interval: 4h
+      - name: tailscale-warnings
+        group: Infrastructure
+        url: http://ts-home-network-c4mcz-metrics.network.svc.cluster.local:9002/metrics
+        interval: 5m
+        conditions:
+          - "[STATUS] == 200"
+          - '[BODY] == pat(*tailscaled_health_messages{type="warning"} 0*)'
+        ui:
+          hide-url: true
+          hide-hostname: true
+          dont-resolve-failed-conditions: true
+        alerts:
+          - type: pushover
+            failure-threshold: 3
+            minimum-reminder-interval: 4h

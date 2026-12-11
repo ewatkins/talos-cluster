@@ -13,7 +13,9 @@ the home subnets onto the tailnet.
   subnet-router / exit-node proxy pods the operator spawns need `NET_ADMIN` +
   `/dev/net/tun`, which Talos's default `baseline` PodSecurity blocks.
 - `connector/` — the cluster-scoped `Connector` (applied after the operator's
-  CRDs exist, via `dependsOn`).
+  CRDs exist, via `dependsOn`), its `subnet-router` `ProxyClass` (metrics and
+  `/healthz` on port 9002), and the Gatus checks against them (`gatus.yaml`:
+  `tailscale` and `tailscale-warnings` in the Infrastructure group).
 
 ## Advertised routes
 
