@@ -30,7 +30,7 @@ tasks:
       authorizes it as root on the nodes (the cluster shares
       /etc/pve/priv/authorized_keys) and on PBS, then records their host keys.
       Writes config/env with the Pushover keys (Bitwarden secret "pushover") and
-      the read-only proxmox-node-reader service-account token.
+      the proxmox-upgrade service-account token (cordon, evict, node status).
     cmds:
       - ssh {{.ORCH_HOST}} 'install -d -m 700 {{.DIR}}/build {{.DIR}}/config'
       - scp -q {{.SRC_DIR}}/Dockerfile {{.SRC_DIR}}/pve-rolling-upgrade {{.ORCH_HOST}}:{{.DIR}}/build/
@@ -56,11 +56,11 @@ tasks:
           for a in {{.NODE_ADDRS}} {{.PBS_ADDR}}; do ssh-keygen -F $a -f known_hosts >/dev/null 2>&1 || ssh-keyscan -q -t ed25519 $a >> known_hosts; done
           for a in {{.NODE_ADDRS}} {{.PBS_ADDR}}; do ssh -o BatchMode=yes -i id_ed25519 -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes -n root@$a true || { echo "SSH to $a failed"; exit 1; }; done
           echo "key works on every host"'
-      - kubectl -n kube-system get secret proxmox-node-reader -o jsonpath='{.data.ca\.crt}' | base64 -d | ssh {{.ORCH_HOST}} 'cat > {{.DIR}}/config/k8s-ca.crt'
+      - kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.ca\.crt}' | base64 -d | ssh {{.ORCH_HOST}} 'cat > {{.DIR}}/config/k8s-ca.crt'
       - |
         set -euo pipefail
         pushover=$(BWS_ACCESS_TOKEN=$(cat ~/.secure/bws.token) bws secret list -o json | jq -r '.[] | select(.key=="pushover") | .value')
-        token=$(kubectl -n kube-system get secret proxmox-node-reader -o jsonpath='{.data.token}' | base64 -d)
+        token=$(kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.token}' | base64 -d)
         {
           echo "PUSHOVER_TOKEN=$(jq -r .PUSHOVER_TOKEN <<<"$pushover")"
           echo "PUSHOVER_USER_KEY=$(jq -r .PUSHOVER_USER_KEY <<<"$pushover")"
@@ -70,7 +70,7 @@ tasks:
         } | ssh {{.ORCH_HOST}} 'umask 077; cat > {{.DIR}}/config/env'
     preconditions:
       - { msg: "Missing ~/.secure/bws.token", sh: "test -f ~/.secure/bws.token" }
-      - { msg: "proxmox-node-reader token not found; has Flux applied it?", sh: "kubectl -n kube-system get secret proxmox-node-reader -o jsonpath='{.data.token}' | grep -q ." }
+      - { msg: "proxmox-upgrade token not found; has Flux applied it?", sh: "kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.token}' | grep -q ." }
 
   check:
     silent: true
