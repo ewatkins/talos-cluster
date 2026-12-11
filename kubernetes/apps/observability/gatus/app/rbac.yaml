@@ -23,8 +23,8 @@ subjects:
 ---
 # The rolling Proxmox upgrade (proxmox/rolling-upgrade) mutes this Gatus for
 # its run by creating a labelled maintenance-window ConfigMap, which the
-# config-sync sidecar picks up, and deletes it at the end. Create can't be
-# limited by name; replace and delete can.
+# config-sync sidecar picks up, and empties it at the end (Gatus doesn't
+# reload on a deleted file). Create can't be limited by name; the rest can.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

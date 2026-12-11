@@ -63,8 +63,13 @@ Two optional Bitwarden secrets, picked up by `install`:
 
 The in-cluster Gatus is muted for every run, with no setup: the upgrade creates
 `observability/proxmox-upgrade-maintenance`, a ConfigMap with a Gatus
-maintenance window (now, 4 hours, that weekday, UTC) that Gatus's config-sync
-sidecar loads, and deletes it at the end, on failure, or when an interrupted
-run is noticed. Every value in it is generated: an invalid maintenance block
+maintenance window (now, 4 hours, that weekday, UTC) and a status-page
+announcement, which Gatus's config-sync sidecar loads, and empties it at the end, on failure, or when an interrupted run is noticed. Every value in it is generated: an invalid maintenance block
 crashes Gatus. The external Gatus stays on, since public services shouldn't go
 down during a run.
+
+The status page also says what's coming: `task proxmox:schedule` posts an
+information announcement ("Proxmox maintenance scheduled for Fri Dec 11 04:00
+CST ..."), the run replaces it with a warning one, and the end of the run,
+`task proxmox:cancel`, or a skipped late run clears it. Dry runs announce
+nothing.
