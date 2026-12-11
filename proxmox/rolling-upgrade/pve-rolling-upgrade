@@ -19,7 +19,9 @@
 #      starts its own; anything else that was running is started here), then
 #      wait for every k8s node to be Ready
 # Any failure stops the run and sends a high-priority Pushover message.
-# HA's auto-rebalance moves the wings back afterwards.
+# HA auto-rebalance is paused for the run (no migrations from an upgraded,
+# newer-QEMU node to an older one) and restored at the end, which moves the
+# wings back.
 #
 # Then, if PBS_ADDR is set, the Proxmox Backup Server VM gets the same
 # treatment: wait for its running tasks to finish, dist-upgrade, reboot, and
@@ -337,9 +339,17 @@ def req(method, path, body=None, ctype="application/json"):
     r = urllib.request.Request(os.environ["K8S_API"] + path, method=method,
         data=None if body is None else json.dumps(body).encode(),
         headers={"Authorization": "Bearer " + os.environ["K8S_TOKEN"], "Content-Type": ctype})
-    try:
-        with urllib.request.urlopen(r, context=ctx, timeout=20) as f: return f.status, json.load(f)
-    except urllib.error.HTTPError as e: return e.code, None
+    # Retry connection errors and 5xx for about 2 minutes: the API VIP moves
+    # between control planes as they reboot.
+    for attempt in range(12):
+        try:
+            with urllib.request.urlopen(r, context=ctx, timeout=20) as f: return f.status, json.load(f)
+        except urllib.error.HTTPError as e:
+            if e.code < 500: return e.code, None
+        except (urllib.error.URLError, OSError, TimeoutError):
+            pass
+        time.sleep(10)
+    return 0, None
 def evictable(nodes):
     out = []
     for n in nodes:
@@ -384,6 +394,25 @@ elif cmd == "drain":
 EOF
 }
 
+# HA auto-rebalance could move a VM from an upgraded node (newer QEMU) to one
+# that isn't yet, a live migration Proxmox doesn't support. Pause it for the
+# run and put the datacenter's crs setting back afterwards, on failure too.
+CRS_SAVED=""
+pause_rebalance() {
+  CRS_SAVED=$(pve sh -c 'sed -n "s/^crs: *//p" /etc/pve/datacenter.cfg')
+  case $CRS_SAVED in *ha-auto-rebalance=1*) ;; *) CRS_SAVED=""; return ;; esac
+  if [ "$DRY_RUN" = 1 ]; then log "Would pause HA auto-rebalance for the run"; CRS_SAVED=""; return; fi
+  pve pvesh set /cluster/options --crs "${CRS_SAVED/ha-auto-rebalance=1/ha-auto-rebalance=0}" \
+    || fail "Could not pause HA auto-rebalance"
+  log "Paused HA auto-rebalance for the run"
+}
+restore_rebalance() {
+  [ -n "$CRS_SAVED" ] || return 0
+  if pve pvesh set /cluster/options --crs "$CRS_SAVED"; then log "Restored HA auto-rebalance ($CRS_SAVED)"
+  else notify "Proxmox upgrade" "Could not restore the datacenter crs setting; set it back to: $CRS_SAVED" 1; fi
+  CRS_SAVED=""
+}
+
 pbs_idle() { # prints running tasks; returns 1 while any are running
   local n
   n=$(on pbs "proxmox-backup-manager task list --output-format json" | python3 -c 'import json,sys; t=json.load(sys.stdin); print(len(t)); [print(x.get("worker_type"), x.get("worker_id")) for x in t]')
@@ -408,7 +437,10 @@ for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$
 
 [ "$DRY_RUN" = 1 ] && log "DRY RUN: checking and planning only"
 notify "Proxmox upgrade" "Starting rolling upgrade: ${ORDER[*]}"
+trap restore_rebalance EXIT
+pause_rebalance
 for node in "${ORDER[@]}"; do upgrade_node "$node"; done
+restore_rebalance # PBS doesn't need it paused; this lets HA move the wings back
 [ -n "${PBS_ADDR:-}" ] && upgrade_pbs
 [ "$DRY_RUN" = 1 ] && log "Dry run finished" && exit 0
 if [ ${#UPGRADED[@]} -gt 0 ]; then
