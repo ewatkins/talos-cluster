@@ -42,8 +42,10 @@ spec:
     branchPlanner:
       enabled: true
       # How often to poll GitHub for PRs, and to refetch each PR's branch.
-      pollingInterval: 1m
-      sourceInterval: 2m
+      # It shares the bot App's 5000 requests/hour with Renovate; polling every
+      # minute for three stacks exhausted it and aborted Renovate runs.
+      pollingInterval: 5m
+      sourceInterval: 5m
       resources:
         requests:
           cpu: 10m
