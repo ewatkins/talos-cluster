@@ -1,27 +1,35 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
-# Rolling Proxmox VE upgrade (proxmox/rolling-upgrade). The script runs on pve01
-# and works through pve03, pve02 and then pve01, one node at a time; see the
-# script header for the steps. Scheduling uses a one-shot systemd timer on pve01,
-# so nothing here has to stay running.
+# Rolling Proxmox VE upgrade (proxmox/rolling-upgrade). The script runs on the
+# Proxmox Backup Server VM, outside the cluster, and works through pve03, pve02
+# and pve01 one node at a time over SSH; see the script header for the steps.
+# Scheduling uses a one-shot systemd timer on PBS, so nothing here has to stay
+# running.
 
 vars:
-  PVE_HOST: root@192.168.30.10 # pve01
+  PVE_HOST: root@192.168.60.45 # PBS, the orchestrator
+  CLUSTER_HOST: root@192.168.30.10 # pve01, to authorize PBS's key cluster-wide
+  NODE_ADDRS: 192.168.30.10 192.168.30.20 192.168.30.30
   SRC_DIR: "{{.ROOT_DIR}}/proxmox/rolling-upgrade"
   UNIT: pve-rolling-upgrade
   TIMER: pve-rolling-upgrade-at
 
 tasks:
   install:
-    desc: Install or update the rolling-upgrade script and its credentials on pve01
+    desc: Install or update the rolling-upgrade script and its credentials on PBS
     summary: |
-      Copies the script and units, then writes /etc/pve-rolling-upgrade/env with
-      the Pushover keys (Bitwarden secret "pushover") and the read-only
+      Copies the script and unit to PBS and gives PBS an SSH key that is
+      authorized as root on every node (the cluster shares
+      /etc/pve/priv/authorized_keys). Then writes /etc/pve-rolling-upgrade/env
+      with the Pushover keys (Bitwarden secret "pushover") and the read-only
       proxmox-node-reader service-account token from the cluster.
     cmds:
       - scp -q {{.SRC_DIR}}/pve-rolling-upgrade {{.PVE_HOST}}:/usr/local/sbin/pve-rolling-upgrade
-      - scp -q {{.SRC_DIR}}/{{.UNIT}}.service {{.SRC_DIR}}/{{.UNIT}}-verify.service {{.PVE_HOST}}:/etc/systemd/system/
+      - scp -q {{.SRC_DIR}}/{{.UNIT}}.service {{.PVE_HOST}}:/etc/systemd/system/
+      - ssh {{.PVE_HOST}} 'test -f /root/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N "" -C pve-rolling-upgrade@pbs -f /root/.ssh/id_ed25519'
+      - ssh {{.PVE_HOST}} cat /root/.ssh/id_ed25519.pub | ssh {{.CLUSTER_HOST}} 'read -r k; grep -qxF "$k" /etc/pve/priv/authorized_keys || echo "$k" >> /etc/pve/priv/authorized_keys'
+      - ssh {{.PVE_HOST}} 'for a in {{.NODE_ADDRS}}; do ssh-keygen -F $a >/dev/null || ssh-keyscan -q -t ed25519 $a >> /root/.ssh/known_hosts; done; for a in {{.NODE_ADDRS}}; do ssh -o BatchMode=yes -n root@$a true || exit 1; done'
       - ssh {{.PVE_HOST}} 'chmod 755 /usr/local/sbin/pve-rolling-upgrade && install -d -m 700 /etc/pve-rolling-upgrade'
       - kubectl -n kube-system get secret proxmox-node-reader -o jsonpath='{.data.ca\.crt}' | base64 -d | ssh {{.PVE_HOST}} 'cat > /etc/pve-rolling-upgrade/k8s-ca.crt'
       - |
@@ -34,7 +42,7 @@ tasks:
           echo "K8S_API=https://192.168.40.10:6443"
           echo "K8S_TOKEN=$token"
         } | ssh {{.PVE_HOST}} 'umask 077; cat > /etc/pve-rolling-upgrade/env'
-      - ssh {{.PVE_HOST}} 'systemctl daemon-reload && systemctl enable -q {{.UNIT}}-verify.service'
+      - ssh {{.PVE_HOST}} systemctl daemon-reload
     preconditions:
       - { msg: "Missing ~/.secure/bws.token", sh: "test -f ~/.secure/bws.token" }
       - { msg: "proxmox-node-reader token not found; has Flux applied it?", sh: "kubectl -n kube-system get secret proxmox-node-reader -o jsonpath='{.data.token}' | grep -q ." }
@@ -46,7 +54,7 @@ tasks:
   schedule:
     desc: 'Schedule one rolling upgrade [at="tomorrow 04:00" | at="2026-12-13 04:00"]'
     summary: |
-      `at` is anything GNU date understands, in pve01's local time (Central).
+      `at` is anything GNU date understands, in PBS's local time (Central).
       Runs once; `task proxmox:cancel` removes it.
     vars:
       at: '{{.at | default "tomorrow 04:00"}}'
@@ -56,7 +64,7 @@ tasks:
         [ $(date -d "$ts" +%s) -gt $(date +%s) ] || { echo "$ts is in the past"; exit 1; }
         systemctl stop {{.TIMER}}.timer 2>/dev/null || true
         systemd-run -q --unit={{.TIMER}} --on-calendar="$ts" --timer-property=AccuracySec=1s systemctl start --no-block {{.UNIT}}.service
-        echo "Rolling upgrade scheduled for $ts $(date +%Z) on pve01"'
+        echo "Rolling upgrade scheduled for $ts $(date +%Z) on PBS"'
 
   now:
     desc: Start a rolling upgrade right away
@@ -67,7 +75,7 @@ tasks:
     desc: Show the scheduled run, if any, and the last run's result
     cmd: |
       ssh {{.PVE_HOST}} 'systemctl list-timers --all --no-pager {{.TIMER}}.timer | head -2
-        echo; systemctl status --no-pager --lines=15 {{.UNIT}}.service {{.UNIT}}-verify.service || true'
+        echo; systemctl status --no-pager --lines=15 {{.UNIT}}.service || true'
 
   cancel:
     desc: Cancel a scheduled rolling upgrade (does not stop one that is already running)
@@ -75,4 +83,4 @@ tasks:
 
   logs:
     desc: Follow the rolling upgrade's log
-    cmd: ssh {{.PVE_HOST}} journalctl -f -n 100 -u {{.UNIT}}.service -u {{.UNIT}}-verify.service
+    cmd: ssh {{.PVE_HOST}} journalctl -f -n 100 -u {{.UNIT}}.service

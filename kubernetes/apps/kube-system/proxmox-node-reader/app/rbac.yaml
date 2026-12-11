@@ -1,7 +1,7 @@
 ---
 # Read-only access to Node objects for the rolling Proxmox upgrade
 # (proxmox/rolling-upgrade), which waits for every node to be Ready before
-# moving on. `task proxmox:install` copies the token to pve01.
+# moving on. `task proxmox:install` copies the token to PBS.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

@@ -1,7 +1,7 @@
 [Unit]
 Description=Rolling Proxmox VE upgrade, one node at a time
 Documentation=https://github.com/ewatkins/talos-cluster/tree/main/proxmox/rolling-upgrade
-After=network-online.target pve-cluster.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
