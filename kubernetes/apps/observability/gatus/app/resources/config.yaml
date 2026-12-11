@@ -66,3 +66,53 @@ endpoints:
         minimum-reminder-interval: 4h
         provider-override:
           priority: 1
+  # Proxmox hosts and the backup server, by their web UI. The rolling upgrade
+  # (proxmox/rolling-upgrade) mutes these while it reboots them.
+  - name: pve01
+    group: Infrastructure
+    url: https://pve01.ewatkins.dev:8006
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 240h"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
+  - name: pve02
+    group: Infrastructure
+    url: https://pve02.ewatkins.dev:8006
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 240h"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
+  - name: pve03
+    group: Infrastructure
+    url: https://pve03.ewatkins.dev:8006
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 240h"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
+  - name: pbs
+    group: Infrastructure
+    url: https://pbs.ewatkins.dev:8007
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 240h"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
