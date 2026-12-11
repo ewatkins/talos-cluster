@@ -33,7 +33,8 @@ tasks:
       token (~/.secure/proxmox-pushover.token, else Bitwarden
       "pushover-proxmox-upgrade", else the shared one in "pushover"),
       the Grafana service-account token for muting alerts during a run
-      ("grafana-proxmox-upgrade", optional), and the proxmox-upgrade
+      (~/.secure/grafana-proxmox-upgrade.token, else Bitwarden
+      "grafana-proxmox-upgrade"; optional), and the proxmox-upgrade
       Kubernetes service-account token (cordon, evict, node status).
     cmds:
       - ssh {{.ORCH_HOST}} 'install -d -m 700 {{.DIR}}/build {{.DIR}}/config {{.DIR}}/state && rm -f {{.DIR}}/run.sh {{.DIR}}/config/args'
@@ -70,7 +71,9 @@ tasks:
         # pushover-proxmox-upgrade, else the shared (Gatus) app token.
         app=$(tr -d '[:space:]' < ~/.secure/proxmox-pushover.token 2>/dev/null || true)
         app=${app:-$(bw pushover-proxmox-upgrade)}
-        grafana=$(bw grafana-proxmox-upgrade) # Grafana service-account token for silences
+        # Grafana service-account token for silences: ~/.secure first, then Bitwarden.
+        grafana=$(tr -d '[:space:]' < ~/.secure/grafana-proxmox-upgrade.token 2>/dev/null || true)
+        grafana=${grafana:-$(bw grafana-proxmox-upgrade)}
         token=$(kubectl -n kube-system get secret proxmox-upgrade -o jsonpath='{.data.token}' | base64 -d)
         {
           echo "PUSHOVER_TOKEN=${app:-$(jq -r .PUSHOVER_TOKEN <<<"$pushover")}"
