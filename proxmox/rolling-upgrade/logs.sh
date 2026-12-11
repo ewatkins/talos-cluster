@@ -23,7 +23,7 @@ DIR=/mnt/user/appdata/pve-rolling-upgrade/logs
 runs() {
   # shellcheck disable=SC2016
   ssh -n -o BatchMode=yes "$HOST" 'cd '"$DIR"' 2>/dev/null || exit 0
-    running=$(docker ps -q --filter name=^Upgrade-Orchestrator$)
+    running=$(docker exec Upgrade-Orchestrator orchestrator busy 2>/dev/null && echo 1)
     newest=$(ls -1t *.log 2>/dev/null | head -1)
     for f in $(ls -1t *.log 2>/dev/null); do
       case $f in *-dry-run.log) kind="dry run" ;; *) kind="upgrade" ;; esac

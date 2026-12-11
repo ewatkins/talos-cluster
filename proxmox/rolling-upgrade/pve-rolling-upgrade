@@ -2,7 +2,7 @@
 # Rolling Proxmox VE upgrade: one node at a time, never touching the next node
 # until the last one is back and Kubernetes is healthy again.
 #
-# Runs in a short-lived container on caspian (Unraid), outside the cluster, so
+# Runs in the Upgrade-Orchestrator container on caspian (Unraid), outside the cluster, so
 # it never reboots itself (see Dockerfile and `task proxmox:install`). It drives
 # the nodes over SSH: Proxmox commands (pvesh, ha-manager) run on whichever node
 # isn't being upgraded. For each node, in ORDER:
@@ -47,7 +47,7 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30)
 CTL=${ORDER[0]} # node that runs pvesh/ha-manager; never the one being upgraded
 
 log() { echo "[$(date '+%F %T')] $*"; }
-# Progress from inside $(...) captures goes to stderr; run.sh logs both streams.
+# Progress from inside $(...) captures goes to stderr; the orchestrator logs both streams.
 progress() { log "$@" >&2; }
 dur() { if [ "$1" -ge 60 ]; then printf '%dm%02ds' $(($1 / 60)) $(($1 % 60)); else printf '%ds' "$1"; fi; }
 
