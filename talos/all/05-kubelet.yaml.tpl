@@ -35,4 +35,5 @@ machine:
       imageGCHighThresholdPercent: 70
       imageGCLowThresholdPercent: 60
   nodeLabels:
-    topology.kubernetes.io/zone: homelab
+    # The Proxmox host (pve01/02/03); see data.pve in topf.yaml.
+    topology.kubernetes.io/zone: {{ .Node.Data.pve }}
