@@ -2,10 +2,10 @@
 # Rolling Proxmox VE upgrade: one node at a time, never touching the next node
 # until the last one is back and Kubernetes is healthy again.
 #
-# Runs on the Proxmox Backup Server VM (installed by `task proxmox:install`),
-# which lives on Unraid, outside the cluster, so it never reboots itself. It
-# drives the nodes over SSH: Proxmox commands (pvesh, ha-manager) run on
-# whichever node isn't being upgraded. For each node, in ORDER:
+# Runs in a short-lived container on caspian (Unraid), outside the cluster, so
+# it never reboots itself (see Dockerfile and `task proxmox:install`). It drives
+# the nodes over SSH: Proxmox commands (pvesh, ha-manager) run on whichever node
+# isn't being upgraded. For each node, in ORDER:
 #   1. check the cluster is quorate, HA has no errors and every k8s node is Ready
 #   2. apt-get update; skip the node if nothing is upgradable
 #   3. live-migrate running VMs whose disks are all on shared storage (the
@@ -19,11 +19,16 @@
 # Any failure stops the run and sends a high-priority Pushover message.
 # HA's auto-rebalance moves the wings back afterwards.
 #
+# Then, if PBS_ADDR is set, the Proxmox Backup Server VM gets the same
+# treatment: wait for its running tasks to finish, dist-upgrade, reboot, and
+# wait for it to come back.
+#
 # Usage: pve-rolling-upgrade [--dry-run]
 set -uo pipefail
 
-CONF_DIR=/etc/pve-rolling-upgrade
-# PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN; CA in k8s-ca.crt
+CONF_DIR=${CONF_DIR:-/config}
+# env: PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN, optional PBS_ADDR.
+# Also k8s-ca.crt, and the SSH key and known_hosts for the nodes and PBS.
 # shellcheck disable=SC1091
 [ -f "$CONF_DIR/env" ] && . "$CONF_DIR/env"
 
@@ -34,6 +39,8 @@ for kv in ${PVE_NODES:-pve01=192.168.30.10 pve02=192.168.30.20 pve03=192.168.30.
 NODE_TIMEOUT=${NODE_TIMEOUT:-1500}    # seconds for a node to reboot and settle
 MIGRATE_TIMEOUT=${MIGRATE_TIMEOUT:-600}
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30)
+[ -f "$CONF_DIR/id_ed25519" ] && SSH+=(-i "$CONF_DIR/id_ed25519")
+[ -f "$CONF_DIR/known_hosts" ] && SSH+=(-o "UserKnownHostsFile=$CONF_DIR/known_hosts" -o StrictHostKeyChecking=yes)
 CTL=${ORDER[0]} # node that runs pvesh/ha-manager; never the one being upgraded
 
 log() { echo "[$(date '+%F %T')] $*"; }
@@ -48,7 +55,7 @@ notify() { # title message [priority]
 
 fail() { notify "Proxmox upgrade stopped" "$*" 1; exit 1; }
 
-on() { # node command...: run on a node as root
+on() { # node command...: run on a node (or "pbs") as root
   local n=$1; shift
   "${SSH[@]}" -n "root@${ADDR[$n]}" "$*"
 }
@@ -245,6 +252,33 @@ upgrade_node() {
   notify "Proxmox upgrade" "$node done: $(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
 }
 
+upgrade_pbs() {
+  local pkgs boot out
+  log "=== pbs"
+  on pbs "apt-get update -qq" >/dev/null 2>&1 || fail "PBS: apt-get update failed"
+  pkgs=$(on pbs "apt list --upgradable 2>/dev/null | grep -c /")
+  if [ "${pkgs:-0}" -eq 0 ]; then log "pbs: up to date, skipping"; return; fi
+  log "pbs: $pkgs packages to upgrade"
+  [ "$DRY_RUN" = 1 ] && return
+  # Don't cut off a verify, prune or garbage collection; wait up to 2 hours.
+  out=$(wait_for 7200 "PBS tasks to finish" pbs_idle) || fail "PBS: $out"
+  out=$(on pbs "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
+    || fail "PBS: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
+  boot=$(on pbs "cat /proc/sys/kernel/random/boot_id")
+  on pbs "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &"
+  out=$(wait_for 900 "PBS to reboot" rebooted pbs "$boot") || fail "PBS: $out"
+  out=$(wait_for 300 "PBS API" on pbs "systemctl is-active -q proxmox-backup-proxy && proxmox-backup-manager versions >/dev/null") \
+    || fail "PBS: $out"
+  UPGRADED+=(pbs)
+  notify "Proxmox upgrade" "PBS done: $(on pbs "proxmox-backup-manager versions | head -1")"
+}
+
+pbs_idle() { # prints running tasks; returns 1 while any are running
+  local n
+  n=$(on pbs "proxmox-backup-manager task list --output-format json" | python3 -c 'import json,sys; t=json.load(sys.stdin); print(len(t)); [print(x.get("worker_type"), x.get("worker_id")) for x in t]')
+  [ "$(head -1 <<<"$n")" = 0 ] || { tail -n +2 <<<"$n" | xargs; return 1; }
+}
+
 DRY_RUN=0
 UPGRADED=()
 PLANNED=()
@@ -255,6 +289,7 @@ case "${1:-}" in
 esac
 
 for n in "${ORDER[@]}"; do [ -n "${ADDR[$n]:-}" ] || { echo "no address for $n in PVE_NODES"; exit 2; }; done
+[ -n "${PBS_ADDR:-}" ] && ADDR[pbs]=$PBS_ADDR
 exec 9>/run/pve-rolling-upgrade.lock
 flock -n 9 || { echo "already running"; exit 1; }
 for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$f"; exit 2; }; done
@@ -262,9 +297,10 @@ for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$
 [ "$DRY_RUN" = 1 ] && log "DRY RUN: checking and planning only"
 notify "Proxmox upgrade" "Starting rolling upgrade: ${ORDER[*]}"
 for node in "${ORDER[@]}"; do upgrade_node "$node"; done
+[ -n "${PBS_ADDR:-}" ] && upgrade_pbs
 [ "$DRY_RUN" = 1 ] && log "Dry run finished" && exit 0
 if [ ${#UPGRADED[@]} -gt 0 ]; then
-  notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}. Every node is back and Kubernetes is Ready."
+  notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}. Everything is back and Kubernetes is Ready."
 else
   notify "Proxmox upgrade finished" "Every node was already up to date."
 fi
