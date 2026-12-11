@@ -67,10 +67,11 @@ colorize() { # log lines on stdin
       if (msg ~ /^=== /) { h = substr(msg, 5); rule = ""; for (i = length(h); i < 40; i++) rule = rule "─"; printf "\n%s%s── %s %s%s\n", c, b, h, rule, x; next }
       col = ""
       if (msg ~ /stopped|FAIL|[Ee]rror|failed|timed out/) col = r b
-      else if (msg ~ /finished|upgraded| after |passed|service up/) col = g
+      else if (msg ~ /incomplete|still draining/)          col = y
+      else if (msg ~ /finished|upgraded| after |passed|service up|uncordoned/) col = g
       else if (msg ~ /^NOTIFY:/)                          col = m
       else if (msg ~ /^DRY RUN|packages to upgrade|will restart|[Ww]aiting/) col = y
-      else if (msg ~ /^Migrating|[Rr]eboot/)              col = bl
+      else if (msg ~ /^Migrating|[Rr]eboot|draining/)     col = bl
       printf "%s%s%s  %s%s%s\n", d, ts, x, col, msg, x
     }'
 }

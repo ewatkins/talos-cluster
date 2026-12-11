@@ -11,8 +11,10 @@
 #   3. live-migrate running VMs whose disks are all on shared storage (the
 #      wings); VMs pinned with HA auto-rebalance 0 (the Talos control planes)
 #      stay and reboot with the node
-#   4. apt-get dist-upgrade, then reboot. Talos VMs get an ACPI shutdown, which
-#      Talos turns into a cordon + drain, and it uncordons itself on boot
+#   4. apt-get dist-upgrade; cordon the Talos nodes on this host (zone label)
+#      and evict their pods, honouring PDBs, for up to DRAIN_TIMEOUT; reboot.
+#      (Proxmox only gives HA VMs 60s to shut down, too short for Talos's own
+#      drain.) They're uncordoned once their VMs are running again
 #   5. wait for the node to rejoin and for its VMs to be running again (HA
 #      starts its own; anything else that was running is started here), then
 #      wait for every k8s node to be Ready
@@ -38,6 +40,7 @@ declare -A ADDR
 for kv in ${PVE_NODES:-pve01=192.168.30.10 pve02=192.168.30.20 pve03=192.168.30.30}; do ADDR[${kv%%=*}]=${kv#*=}; done
 NODE_TIMEOUT=${NODE_TIMEOUT:-1500}    # seconds for a node to reboot and settle
 MIGRATE_TIMEOUT=${MIGRATE_TIMEOUT:-600}
+DRAIN_TIMEOUT=${DRAIN_TIMEOUT:-600}   # seconds to drain a host's Talos nodes before rebooting anyway
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30)
 [ -f "$CONF_DIR/id_ed25519" ] && SSH+=(-i "$CONF_DIR/id_ed25519")
 [ -f "$CONF_DIR/known_hosts" ] && SSH+=(-o "UserKnownHostsFile=$CONF_DIR/known_hosts" -o StrictHostKeyChecking=yes)
@@ -229,6 +232,10 @@ settle() { # node t0 vmids...
     out=$(wait_for 300 "VMs on $node" all_running "$node" "$@") || fail "$node: $out"
   }
   [ $# -gt 0 ] && log "$node: VMs running again after $(dur $((SECONDS - t0))): $*"
+  if [ -n "$KNODES" ]; then
+    kube uncordon $KNODES || fail "$node: could not uncordon $KNODES"
+    log "$node: uncordoned $KNODES"
+  fi
   out=$(wait_for "$NODE_TIMEOUT" "Kubernetes nodes Ready" k8s_ok) || fail "After $node: $out"
   log "$node: Kubernetes nodes Ready after $(dur $((SECONDS - t0)))"
 }
@@ -250,13 +257,29 @@ upgrade_node() {
     stay=$(xargs <<<"$stay")
   fi
   log "$node: VMs that will restart with the node: ${stay:-none}"
-  [ "$DRY_RUN" = 1 ] && return
+  KNODES=$(kube zone "$node") || fail "$node: could not list its Kubernetes nodes"
+  if [ "$DRY_RUN" = 1 ]; then
+    [ -n "$KNODES" ] && log "$node: would drain Kubernetes nodes $KNODES ($(kube count $KNODES) pods)"
+    return
+  fi
 
   log "$node: running apt-get dist-upgrade"
   out=$(on "$node" "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
     || fail "$node: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
   log "$node: upgraded to $(on "$node" "pveversion")"
 
+  # Drain before the reboot: Proxmox gives HA VMs only 60s to shut down, too
+  # little for Talos to drain them itself while honouring PDBs.
+  if [ -n "$KNODES" ]; then
+    log "$node: draining Kubernetes nodes $KNODES"
+    local td=$SECONDS
+    kube cordon $KNODES || fail "$node: could not cordon $KNODES"
+    if out=$(kube drain "$DRAIN_TIMEOUT" $KNODES); then
+      log "$node: drained $KNODES after $(dur $((SECONDS - td)))"
+    else
+      log "$node: drain incomplete after $(dur $((SECONDS - td))), rebooting anyway: $out"
+    fi
+  fi
   boot=$(on "$node" "cat /proc/sys/kernel/random/boot_id")
   log "$node: rebooting"
   local t0=$SECONDS
@@ -299,6 +322,68 @@ upgrade_pbs() {
   notify "Proxmox upgrade" "PBS done: $(on pbs "proxmox-backup-manager versions | head -1")"
 }
 
+# Kubernetes helper for the drain. The Talos nodes on a Proxmox host are the
+# ones whose topology.kubernetes.io/zone is that host (see talos/topf.yaml).
+#   kube zone <pve-node>          node names in that zone
+#   kube cordon|uncordon <nodes>
+#   kube count <nodes>            pods a drain would evict
+#   kube drain <timeout> <nodes>  evict (honouring PDBs) until the nodes are empty
+kube() {
+  K8S_API=$K8S_API K8S_TOKEN=$K8S_TOKEN python3 - "$CONF_DIR/k8s-ca.crt" "$@" <<'EOF'
+import json, os, ssl, sys, time, urllib.error, urllib.parse, urllib.request
+ca, cmd, args = sys.argv[1], sys.argv[2], sys.argv[3:]
+ctx = ssl.create_default_context(cafile=ca)
+def req(method, path, body=None, ctype="application/json"):
+    r = urllib.request.Request(os.environ["K8S_API"] + path, method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": "Bearer " + os.environ["K8S_TOKEN"], "Content-Type": ctype})
+    try:
+        with urllib.request.urlopen(r, context=ctx, timeout=20) as f: return f.status, json.load(f)
+    except urllib.error.HTTPError as e: return e.code, None
+def evictable(nodes):
+    out = []
+    for n in nodes:
+        code, d = req("GET", "/api/v1/pods?fieldSelector=" + urllib.parse.quote("spec.nodeName=" + n))
+        if code != 200: sys.exit(f"listing pods on {n}: HTTP {code}")
+        for p in d["items"]:
+            m = p["metadata"]
+            if any(o.get("kind") == "DaemonSet" for o in m.get("ownerReferences") or []): continue
+            if "kubernetes.io/config.mirror" in (m.get("annotations") or {}): continue
+            if p["status"].get("phase") in ("Succeeded", "Failed"): continue
+            out.append((m["namespace"], m["name"]))
+    return out
+def log(msg): print(time.strftime("[%F %T] ") + msg, file=sys.stderr, flush=True)
+if cmd == "zone":
+    code, d = req("GET", "/api/v1/nodes?labelSelector=" + urllib.parse.quote("topology.kubernetes.io/zone=" + args[0]))
+    if code != 200: sys.exit(f"listing nodes: HTTP {code}")
+    print(" ".join(sorted(n["metadata"]["name"] for n in d["items"])))
+elif cmd in ("cordon", "uncordon"):
+    for n in args:
+        code, _ = req("PATCH", "/api/v1/nodes/" + n, {"spec": {"unschedulable": cmd == "cordon"}}, "application/merge-patch+json")
+        if code != 200: sys.exit(f"{cmd} {n}: HTTP {code}")
+elif cmd == "count":
+    print(len(evictable(args)))
+elif cmd == "drain":
+    timeout, nodes = int(args[0]), args[1:]
+    start = time.time(); next_note = start + 60
+    while True:
+        left = evictable(nodes)
+        if not left: sys.exit(0)
+        blocked = set()
+        for ns, name in left:
+            code, _ = req("POST", f"/api/v1/namespaces/{ns}/pods/{name}/eviction",
+                {"apiVersion": "policy/v1", "kind": "Eviction", "metadata": {"name": name, "namespace": ns}})
+            if code == 429: blocked.add(f"{ns}/{name}")  # a PDB says not yet
+        if time.time() - start > timeout:
+            print(f"{len(left)} pods left" + (", held by PDBs: " + " ".join(sorted(blocked)) if blocked else ""))
+            sys.exit(1)
+        if time.time() >= next_note:
+            log(f"still draining {' '.join(nodes)}: {len(left)} pods left" + (f", {len(blocked)} held by PDBs: " + " ".join(sorted(blocked)[:5]) if blocked else ""))
+            next_note = time.time() + 60
+        time.sleep(5)
+EOF
+}
+
 pbs_idle() { # prints running tasks; returns 1 while any are running
   local n
   n=$(on pbs "proxmox-backup-manager task list --output-format json" | python3 -c 'import json,sys; t=json.load(sys.stdin); print(len(t)); [print(x.get("worker_type"), x.get("worker_id")) for x in t]')
@@ -308,6 +393,7 @@ pbs_idle() { # prints running tasks; returns 1 while any are running
 DRY_RUN=0
 UPGRADED=()
 PLANNED=()
+KNODES=""
 case "${1:-}" in
   --dry-run) DRY_RUN=1 ;;
   "") ;;

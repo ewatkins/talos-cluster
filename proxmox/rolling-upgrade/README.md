@@ -11,8 +11,12 @@ and sends a high-priority Pushover alert.
 
 The Talos VMs stay put and restart with their node: the workers can't move
 (iGPU), and the control planes are pinned with HA `auto-rebalance 0` so etcd
-never has two members on one host. Their ACPI shutdown makes Talos cordon and
-drain the node, and Talos uncordons it on boot.
+never has two members on one host. Before the reboot the
+upgrade cordons that host's Talos nodes (their `topology.kubernetes.io/zone` is
+the Proxmox host) and evicts their pods through the Eviction API, so PDBs are
+honoured, for up to 10 minutes (`DRAIN_TIMEOUT`). It then reboots anyway, and
+uncordons the nodes once their VMs are back. Proxmox gives an HA VM only 60
+seconds to shut down, too little for Talos to drain itself.
 
 ```sh
 task proxmox:install                    # build and create the container on caspian; key and credentials
@@ -30,9 +34,9 @@ collection) to finish.
 Everything lives in `/mnt/user/appdata/pve-rolling-upgrade` on caspian: the
 image build context, `run.sh`, `config/` (env, Kubernetes CA, SSH key and
 known_hosts; mounted read-only) and `logs/`. The SSH key is authorized as root
-on the nodes (`/etc/pve/priv/authorized_keys`) and on PBS. The Ready checks use
-the read-only `proxmox-node-reader` service account
-(`kubernetes/apps/kube-system/proxmox-node-reader`).
+on the nodes (`/etc/pve/priv/authorized_keys`) and on PBS. Kubernetes access
+(node status, cordon, evict) is the `proxmox-upgrade` service account
+(`kubernetes/apps/kube-system/proxmox-upgrade`).
 
 `install` creates the stopped `Upgrade-Orchestrator` container (it shows in
 Unraid's Docker tab with the Proxmox icon), and each run `docker start`s it. Docker can't change a

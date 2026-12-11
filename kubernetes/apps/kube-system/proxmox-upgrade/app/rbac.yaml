@@ -1,0 +1,46 @@
+---
+# Kubernetes access for the rolling Proxmox upgrade (proxmox/rolling-upgrade).
+# It waits for every node to be Ready, and before rebooting a Proxmox host it
+# cordons that host's Talos nodes and evicts their pods (honouring PDBs), then
+# uncordons them once they're back. `task proxmox:install` copies the token to
+# caspian.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: proxmox-upgrade
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: proxmox-upgrade
+  annotations:
+    kubernetes.io/service-account.name: proxmox-upgrade
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: proxmox-upgrade
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods/eviction"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: proxmox-upgrade
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: proxmox-upgrade
+subjects:
+  - kind: ServiceAccount
+    name: proxmox-upgrade
+    namespace: kube-system
