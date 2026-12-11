@@ -12,7 +12,8 @@
 # and container restarts. A run that comes due more than GRACE seconds late
 # (caspian was off at 4am) is skipped with a Pushover message rather than
 # started outside the maintenance window. Logs go to /logs, one file per run;
-# the last 20 are kept.
+# the last 20 are kept. If the container stops mid-run, the next start says so
+# with a high-priority Pushover message.
 set -uo pipefail
 
 STATE=${STATE:-/state}
@@ -21,17 +22,19 @@ CONF_DIR=${CONF_DIR:-/config}
 GRACE=${GRACE:-3600}
 LOCK=/run/pve-rolling-upgrade.lock # the same lock pve-rolling-upgrade takes
 SCHEDULE=$STATE/schedule           # "<epoch> [args]"
+RUNNING=$STATE/running             # the log of the run in progress; left behind if it's killed
 
 say() { echo "[$(date '+%F %T')] $*"; }
 
 busy() { ! flock -n "$LOCK" true 2>/dev/null; }
 
-pushover() { # title message
+pushover() { # title message [priority]
   # shellcheck disable=SC1091
   ( [ -f "$CONF_DIR/env" ] && . "$CONF_DIR/env"
     [ -n "${PUSHOVER_TOKEN:-}" ] || exit 0
     curl -s -m 20 --form-string "token=$PUSHOVER_TOKEN" --form-string "user=$PUSHOVER_USER_KEY" \
-      --form-string "title=$1" --form-string "message=$2" https://api.pushover.net/1/messages.json >/dev/null )
+      --form-string "title=$1" --form-string "message=$2" --form-string "priority=${3:-0}" \
+      https://api.pushover.net/1/messages.json >/dev/null )
 }
 
 run() { # args for pve-rolling-upgrade
@@ -41,8 +44,10 @@ run() { # args for pve-rolling-upgrade
   log="$LOGS/$(date +%F-%H%M%S)${1:+-dry-run}.log"
   # The log file, the caller (docker exec) and the container's own log, which
   # Unraid's Docker tab shows.
+  echo "$log" >"$RUNNING"
   /usr/local/bin/pve-rolling-upgrade "$@" 2>&1 | tee -a "$log" /proc/1/fd/1 2>/dev/null
   status=${PIPESTATUS[0]}
+  rm -f "$RUNNING"
   ls -1t "$LOGS"/*.log 2>/dev/null | tail -n +21 | xargs -r rm -f # keep the last 20
   return "$status"
 }
@@ -60,6 +65,14 @@ show_schedule() {
 daemon() {
   mkdir -p "$STATE" "$LOGS"
   trap 'say "Stopping"; exit 0' TERM INT
+  if [ -s "$RUNNING" ]; then # the container stopped while a run was going
+    local was
+    was=$(cat "$RUNNING")
+    rm -f "$RUNNING"
+    echo "[$(date '+%F %T')] Proxmox upgrade stopped: interrupted (the container or caspian restarted)" >>"$was"
+    say "The run logged in $was was interrupted"
+    pushover "Proxmox upgrade interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade." 1
+  fi
   say "Upgrade-Orchestrator idle; $(show_schedule)"
   local at args now
   while :; do
