@@ -47,6 +47,15 @@ spec:
                 constraints:
                   - DoNotSchedule
                   - ScheduleAnyway
+                # Not the Crunchy Postgres instances: their data is on
+                # openebs-hostpath, so an evicted one comes back on the same
+                # node and the zone skew never improves. nodeFit doesn't see
+                # PV node affinity, so this evicted a PG17 replica every ~5
+                # minutes. Move a replica by rebuilding it instead.
+                labelSelector:
+                  matchExpressions:
+                    - key: postgres-operator.crunchydata.com/data
+                      operator: DoesNotExist
           plugins:
             balance:
               enabled:
