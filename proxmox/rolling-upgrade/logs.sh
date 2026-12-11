@@ -67,8 +67,12 @@ header() { # list line: file|started|kind|result|detail
   printf '%s╰─%s %s%s%s\n\n' "$C" "$X" "$D" "$f" "$X"
 }
 
+# mawk (Debian/Ubuntu's default awk) buffers piped input, which stalls follow.
+AWK_LIVE=()
+awk -W version 2>&1 | grep -q mawk && AWK_LIVE=(-W interactive)
+
 colorize() { # log lines on stdin
-  awk -v b="$B" -v d="$D" -v r="$R" -v g="$G" -v y="$Y" -v bl="$BL" -v m="$M" -v c="$C" -v x="$X" '
+  awk "${AWK_LIVE[@]}" -v b="$B" -v d="$D" -v r="$R" -v g="$G" -v y="$Y" -v bl="$BL" -v m="$M" -v c="$C" -v x="$X" '
     {
       ts = ""; msg = $0
       if (match($0, /^\[[0-9-]+ [0-9:]+\] /)) { ts = substr($0, 13, 8); msg = substr($0, RLENGTH + 1) }
@@ -80,7 +84,7 @@ colorize() { # log lines on stdin
       else if (msg ~ /^NOTIFY:/)                          col = m
       else if (msg ~ /^DRY RUN|packages to upgrade|will restart|[Ww]aiting/) col = y
       else if (msg ~ /^Migrating|[Rr]eboot|draining/)     col = bl
-      printf "%s%s%s  %s%s%s\n", d, ts, x, col, msg, x
+      printf "%s%s%s  %s%s%s\n", d, ts, x, col, msg, x; fflush()
     }'
 }
 
@@ -96,6 +100,25 @@ list=$(runs)
 [ -n "$list" ] || { echo "No runs logged yet on caspian."; exit 0; }
 
 pick_by_number() { sed -n "${1}p" <<<"$list"; }
+
+# Follow a log live, reconnecting when SSH drops. A run reboots the nodes
+# this connection may be routed through (or the pod it runs from), so resume
+# from the next unseen line rather than dying. Ctrl-C to stop.
+follow() { # file
+  local f=$1 next=0 line
+  while :; do
+    # First connect: the last 100 lines. The remote prints the line it
+    # starts from, so the count below stays an absolute line number.
+    while IFS= read -r line; do
+      case $line in '#START '*) next=${line#\#START }; continue ;; esac
+      printf '%s\n' "$line"; next=$((next + 1))
+    done < <(ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 \
+      "$HOST" "f='$DIR/$f'; s=$next"'; if [ "$s" -eq 0 ]; then s=$(( $(wc -l < "$f") - 99 )); fi
+        [ "$s" -ge 1 ] || s=1; echo "#START $s"; exec tail -n +"$s" -F "$f"' 2>/dev/null)
+    printf '%s\n' "${D}-- connection lost; reconnecting --${X}" >&2
+    sleep 3
+  done
+}
 
 select_runs() { # what... -> matching numbered() lines
   local w
@@ -143,8 +166,7 @@ case "${1:-}" in
     [ $# -gt 0 ] || { echo "Usage: logs.sh rm [-y] <N|N-M|file|dry-runs|failed|all>..."; exit 1; }
     delete_runs "$yes" "$@" ;;
   latest) show "$(pick_by_number 1)" ;;
-  follow) l=$(pick_by_number 1); header "$l"
-    ssh -n -o BatchMode=yes "$HOST" "tail -n 100 -F '$DIR/${l%%|*}'" | colorize ;;
+  follow) l=$(pick_by_number 1); header "$l"; follow "${l%%|*}" | colorize ;;
   ''|pick)
     if command -v fzf >/dev/null; then
       out=$(numbered | table | fzf --ansi --multi --header-lines=1 --no-sort --prompt="run> " \
