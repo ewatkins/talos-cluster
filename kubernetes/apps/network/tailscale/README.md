@@ -14,7 +14,8 @@ the home subnets onto the tailnet.
   `/dev/net/tun`, which Talos's default `baseline` PodSecurity blocks.
 - `connector/` — the cluster-scoped `Connector` (applied after the operator's
   CRDs exist, via `dependsOn`), its `subnet-router` `ProxyClass` (metrics and
-  `/healthz` on port 9002), and the Gatus checks against them (`gatus.yaml`:
+  `/healthz` on port 9002, at the fixed ClusterIP `${TAILSCALE_ROUTER}` via
+  `service.yaml`), and the Gatus checks against them (`gatus.yaml`:
   `tailscale` and `tailscale-warnings` in the Infrastructure group).
 
 ## Advertised routes

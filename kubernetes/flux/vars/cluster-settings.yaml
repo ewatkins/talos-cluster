@@ -39,5 +39,9 @@ data:
   # GARAGE
   GARAGE: "192.168.40.140"
 
+  # TAILSCALE: fixed ClusterIP (in-cluster only) for the subnet router's
+  # health/metrics port, from the static band 10.96.0.0-10.96.0.255
+  TAILSCALE_ROUTER: "10.96.0.20"
+
   # CODE-SERVER (http + ssh services share the IP via lb-ipam-sharing-key)
   CODE_SERVER: "192.168.40.145"

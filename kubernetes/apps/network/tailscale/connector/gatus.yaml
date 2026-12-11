@@ -6,8 +6,8 @@
 #   connection, DERP trouble, ...). /healthz stays 200 through those, so the
 #   metric catches a router that's up but can't carry traffic.
 #
-# The Service name carries the operator's suffix for this Connector (c4mcz);
-# recreating the Connector changes it, and these checks fail until updated.
+# They use the fixed ClusterIP of the tailscale-router Service (service.yaml,
+# TAILSCALE_ROUTER in cluster-settings), so DNS isn't part of the check.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -19,7 +19,7 @@ data:
     endpoints:
       - name: tailscale
         group: Infrastructure
-        url: http://ts-home-network-c4mcz-metrics.network.svc.cluster.local:9002/healthz
+        url: http://${TAILSCALE_ROUTER}:9002/healthz
         interval: 1m
         conditions:
           - "[STATUS] == 200"
@@ -31,7 +31,7 @@ data:
             minimum-reminder-interval: 4h
       - name: tailscale-warnings
         group: Infrastructure
-        url: http://ts-home-network-c4mcz-metrics.network.svc.cluster.local:9002/metrics
+        url: http://${TAILSCALE_ROUTER}:9002/metrics
         interval: 5m
         conditions:
           - "[STATUS] == 200"

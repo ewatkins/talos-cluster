@@ -1,0 +1,18 @@
+# The subnet router's health/metrics port (proxyclass.yaml) at a fixed
+# in-cluster IP, for Gatus (gatus.yaml). Selects the proxy pod by the
+# Connector's name, so it keeps working if the operator recreates the
+# StatefulSet under a new generated name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tailscale-router
+spec:
+  type: ClusterIP
+  clusterIP: ${TAILSCALE_ROUTER}
+  selector:
+    tailscale.com/parent-resource: home-network
+    tailscale.com/parent-resource-type: connector
+  ports:
+    - name: metrics
+      port: 9002
+      targetPort: 9002
