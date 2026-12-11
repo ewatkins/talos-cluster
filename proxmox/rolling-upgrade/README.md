@@ -4,10 +4,20 @@ Upgrades pve03, pve02 and then pve01, one node at a time, then the Proxmox
 Backup Server VM. It runs in the always-on `Upgrade-Orchestrator` container on caspian
 (Unraid), outside the cluster, and drives every host over SSH, so it watches every reboot. Before each node it
 checks that the cluster is quorate, HA has no errors and every Kubernetes node
-is Ready. It then live-migrates the VMs on shared storage (the wings), runs
+is Ready, and that the host itself is fit to upgrade: dpkg has nothing left
+half-configured and there's room for a new kernel (300 MB free on `/boot/efi`,
+4 GB on `/`). It then live-migrates the VMs on shared storage (the wings), runs
 `apt-get dist-upgrade` and reboots. It waits for the node, its VMs and
-Kubernetes to come back before touching the next one. Any failure stops the run
-and sends a high-priority Pushover alert.
+Kubernetes to come back before touching the next one, then runs
+`apt-get autoremove --purge` so old kernels don't pile up (Proxmox keeps the
+running and newest ones). Any failure stops the run and sends a high-priority
+Pushover alert.
+
+Every host boots shim → GRUB from its EFI partition, which holds only the boot
+loaders (about 9 MB). Don't install the `systemd-boot` package: nothing boots
+through it, but its kernel-install hooks copy every kernel onto the EFI
+partition. That filled pve02's and PBS's, and pve02's upgrade failed mid-dpkg
+on 2026-12-11.
 
 The Talos VMs stay put and restart with their node: the workers can't move
 (iGPU), and the control planes are pinned with HA `auto-rebalance 0` so etcd
