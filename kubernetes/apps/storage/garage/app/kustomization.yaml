@@ -7,6 +7,7 @@ resources:
   - helmrelease.yaml
   - httproute-s3.yaml
   - service-headless.yaml
+  - pdb.yaml
 configMapGenerator:
   - name: garage-configmap
     files:

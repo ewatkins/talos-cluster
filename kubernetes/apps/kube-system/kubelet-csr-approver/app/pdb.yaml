@@ -1,0 +1,13 @@
+# Lets node drains (Talos shutdown, the rolling Proxmox upgrade) take one
+# replica at a time, so the others keep serving.
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kubelet-csr-approver
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kubelet-csr-approver
+      app.kubernetes.io/name: kubelet-csr-approver
