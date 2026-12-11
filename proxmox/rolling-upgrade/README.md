@@ -26,6 +26,7 @@ task proxmox:schedule at="2026-12-13 04:00"
 task proxmox:status | cancel | now
 task proxmox:logs                       # pick a run and page through its log
 task proxmox:logs -- list | latest | 3 | follow
+task proxmox:logs -- rm 3 | rm 2-5 | rm dry-runs  # asks first; -y to skip
 ```
 
 Before rebooting PBS it waits for PBS's own tasks (verify, prune, garbage
