@@ -75,10 +75,10 @@ daemon() {
     local was
     was=$(cat "$RUNNING")
     rm -f "$RUNNING"
-    echo "[$(date '+%F %T')] Proxmox upgrade stopped: interrupted (the container or caspian restarted)" >>"$was"
+    echo "[$(date '+%F %T')] NOTIFY: Proxmox Upgrades Interrupted: the container or caspian restarted" >>"$was"
     say "The run logged in $was was interrupted"
     /usr/local/bin/pve-rolling-upgrade --unmute 2>&1 | sed "s/^/[$(date '+%F %T')] /" >>"$was"
-    pushover "Proxmox upgrade interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade. Gatus was unmuted; a Grafana silence expires on its own." 1
+    pushover "Proxmox Upgrades Interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade. Gatus was unmuted; a Grafana silence expires on its own." 1
   fi
   say "Upgrade-Orchestrator idle; $(show_schedule)"
   local at args now
@@ -88,7 +88,7 @@ daemon() {
       if [ $((now - at)) -gt "$GRACE" ]; then
         say "Skipped the run due at $(date -d "@$at" '+%F %R'): $(((now - at) / 60)) minutes late"
         gatus --unmute
-        pushover "Proxmox upgrade skipped" "The run scheduled for $(date -d "@$at" '+%F %R') was missed (caspian was down?). Schedule it again with task proxmox:schedule."
+        pushover "Proxmox Upgrades Skipped" "The run scheduled for $(date -d "@$at" '+%F %R') was missed (caspian was down?). Schedule it again with task proxmox:schedule."
       else
         say "Starting the scheduled run"
         # shellcheck disable=SC2086

@@ -31,8 +31,10 @@ runs() {
       started="${s:0:10} ${s:11:2}:${s:13:2}"
       if [ -n "$running" ] && [ "$f" = "$newest" ]; then result="RUNNING"; detail=$(tail -1 "$f" | cut -c23-)
       elif grep -q "Dry run finished" "$f"; then result="ok"; detail="dry run: $(grep -c "packages to upgrade" "$f") hosts with updates"
-      elif l=$(grep "Proxmox upgrade stopped" "$f" | tail -1); [ -n "$l" ]; then result="FAILED"; detail=${l#*stopped: }
-      elif l=$(grep "Proxmox upgrade finished" "$f" | tail -1); [ -n "$l" ]; then result="ok"; detail=${l#*finished: }
+      elif l=$(grep -E "Proxmox upgrade stopped|NOTIFY: (.* Upgrade Failed|Proxmox Upgrades (Stopped|Interrupted)): " "$f" | tail -1); [ -n "$l" ]; then
+        result="FAILED"; detail=${l#*stopped: }; detail=${detail#*NOTIFY: }
+      elif l=$(grep -E "Proxmox upgrade finished|NOTIFY: Proxmox (Upgrades Finished|Already Up to Date): " "$f" | tail -1); [ -n "$l" ]; then
+        result="ok"; detail=${l#*finished: }; detail=${detail#*NOTIFY: Proxmox Upgrades Finished: }; detail=${detail#*NOTIFY: Proxmox }
       else result="incomplete"; detail=$(tail -1 "$f" | cut -c23-)
       fi
       echo "$f|$started|$kind|$result|${detail:0:90}"
