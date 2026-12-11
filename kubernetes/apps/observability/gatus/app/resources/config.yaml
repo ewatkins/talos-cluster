@@ -127,3 +127,41 @@ endpoints:
         minimum-reminder-interval: 4h
         provider-override:
           priority: 1
+  # caspian (Unraid) on the storage network, one check per protocol the
+  # cluster and Proxmox mount: NFS (media apps' arrdata/immich/paperless,
+  # Postgres backups), SMB (Proxmox's caspian and wings-snippets storage) and
+  # iSCSI (the caspian-fast LVM under the wing VMs). These are TCP connects:
+  # a share or LUN that answers but returns I/O errors still passes.
+  - name: caspian-nfs
+    group: Storage
+    url: tcp://192.168.60.40:2049
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
+  - name: caspian-smb
+    group: Storage
+    url: tcp://192.168.60.40:445
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
+  - name: caspian-iscsi
+    group: Storage
+    url: tcp://192.168.60.40:3260
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
