@@ -141,7 +141,7 @@ spec:
           y-devpkgs:
             image:
               repository: ghcr.io/coder/code-server
-              tag: 4.146.0
+              tag: 4.150.0
             command:
               - /bin/sh
               - -c
@@ -189,7 +189,7 @@ spec:
           z-git-pull:
             image:
               repository: ghcr.io/coder/code-server
-              tag: 4.146.0
+              tag: 4.150.0
             command:
               - /bin/sh
               - -c
@@ -246,7 +246,7 @@ spec:
           app:
             image:
               repository: ghcr.io/coder/code-server
-              tag: 4.146.0
+              tag: 4.150.0
             # The image's ENTRYPOINT is `entrypoint.sh --bind-addr 0.0.0.0:8080 .`;
             # that trailing `.` opens the working directory (/home/coder) as a
             # folder and defeats --ignore-last-opened. Keep the script (fixuid,
