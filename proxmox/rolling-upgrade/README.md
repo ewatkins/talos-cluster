@@ -49,3 +49,13 @@ started outside the window. `check` and `now` run it inside the container
 with `docker exec`; only one run can go at a time. Re-run `install` after
 changing the scripts or Dockerfile; it rebuilds the image and recreates the
 container (keeping the schedule), but not while a run is in progress.
+
+Two optional Bitwarden secrets, picked up by `install`:
+
+- `pushover-proxmox-upgrade`: the token of a Pushover application of its own,
+  so upgrade messages don't arrive as Gatus. Without it, the shared app token
+  in `pushover` is used.
+- `grafana-proxmox-upgrade`: a Grafana service-account token (role Editor).
+  The upgrade then mutes Grafana alerting for the run (everything but the
+  Watchdog heartbeat) and unmutes it at the end or on failure; the silence
+  expires on its own after 6 hours.
