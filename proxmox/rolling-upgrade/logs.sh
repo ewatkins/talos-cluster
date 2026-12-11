@@ -8,8 +8,12 @@
 #   logs.sh latest       open the newest run
 #   logs.sh <file>       open a run by file name
 #   logs.sh follow       follow the newest run live (Ctrl-C to stop)
+#   logs.sh rm [-y] <what>...   delete runs; <what> is a number (3), a range
+#                        (3-5), a file name, dry-runs, failed or all. Asks
+#                        first unless -y; never deletes a run in progress.
 #
-# Uses fzf for the menu when it's installed, otherwise a numbered menu.
+# Uses fzf for the menu when it's installed (Enter opens, Tab marks, Ctrl-D
+# deletes the marked runs), otherwise a numbered menu (d 3 5 deletes).
 set -euo pipefail
 
 HOST=${PVE_UPGRADE_HOST:-root@192.168.30.40}
@@ -42,11 +46,13 @@ else
   B='' D='' R='' G='' Y='' BL='' M='' C='' X=''
 fi
 
-table() { # numbered table from runs() output on stdin
+numbered() { awk '{ print NR "|" $0 }' <<<"$list"; } # N|file|started|kind|result|detail
+
+table() { # table from numbered() lines on stdin
   awk -F'|' -v b="$B" -v d="$D" -v r="$R" -v g="$G" -v y="$Y" -v x="$X" '
     BEGIN { printf "%s%-3s %-16s %-8s %-10s %s%s\n", b, "#", "STARTED", "KIND", "RESULT", "DETAIL", x }
-    { c = ($4 == "ok") ? g : ($4 == "FAILED") ? r : y
-      printf "%-3d %-16s %s%-8s%s %s%-10s%s %s%s%s\n", NR, $2, d, $3, x, c, $4, x, d, $5, x }'
+    { c = ($5 == "ok") ? g : ($5 == "FAILED") ? r : y
+      printf "%-3d %-16s %s%-8s%s %s%-10s%s %s%s%s\n", $1, $3, d, $4, x, c, $5, x, d, $6, x }'
 }
 
 header() { # list line: file|started|kind|result|detail
@@ -89,18 +95,76 @@ list=$(runs)
 
 pick_by_number() { sed -n "${1}p" <<<"$list"; }
 
+select_runs() { # what... -> matching numbered() lines
+  local w
+  for w in "$@"; do
+    if [ "$w" = all ]; then numbered
+    elif [ "$w" = dry-runs ] || [ "$w" = dry-run ]; then numbered | awk -F'|' '$4 == "dry run"'
+    elif [ "$w" = failed ]; then numbered | awk -F'|' '$5 == "FAILED"'
+    elif [[ $w =~ ^([0-9]+)-([0-9]+)$ ]]; then
+      numbered | awk -F'|' -v a="${BASH_REMATCH[1]}" -v b="${BASH_REMATCH[2]}" '$1 >= a && $1 <= b'
+    elif [[ $w =~ ^[0-9]+$ ]]; then numbered | awk -F'|' -v n="$w" '$1 == n'
+    else numbered | awk -F'|' -v f="$w" '$2 == f || $2 == f ".log"'
+    fi
+  done | sort -t'|' -k1,1n -u
+}
+
+delete_runs() { # yes(0/1) what...
+  local yes=$1 sel files n a; shift
+  sel=$(select_runs "$@")
+  [ -n "$sel" ] || { echo "No runs match: $*"; exit 1; }
+  if grep -q '|RUNNING|' <<<"$sel"; then
+    echo "Leaving the run in progress alone."
+    sel=$(grep -v '|RUNNING|' <<<"$sel" || true)
+    [ -n "$sel" ] || exit 0
+  fi
+  n=$(wc -l <<<"$sel")
+  if [ "$yes" != 1 ]; then
+    table <<<"$sel"
+    read -r -p "Delete ${n} run(s)? [y/N] " a </dev/tty || a=
+    [[ $a =~ ^[Yy] ]] || { echo "Nothing deleted."; exit 0; }
+  fi
+  files=$(cut -d'|' -f2 <<<"$sel")
+  # Names come from ls on caspian, but check the shape before they go near rm.
+  if grep -vqE '^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}(-dry-run)?\.log$' <<<"$files"; then
+    echo "Unexpected log name; not deleting:"; echo "$files"; exit 1
+  fi
+  ssh -o BatchMode=yes "$HOST" "cd '$DIR' && xargs rm -f --" <<<"$files"
+  echo "Deleted ${n} run(s)."
+}
+
 case "${1:-}" in
-  list) table <<<"$list" ;;
+  list) numbered | table ;;
+  rm|delete)
+    shift; yes=0
+    [ "${1:-}" = -y ] && { yes=1; shift; }
+    [ $# -gt 0 ] || { echo "Usage: logs.sh rm [-y] <N|N-M|file|dry-runs|failed|all>..."; exit 1; }
+    delete_runs "$yes" "$@" ;;
   latest) show "$(pick_by_number 1)" ;;
   follow) l=$(pick_by_number 1); header "$l"
     ssh -n -o BatchMode=yes "$HOST" "tail -n 100 -F '$DIR/${l%%|*}'" | colorize ;;
   ''|pick)
     if command -v fzf >/dev/null; then
-      choice=$(table <<<"$list" | fzf --header-lines=1 --no-sort --prompt="run> " | awk '{print $1}')
+      out=$(numbered | table | fzf --ansi --multi --header-lines=1 --no-sort --prompt="run> " \
+        --expect=ctrl-d --header="enter open · tab mark · ctrl-d delete marked") || exit 0
+      key=$(head -1 <<<"$out")
+      picked=$(tail -n +2 <<<"$out" | awk '{print $1}')
+      if [ "$key" = ctrl-d ]; then
+        [ -n "$picked" ] || exit 0
+        # shellcheck disable=SC2086
+        delete_runs 0 $picked
+        exit 0
+      fi
+      choice=$(head -1 <<<"$picked")
     else
-      table <<<"$list"
-      read -r -p "Open which run? [1-$(wc -l <<<"$list"), Enter for 1, q to quit] " choice
+      numbered | table
+      read -r -p "Open which run? [1-$(wc -l <<<"$list"), Enter for 1, d N... to delete, q to quit] " choice
       [ "$choice" = q ] && exit 0
+      if [[ $choice =~ ^d[[:space:]]+(.+)$ ]]; then
+        # shellcheck disable=SC2086
+        delete_runs 0 ${BASH_REMATCH[1]}
+        exit 0
+      fi
       choice=${choice:-1}
     fi
     [ -n "$choice" ] || exit 0
@@ -111,6 +175,6 @@ case "${1:-}" in
     if [[ $1 =~ ^[0-9]+$ ]]; then f=$(pick_by_number "$1")
     else f=$(grep -F -- "$1|" <<<"$list" | head -1 || true)
     fi
-    [ -n "$f" ] || { echo "No run matching '$1'. Runs:"; table <<<"$list"; exit 1; }
+    [ -n "$f" ] || { echo "No run matching '$1'. Runs:"; numbered | table; exit 1; }
     show "$f" ;;
 esac

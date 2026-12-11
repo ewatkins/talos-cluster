@@ -118,7 +118,7 @@ tasks:
   logs:
     silent: true
     interactive: true
-    desc: "Browse run logs: pick from a menu [-- list | latest | <N> | <file> | follow]"
+    desc: "Browse run logs: pick from a menu [-- list | latest | <N> | <file> | follow | rm <what>]"
     summary: |
       With no arguments, lists the logged runs (the last 20) with their result
       and opens the one you pick in less. After `--`:
@@ -127,4 +127,9 @@ tasks:
         <N>      open run N from the list (1 = newest)
         <file>   open a run by its log file name
         follow   follow the newest run live (Ctrl-C to stop)
+        rm [-y] <what>...  delete runs: <N>, a range (3-5), a file name,
+                 dry-runs, failed or all; asks first unless -y, and never
+                 deletes the run in progress
+      In the fzf menu, Tab marks runs and Ctrl-D deletes them; in the numbered
+      menu, type d 3 5.
     cmd: '{{.SRC_DIR}}/logs.sh {{.CLI_ARGS}}'
