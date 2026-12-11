@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Browse the rolling Proxmox upgrade's run logs on caspian
+# (/mnt/user/appdata/pve-rolling-upgrade/logs, the last 20 runs).
+#
+#   logs.sh              pick a run from a menu and page through it
+#   logs.sh list         table of runs, newest first
+#   logs.sh <N>          open run N from the list (1 = newest)
+#   logs.sh latest       open the newest run
+#   logs.sh <file>       open a run by file name
+#   logs.sh follow       follow the newest run live (Ctrl-C to stop)
+#
+# Uses fzf for the menu when it's installed, otherwise a numbered menu.
+set -euo pipefail
+
+HOST=${PVE_UPGRADE_HOST:-root@192.168.30.40}
+DIR=/mnt/user/appdata/pve-rolling-upgrade/logs
+
+# One line per run, newest first: file|started|kind|result|detail
+runs() {
+  # shellcheck disable=SC2016
+  ssh -n -o BatchMode=yes "$HOST" 'cd '"$DIR"' 2>/dev/null || exit 0
+    running=$(docker ps -q --filter name=^Upgrade-Orchestrator$)
+    newest=$(ls -1t *.log 2>/dev/null | head -1)
+    for f in $(ls -1t *.log 2>/dev/null); do
+      case $f in *-dry-run.log) kind="dry run" ;; *) kind="upgrade" ;; esac
+      s=${f%%.log}; s=${s%-dry-run}
+      started="${s:0:10} ${s:11:2}:${s:13:2}"
+      if [ -n "$running" ] && [ "$f" = "$newest" ]; then result="RUNNING"; detail=$(tail -1 "$f" | cut -c23-)
+      elif grep -q "Dry run finished" "$f"; then result="ok"; detail="dry run: $(grep -c "packages to upgrade" "$f") hosts with updates"
+      elif l=$(grep "Proxmox upgrade stopped" "$f" | tail -1); [ -n "$l" ]; then result="FAILED"; detail=${l#*stopped: }
+      elif l=$(grep "Proxmox upgrade finished" "$f" | tail -1); [ -n "$l" ]; then result="ok"; detail=${l#*finished: }
+      else result="incomplete"; detail=$(tail -1 "$f" | cut -c23-)
+      fi
+      echo "$f|$started|$kind|$result|${detail:0:90}"
+    done'
+}
+
+# Colour only when writing to a terminal (and NO_COLOR isn't set).
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  B=$'\e[1m' D=$'\e[2m' R=$'\e[31m' G=$'\e[32m' Y=$'\e[33m' BL=$'\e[34m' M=$'\e[35m' C=$'\e[36m' X=$'\e[0m'
+else
+  B='' D='' R='' G='' Y='' BL='' M='' C='' X=''
+fi
+
+table() { # numbered table from runs() output on stdin
+  awk -F'|' -v b="$B" -v d="$D" -v r="$R" -v g="$G" -v y="$Y" -v x="$X" '
+    BEGIN { printf "%s%-3s %-16s %-8s %-10s %s%s\n", b, "#", "STARTED", "KIND", "RESULT", "DETAIL", x }
+    { c = ($4 == "ok") ? g : ($4 == "FAILED") ? r : y
+      printf "%-3d %-16s %s%-8s%s %s%-10s%s %s%s%s\n", NR, $2, d, $3, x, c, $4, x, d, $5, x }'
+}
+
+header() { # list line: file|started|kind|result|detail
+  local f started kind result detail c
+  IFS='|' read -r f started kind result detail <<<"$1"
+  case $result in ok) c=$G ;; FAILED) c=$R ;; *) c=$Y ;; esac
+  printf '%s╭─ Proxmox rolling upgrade%s\n' "$C" "$X"
+  printf '%s│%s  %sstarted%s  %s   %s%s%s\n' "$C" "$X" "$D" "$X" "$started" "$B" "$kind" "$X"
+  printf '%s│%s  %sresult%s   %s%s%s%s\n' "$C" "$X" "$D" "$X" "$c$B" "$result" "$X" "${detail:+  $D$detail$X}"
+  printf '%s╰─%s %s%s%s\n\n' "$C" "$X" "$D" "$f" "$X"
+}
+
+colorize() { # log lines on stdin
+  awk -v b="$B" -v d="$D" -v r="$R" -v g="$G" -v y="$Y" -v bl="$BL" -v m="$M" -v c="$C" -v x="$X" '
+    {
+      ts = ""; msg = $0
+      if (match($0, /^\[[0-9-]+ [0-9:]+\] /)) { ts = substr($0, 13, 8); msg = substr($0, RLENGTH + 1) }
+      if (msg ~ /^=== /) { h = substr(msg, 5); rule = ""; for (i = length(h); i < 40; i++) rule = rule "─"; printf "\n%s%s── %s %s%s\n", c, b, h, rule, x; next }
+      col = ""
+      if (msg ~ /stopped|FAIL|[Ee]rror|failed|timed out/) col = r b
+      else if (msg ~ /finished|is back|healthy|upgraded/)   col = g
+      else if (msg ~ /^NOTIFY:/)                          col = m
+      else if (msg ~ /^DRY RUN|packages to upgrade|will restart|[Ww]aiting/) col = y
+      else if (msg ~ /^Migrating|[Rr]eboot/)              col = bl
+      printf "%s%s%s  %s%s%s\n", d, ts, x, col, msg, x
+    }'
+}
+
+show() { # list line
+  local f=${1%%|*}
+  {
+    header "$1"
+    ssh -n -o BatchMode=yes "$HOST" "cat '$DIR/$f'" | colorize
+  } | if [ -t 1 ]; then less -R -S --prompt="${f%.log}  (↑/↓ scroll, G end, q quit)"; else cat; fi
+}
+
+list=$(runs)
+[ -n "$list" ] || { echo "No runs logged yet on caspian."; exit 0; }
+
+pick_by_number() { sed -n "${1}p" <<<"$list"; }
+
+case "${1:-}" in
+  list) table <<<"$list" ;;
+  latest) show "$(pick_by_number 1)" ;;
+  follow) l=$(pick_by_number 1); header "$l"
+    ssh -n -o BatchMode=yes "$HOST" "tail -n 100 -F '$DIR/${l%%|*}'" | colorize ;;
+  ''|pick)
+    if command -v fzf >/dev/null; then
+      choice=$(table <<<"$list" | fzf --header-lines=1 --no-sort --prompt="run> " | awk '{print $1}')
+    else
+      table <<<"$list"
+      read -r -p "Open which run? [1-$(wc -l <<<"$list"), Enter for 1, q to quit] " choice
+      [ "$choice" = q ] && exit 0
+      choice=${choice:-1}
+    fi
+    [ -n "$choice" ] || exit 0
+    f=$(pick_by_number "$choice")
+    [ -n "$f" ] || { echo "No run #$choice"; exit 1; }
+    show "$f" ;;
+  *)
+    if [[ $1 =~ ^[0-9]+$ ]]; then f=$(pick_by_number "$1")
+    else f=$(grep -F -- "$1|" <<<"$list" | head -1 || true)
+    fi
+    [ -n "$f" ] || { echo "No run matching '$1'. Runs:"; table <<<"$list"; exit 1; }
+    show "$f" ;;
+esac

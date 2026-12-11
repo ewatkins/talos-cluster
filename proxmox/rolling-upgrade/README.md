@@ -1,8 +1,8 @@
 # Rolling Proxmox VE upgrade
 
 Upgrades pve03, pve02 and then pve01, one node at a time, then the Proxmox
-Backup Server VM. It runs in a throwaway container on caspian (Unraid), outside
-the cluster, and drives every host over SSH, so it watches every reboot. Before each node it
+Backup Server VM. It runs in a container on caspian (Unraid), outside the
+cluster, and drives every host over SSH, so it watches every reboot. Before each node it
 checks that the cluster is quorate, HA has no errors and every Kubernetes node
 is Ready. It then live-migrates the VMs on shared storage (the wings), runs
 `apt-get dist-upgrade` and reboots. It waits for the node, its VMs and
@@ -15,11 +15,13 @@ never has two members on one host. Their ACPI shutdown makes Talos cordon and
 drain the node, and Talos uncordons it on boot.
 
 ```sh
-task proxmox:install                    # build the container on caspian; key and credentials
+task proxmox:install                    # build and create the container on caspian; key and credentials
 task proxmox:check                      # dry run: health checks and the plan, no changes
 task proxmox:schedule                   # once, tomorrow at 04:00 Central
 task proxmox:schedule at="2026-12-13 04:00"
-task proxmox:status | cancel | logs | now
+task proxmox:status | cancel | now
+task proxmox:logs                       # pick a run and page through its log
+task proxmox:logs -- list | latest | 3 | follow
 ```
 
 Before rebooting PBS it waits for PBS's own tasks (verify, prune, garbage
@@ -31,3 +33,10 @@ known_hosts; mounted read-only) and `logs/`. The SSH key is authorized as root
 on the nodes (`/etc/pve/priv/authorized_keys`) and on PBS. The Ready checks use
 the read-only `proxmox-node-reader` service account
 (`kubernetes/apps/kube-system/proxmox-node-reader`).
+
+`install` creates the stopped `Upgrade-Orchestrator` container (it shows in
+Unraid's Docker tab with the Proxmox icon), and each run `docker start`s it. Docker can't change a
+container's arguments at start, so `run.sh` writes them (`--dry-run` or nothing)
+to `config/args` first. Re-run `install` after changing the script or
+Dockerfile; it rebuilds the image and recreates the container, but not while a
+run is in progress.
