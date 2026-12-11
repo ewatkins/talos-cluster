@@ -6,7 +6,9 @@
 # ORDER (pve01 last, because rebooting it ends this script):
 #   1. check the cluster is quorate, HA has no errors and every k8s node is Ready
 #   2. apt-get update; skip the node if nothing is upgradable
-#   3. live-migrate running VMs whose disks are all on shared storage (the wings)
+#   3. live-migrate running VMs whose disks are all on shared storage (the
+#      wings); VMs pinned with HA auto-rebalance 0 (the Talos control planes)
+#      stay and reboot with the node
 #   4. apt-get dist-upgrade, then reboot. Talos VMs get an ACPI shutdown, which
 #      Talos turns into a cordon + drain, and it uncordons itself on boot
 #   5. wait for the node to rejoin and for its VMs to be running again (HA
@@ -115,9 +117,15 @@ rebooted() { # node old-boot-id
 
 ha_managed() { ha-manager config 2>/dev/null | grep -q "^vm: *$1$"; }
 
-# A VM can move live if it has no passthrough devices and all disks are on shared storage.
+# A VM moves live if it has no passthrough devices, all its disks are on shared
+# storage, and HA isn't told to keep it in place (auto-rebalance 0). The Talos
+# control planes are pinned that way: they reboot with their node, so etcd never
+# has two members on one host.
+pinned() { ha-manager config 2>/dev/null | awk -v id="vm:$1" '$0==id{f=1;next} /^[a-z]+:/{f=0} f && /auto-rebalance 0/{p=1} END{exit !p}'; }
+
 migratable() {
   local node=$1 vm=$2
+  pinned "$vm" && return 1
   python3 - "$node" "$vm" <<'EOF'
 import json, re, subprocess, sys
 node, vm = sys.argv[1:]

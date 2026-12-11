@@ -7,7 +7,9 @@ is Ready. It then live-migrates the VMs on shared storage (the wings), runs
 Kubernetes to come back before touching the next one. Any failure stops the run
 and sends a high-priority Pushover alert.
 
-The Talos VMs can't move (local disks, iGPU), so they restart with their node.
+The Talos VMs stay put and restart with their node: the workers can't move
+(iGPU), and the control planes are pinned with HA `auto-rebalance 0` so etcd
+never has two members on one host.
 Their ACPI shutdown makes Talos cordon and drain the node, and Talos uncordons
 it on boot. Rebooting pve01 ends the script, so
 `pve-rolling-upgrade-verify.service` does pve01's checks after it boots.
