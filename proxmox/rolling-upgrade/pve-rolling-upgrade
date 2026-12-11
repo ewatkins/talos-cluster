@@ -140,13 +140,15 @@ EOF
 }
 
 pick_target() { # node to avoid -> the other online node running the fewest VMs
+  # PLANNED holds "vmid:node" moves a dry run pretends to have made.
   pj /cluster/resources --type vm | python3 -c '
 import json, sys
-avoid, nodes = sys.argv[1], sys.argv[2:]
+avoid, planned, nodes = sys.argv[1], dict(p.split(":") for p in sys.argv[2].split()), sys.argv[3:]
 count = {n: 0 for n in nodes if n != avoid}
 for r in json.load(sys.stdin):
-    if r.get("status") == "running" and r["node"] in count: count[r["node"]] += 1
-print(min(count, key=count.get))' "$1" "${ORDER[@]}"
+    node = planned.get(str(r.get("vmid")), r["node"])
+    if r.get("status") == "running" and node in count: count[node] += 1
+print(min(count, key=count.get))' "$1" "${PLANNED[*]:-}" "${ORDER[@]}"
 }
 
 migrate_off() {
@@ -155,7 +157,7 @@ migrate_off() {
     migratable "$node" "$vm" || continue
     target=$(pick_target "$node")
     log "Migrating VM $vm from $node to $target"
-    [ "$DRY_RUN" = 1 ] && continue
+    if [ "$DRY_RUN" = 1 ]; then PLANNED+=("$vm:$target"); continue; fi
     if ha_managed "$vm"; then
       ha-manager crm-command migrate "vm:$vm" "$target" || fail "Could not start migration of VM $vm"
     else
@@ -207,6 +209,10 @@ upgrade_node() {
 
   migrate_off "$node"
   stay=$(running_vms "$node")
+  if [ "$DRY_RUN" = 1 ]; then # leave out what the dry run "moved"
+    local p; for p in "${PLANNED[@]}"; do stay=$(tr ' ' '\n' <<<"$stay" | grep -vx "${p%%:*}" | tr '\n' ' '); done
+    stay=$(xargs <<<"$stay")
+  fi
   log "$node: VMs that will restart with the node: ${stay:-none}"
   [ "$DRY_RUN" = 1 ] && return
 
@@ -234,6 +240,7 @@ upgrade_node() {
 
 DRY_RUN=0
 UPGRADED=()
+PLANNED=()
 case "${1:-}" in
   --dry-run) DRY_RUN=1 ;;
   --verify-after-boot)
