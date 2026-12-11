@@ -19,7 +19,7 @@ services:
   # The tunnel's ingress (set in the Cloudflare dashboard) sends
   # uptime.ewatkins.dev to http://gatus:8080, so the service keeps that name.
   cloudflared:
-    image: cloudflare/cloudflared:2026.9.3
+    image: cloudflare/cloudflared:2026.12.0
     container_name: cloudflared
     restart: unless-stopped
     command: tunnel --no-autoupdate run
