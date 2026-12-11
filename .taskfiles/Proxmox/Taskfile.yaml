@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
-# Rolling Proxmox VE upgrade (proxmox/rolling-upgrade). A throwaway container on
-# caspian (Unraid), outside the cluster, works through pve03, pve02 and pve01
+# Rolling Proxmox VE upgrade (proxmox/rolling-upgrade). A container on caspian
+# (Unraid), outside the cluster, works through pve03, pve02 and pve01
 # one node at a time over SSH, then the PBS VM; see the script header for the
 # steps. Runs are scheduled with caspian's atd, so nothing here has to stay
 # running.
@@ -15,13 +15,18 @@ vars:
   SRC_DIR: "{{.ROOT_DIR}}/proxmox/rolling-upgrade"
   DIR: /mnt/user/appdata/pve-rolling-upgrade
   KEY_COMMENT: pve-rolling-upgrade@caspian
+  CONTAINER: Upgrade-Orchestrator # name in Unraid's Docker tab; run.sh and logs.sh use it too
+  ICON: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/proxmox.png
 
 tasks:
   install:
-    desc: Build the upgrade container on caspian and install its key and credentials
+    desc: Build and create the upgrade container on caspian and install its key and credentials
     summary: |
-      Copies the Dockerfile, script and run.sh to {{.DIR}} on caspian and builds
-      pve-rolling-upgrade:local there. Creates an SSH key in config/ and
+      Copies the Dockerfile, script and run.sh to {{.DIR}} on caspian, builds
+      pve-rolling-upgrade:local there and (re)creates the stopped
+      {{.CONTAINER}} container (with a Proxmox icon in Unraid) that each run
+      starts. Refuses to replace it
+      while a run is in progress. Creates an SSH key in config/ and
       authorizes it as root on the nodes (the cluster shares
       /etc/pve/priv/authorized_keys) and on PBS, then records their host keys.
       Writes config/env with the Pushover keys (Bitwarden secret "pushover") and
@@ -30,7 +35,19 @@ tasks:
       - ssh {{.ORCH_HOST}} 'install -d -m 700 {{.DIR}}/build {{.DIR}}/config'
       - scp -q {{.SRC_DIR}}/Dockerfile {{.SRC_DIR}}/pve-rolling-upgrade {{.ORCH_HOST}}:{{.DIR}}/build/
       - scp -q {{.SRC_DIR}}/run.sh {{.ORCH_HOST}}:{{.DIR}}/run.sh
-      - ssh {{.ORCH_HOST}} 'docker build -q --pull -t pve-rolling-upgrade:local {{.DIR}}/build >/dev/null && docker image prune -f >/dev/null && echo "built pve-rolling-upgrade:local"'
+      - ssh {{.ORCH_HOST}} 'docker build -q --pull -t pve-rolling-upgrade:local {{.DIR}}/build >/dev/null && echo "built pve-rolling-upgrade:local"'
+      - |
+        ssh {{.ORCH_HOST}} 'set -e
+          if [ "$(docker inspect -f "{{"{{"}}.State.Running{{"}}"}}" {{.CONTAINER}} 2>/dev/null)" = true ]; then
+            echo "A run is in progress; not replacing the container"; exit 1
+          fi
+          docker rm {{.CONTAINER}} >/dev/null 2>&1 || true
+          docker create --name {{.CONTAINER}} --network host \
+            --label net.unraid.docker.icon={{.ICON}} \
+            -v {{.DIR}}/config:/config:ro -v /etc/localtime:/etc/localtime:ro \
+            pve-rolling-upgrade:local >/dev/null
+          docker image prune -f >/dev/null
+          echo "created container {{.CONTAINER}}"'
       - ssh {{.ORCH_HOST}} 'test -f {{.DIR}}/config/id_ed25519 || ssh-keygen -q -t ed25519 -N "" -C {{.KEY_COMMENT}} -f {{.DIR}}/config/id_ed25519'
       - ssh {{.ORCH_HOST}} cat {{.DIR}}/config/id_ed25519.pub | ssh {{.CLUSTER_HOST}} 'read -r k; grep -qxF "$k" /etc/pve/priv/authorized_keys || echo "$k" >> /etc/pve/priv/authorized_keys'
       - ssh {{.ORCH_HOST}} cat {{.DIR}}/config/id_ed25519.pub | ssh root@{{.PBS_ADDR}} 'read -r k; grep -qxF "$k" /root/.ssh/authorized_keys || echo "$k" >> /root/.ssh/authorized_keys'
@@ -88,7 +105,7 @@ tasks:
     desc: Show the scheduled run, if any, whether one is running, and the latest log
     cmd: |
       ssh {{.ORCH_HOST}} 'for j in $(atq | cut -f1); do at -c $j | grep -q "{{.DIR}}/run.sh" && echo "Scheduled: $(atq | awk -v j=$j "\$1==j {print \$2, \$3, \$4, \$5, \$6}")"; done
-        docker ps --filter name=^pve-rolling-upgrade$ --format "Running since {{"{{"}}.RunningFor{{"}}"}}"
+        docker ps --filter name=^{{.CONTAINER}}$ --format "Running since {{"{{"}}.RunningFor{{"}}"}}"
         l=$(ls -1t {{.DIR}}/logs/*.log 2>/dev/null | head -1); [ -n "$l" ] && { echo; echo "== $l"; tail -n 15 "$l"; }; true'
 
   cancel:
@@ -100,5 +117,14 @@ tasks:
 
   logs:
     silent: true
-    desc: Follow the latest rolling upgrade log
-    cmd: ssh -t {{.ORCH_HOST}} 'tail -n 100 -F $(ls -1t {{.DIR}}/logs/*.log | head -1)'
+    interactive: true
+    desc: "Browse run logs: pick from a menu [-- list | latest | <N> | <file> | follow]"
+    summary: |
+      With no arguments, lists the logged runs (the last 20) with their result
+      and opens the one you pick in less. After `--`:
+        list     table of runs, newest first
+        latest   open the newest run
+        <N>      open run N from the list (1 = newest)
+        <file>   open a run by its log file name
+        follow   follow the newest run live (Ctrl-C to stop)
+    cmd: '{{.SRC_DIR}}/logs.sh {{.CLI_ARGS}}'
