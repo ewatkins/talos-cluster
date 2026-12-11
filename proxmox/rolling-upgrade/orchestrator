@@ -26,6 +26,12 @@ RUNNING=$STATE/running             # the log of the run in progress; left behind
 
 say() { echo "[$(date '+%F %T')] $*"; }
 
+gatus() { # --announce <epoch> | --unmute: the in-cluster Gatus status page
+  local out
+  out=$(/usr/local/bin/pve-rolling-upgrade "$@" 2>&1) || out="Gatus not updated: $out"
+  say "$out"
+}
+
 busy() { ! flock -n "$LOCK" true 2>/dev/null; }
 
 pushover() { # title message [priority]
@@ -71,7 +77,8 @@ daemon() {
     rm -f "$RUNNING"
     echo "[$(date '+%F %T')] Proxmox upgrade stopped: interrupted (the container or caspian restarted)" >>"$was"
     say "The run logged in $was was interrupted"
-    pushover "Proxmox upgrade interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade." 1
+    /usr/local/bin/pve-rolling-upgrade --unmute 2>&1 | sed "s/^/[$(date '+%F %T')] /" >>"$was"
+    pushover "Proxmox upgrade interrupted" "The run logged in $(basename "$was") was cut off when the container or caspian restarted. Check for cordoned Kubernetes nodes, HA auto-rebalance left at 0 (datacenter crs), and a node mid-upgrade. Gatus was unmuted; a Grafana silence expires on its own." 1
   fi
   say "Upgrade-Orchestrator idle; $(show_schedule)"
   local at args now
@@ -80,6 +87,7 @@ daemon() {
       rm -f "$SCHEDULE"
       if [ $((now - at)) -gt "$GRACE" ]; then
         say "Skipped the run due at $(date -d "@$at" '+%F %R'): $(((now - at) / 60)) minutes late"
+        gatus --unmute
         pushover "Proxmox upgrade skipped" "The run scheduled for $(date -d "@$at" '+%F %R') was missed (caspian was down?). Schedule it again with task proxmox:schedule."
       else
         say "Starting the scheduled run"
@@ -102,9 +110,13 @@ case "${1:-daemon}" in
     mkdir -p "$STATE"
     echo "$2${3:+ $3}" >"$SCHEDULE.tmp" && mv "$SCHEDULE.tmp" "$SCHEDULE"
     say "Scheduled for $(date -d "@$2" '+%a %F %R %Z')" | tee /proc/1/fd/1 2>/dev/null
+    # Dry runs aren't maintenance, and a run in progress keeps its banner.
+    [ -z "${3:-}" ] && ! busy && gatus --announce "$2" | tee /proc/1/fd/1 2>/dev/null
     ;;
   cancel)
-    if [ -s "$SCHEDULE" ]; then rm -f "$SCHEDULE"; say "Schedule cancelled" | tee /proc/1/fd/1 2>/dev/null
+    if [ -s "$SCHEDULE" ]; then
+      rm -f "$SCHEDULE"; say "Schedule cancelled" | tee /proc/1/fd/1 2>/dev/null
+      busy || gatus --unmute | tee /proc/1/fd/1 2>/dev/null
     else echo "Nothing scheduled"; fi
     ;;
   status) show_schedule; if busy; then echo "A run is in progress"; else echo "Idle"; fi ;;

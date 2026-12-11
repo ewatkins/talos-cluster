@@ -363,6 +363,15 @@ def evictable(nodes):
             if p["status"].get("phase") in ("Succeeded", "Failed"): continue
             out.append((m["namespace"], m["name"]))
     return out
+def gatus_config(text):
+    cm = {"apiVersion": "v1", "kind": "ConfigMap",
+          "metadata": {"name": "proxmox-upgrade-maintenance", "namespace": "observability",
+                       "labels": {"gatus.io/enabled": "true", "app.kubernetes.io/managed-by": "proxmox-upgrade"}},
+          "data": {"config.yaml": text}}
+    base = "/api/v1/namespaces/observability/configmaps"
+    code, _ = req("PUT", base + "/proxmox-upgrade-maintenance", cm)
+    if code == 404: code, _ = req("POST", base, cm)
+    if code not in (200, 201): sys.exit(f"HTTP {code}")
 def log(msg): print(time.strftime("[%F %T] ") + msg, file=sys.stderr, flush=True)
 if cmd == "zone":
     code, d = req("GET", "/api/v1/nodes?labelSelector=" + urllib.parse.quote("topology.kubernetes.io/zone=" + args[0]))
@@ -372,6 +381,38 @@ elif cmd in ("cordon", "uncordon"):
     for n in args:
         code, _ = req("PATCH", "/api/v1/nodes/" + n, {"spec": {"unschedulable": cmd == "cordon"}}, "application/merge-patch+json")
         if code != 200: sys.exit(f"{cmd} {n}: HTTP {code}")
+elif cmd == "gatus-mute":
+    # A Gatus maintenance window starting this minute, plus a status-page
+    # announcement, picked up by Gatus's
+    # config-sync sidecar (label gatus.io/enabled). Every value is generated,
+    # never free text: an invalid maintenance block crashes Gatus. UTC needs no
+    # tz database; the weekday limits a leftover to one day a week.
+    now = time.gmtime()
+    cfg = ("# Written by the rolling Proxmox upgrade; deleted when it ends.\n"
+           "maintenance:\n"
+           f'  start: "{time.strftime("%H:%M", now)}"\n'
+           f"  duration: {int(args[0])}h\n"
+           "  timezone: UTC\n"
+           f"  every: [{time.strftime('%A', now)}]\n"
+           # A banner on the status page for the same run.
+           "announcements:\n"
+           f"  - timestamp: {time.strftime('%Y-%m-%dT%H:%M:%SZ', now)}\n"
+           "    type: warning\n"
+           '    message: "Proxmox maintenance in progress: hosts reboot one at a time, so some services may restart briefly."\n')
+    gatus_config(cfg)
+elif cmd == "gatus-scheduled":
+    # Status-page notice of an upcoming run; no maintenance window yet.
+    when = int(args[0])
+    gatus_config("# Written by task proxmox:schedule; replaced when the run starts.\n"
+                 "announcements:\n"
+                 f"  - timestamp: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n"
+                 "    type: information\n"
+                 f'    message: "Proxmox maintenance scheduled for {time.strftime("%a %b %-d %H:%M %Z", time.localtime(when))}: '
+                 'hosts reboot one at a time, so some services may restart briefly."\n')
+elif cmd == "gatus-unmute":
+    # Overwrite rather than delete: Gatus reloads when a config file changes,
+    # not when one disappears, so a deleted window would stay in force.
+    gatus_config("# The rolling Proxmox upgrade isn't running: no maintenance window.\n")
 elif cmd == "count":
     print(len(evictable(args)))
 elif cmd == "drain":
@@ -414,11 +455,29 @@ restore_rebalance() {
   CRS_SAVED=""
 }
 
-# Mute Grafana alerting for the run (everything but the Watchdog heartbeat):
-# nodes and pods going down is the plan, not news. The silence expires on its
-# own after 6 hours if the unmute never happens.
+# Mute alerting for the run: nodes and pods going down is the plan, not news.
+# Grafana gets a silence (everything but the Watchdog heartbeat) that expires
+# on its own after 6 hours; the in-cluster Gatus gets a maintenance window
+# ConfigMap (4 hours) that's emptied at the end. The external Gatus stays on:
+# public services shouldn't go down, so if it alerts, it's real.
 SILENCE_ID=""
+GATUS_MUTED=0
 mute_alerts() {
+  if [ "$DRY_RUN" = 1 ]; then log "Would mute the in-cluster Gatus for the run"
+  elif out=$(kube gatus-mute 4 2>&1); then GATUS_MUTED=1; log "Muted the in-cluster Gatus for the run"
+  else log "Could not mute Gatus ($out); carrying on"
+  fi
+  mute_grafana
+}
+unmute_alerts() {
+  unmute_grafana
+  [ "$GATUS_MUTED" = 1 ] || return 0
+  if out=$(kube gatus-unmute 2>&1); then log "Unmuted Gatus"
+  else log "Could not unmute Gatus ($out); delete ConfigMap observability/proxmox-upgrade-maintenance"
+  fi
+  GATUS_MUTED=0
+}
+mute_grafana() {
   if [ -z "${GRAFANA_TOKEN:-}" ] || [ -z "${GRAFANA_URL:-}" ]; then log "Grafana alerts stay on (no GRAFANA_TOKEN)"; return; fi
   if [ "$DRY_RUN" = 1 ]; then log "Would mute Grafana alerts for the run"; return; fi
   local body
@@ -437,7 +496,7 @@ print(json.dumps({"matchers": [{"name": "alertname", "value": ".+", "isRegex": T
     log "Could not mute Grafana alerts; carrying on"
   fi
 }
-unmute_alerts() {
+unmute_grafana() {
   [ -n "$SILENCE_ID" ] || return 0
   if curl -sf -m 20 -H "Authorization: Bearer $GRAFANA_TOKEN" -X DELETE \
       "$GRAFANA_URL/api/alertmanager/grafana/api/v2/silence/$SILENCE_ID" >/dev/null; then
@@ -462,8 +521,13 @@ PLANNED=()
 KNODES=""
 case "${1:-}" in
   --dry-run) DRY_RUN=1 ;;
+  --unmute) # no run (cancelled, skipped, interrupted): clear the Gatus window and banners
+    kube gatus-unmute && echo "Gatus maintenance window and announcements cleared"; exit ;;
+  --announce) # a run was scheduled for epoch $2: show it on the Gatus status page
+    [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "usage: $0 --announce <epoch>"; exit 2; }
+    kube gatus-scheduled "$2" && echo "Gatus announces the run"; exit ;;
   "") ;;
-  *) echo "usage: $0 [--dry-run]"; exit 2 ;;
+  *) echo "usage: $0 [--dry-run | --unmute | --announce <epoch>]"; exit 2 ;;
 esac
 
 for n in "${ORDER[@]}"; do [ -n "${ADDR[$n]:-}" ] || { echo "no address for $n in PVE_NODES"; exit 2; }; done

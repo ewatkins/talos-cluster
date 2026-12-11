@@ -20,3 +20,33 @@ subjects:
   - kind: ServiceAccount
     name: gatus
     namespace: observability
+---
+# The rolling Proxmox upgrade (proxmox/rolling-upgrade) mutes this Gatus for
+# its run by creating a labelled maintenance-window ConfigMap, which the
+# config-sync sidecar picks up, and empties it at the end (Gatus doesn't
+# reload on a deleted file). Create can't be limited by name; the rest can.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: proxmox-upgrade-maintenance
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["proxmox-upgrade-maintenance"]
+    verbs: ["get", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: proxmox-upgrade-maintenance
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: proxmox-upgrade-maintenance
+subjects:
+  - kind: ServiceAccount
+    name: proxmox-upgrade
+    namespace: kube-system
