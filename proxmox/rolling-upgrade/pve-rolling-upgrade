@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# Rolling Proxmox VE upgrade: one node at a time, never touching the next node
+# until the last one is back and Kubernetes is healthy again.
+#
+# Runs on pve01 (installed by `task proxmox:install`). For each node, in
+# ORDER (pve01 last, because rebooting it ends this script):
+#   1. check the cluster is quorate, HA has no errors and every k8s node is Ready
+#   2. apt-get update; skip the node if nothing is upgradable
+#   3. live-migrate running VMs whose disks are all on shared storage (the
+#      wings); VMs pinned with HA auto-rebalance 0 (the Talos control planes)
+#      stay and reboot with the node
+#   4. apt-get dist-upgrade, then reboot. Talos VMs get an ACPI shutdown, which
+#      Talos turns into a cordon + drain, and it uncordons itself on boot
+#   5. wait for the node to rejoin and for its VMs to be running again (HA
+#      starts its own; anything else that was running is started here), then
+#      wait for every k8s node to be Ready
+# Any failure stops the run and sends a high-priority Pushover message.
+# HA's auto-rebalance moves the wings back afterwards.
+#
+# pve01's own post-reboot checks are done by pve-rolling-upgrade-verify.service.
+#
+# Usage: pve-rolling-upgrade [--dry-run | --verify-after-boot]
+set -uo pipefail
+
+CONF_DIR=/etc/pve-rolling-upgrade
+STATE_DIR=/var/lib/pve-rolling-upgrade
+read -r -a ORDER <<<"${PVE_UPGRADE_ORDER:-pve03 pve02 pve01}"
+NODE_TIMEOUT=${NODE_TIMEOUT:-1500}    # seconds for a node to reboot and settle
+MIGRATE_TIMEOUT=${MIGRATE_TIMEOUT:-600}
+SELF=$(hostname)
+
+# PUSHOVER_TOKEN, PUSHOVER_USER_KEY, K8S_API, K8S_TOKEN; CA in k8s-ca.crt
+# shellcheck disable=SC1091
+[ -f "$CONF_DIR/env" ] && . "$CONF_DIR/env"
+
+log() { echo "[$(date '+%F %T')] $*"; }
+
+notify() { # title message [priority]
+  log "NOTIFY: $1: $2"
+  [ -n "${PUSHOVER_TOKEN:-}" ] && [ "$DRY_RUN" = 0 ] || return 0
+  curl -s -m 20 --form-string "token=$PUSHOVER_TOKEN" --form-string "user=$PUSHOVER_USER_KEY" \
+    --form-string "title=$1" --form-string "message=$2" --form-string "priority=${3:-0}" \
+    https://api.pushover.net/1/messages.json >/dev/null || log "Pushover failed"
+}
+
+fail() { notify "Proxmox upgrade stopped" "$*" 1; exit 1; }
+
+on() { # node command...: run on a node as root
+  local n=$1; shift
+  if [ "$n" = "$SELF" ]; then bash -c "$*"; else ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$n" "$*"; fi
+}
+
+pj() { pvesh get "$@" --output-format json 2>/dev/null; }
+
+# Prints the problem and returns 1 unless every node is online and quorate.
+cluster_ok() {
+  pj /cluster/status | python3 -c '
+import json, sys
+want = set(sys.argv[1:])
+s = json.load(sys.stdin)
+cl = [x for x in s if x["type"] == "cluster"]
+online = {x["name"] for x in s if x["type"] == "node" and x.get("online")}
+bad = []
+if not cl or not cl[0].get("quorate"): bad.append("not quorate")
+if want - online: bad.append("offline: " + " ".join(sorted(want - online)))
+print("; ".join(bad)); sys.exit(1 if bad else 0)' "${ORDER[@]}"
+}
+
+ha_ok() {
+  local bad
+  bad=$(ha-manager status 2>&1 | grep -E -i "\b(error|fence|recovery)\b")
+  [ -z "$bad" ] || { echo "$bad"; return 1; }
+}
+
+# Prints nodes that aren't Ready or are cordoned; returns 1 if there are any.
+k8s_ok() {
+  curl -sf -m 20 --cacert "$CONF_DIR/k8s-ca.crt" -H "Authorization: Bearer $K8S_TOKEN" \
+    "$K8S_API/api/v1/nodes" | python3 -c '
+import json, sys
+try: items = json.load(sys.stdin)["items"]
+except Exception: print("Kubernetes API unreachable"); sys.exit(1)
+bad = []
+for n in items:
+    ready = any(c["type"] == "Ready" and c["status"] == "True" for c in n["status"]["conditions"])
+    if not ready: bad.append(n["metadata"]["name"] + " NotReady")
+    elif n["spec"].get("unschedulable"): bad.append(n["metadata"]["name"] + " cordoned")
+print(", ".join(bad)); sys.exit(1 if bad or not items else 0)'
+}
+
+wait_for() { # timeout description command...
+  local t=$1 what=$2 out; shift 2
+  local end=$((SECONDS + t))
+  until out=$("$@"); do
+    [ $SECONDS -ge $end ] && { echo "timed out after ${t}s waiting for $what: $out"; return 1; }
+    sleep 15
+  done
+}
+
+preflight() {
+  local out
+  out=$(cluster_ok) || fail "Cluster not healthy before $1: $out"
+  out=$(ha_ok) || fail "HA has problems before $1: $out"
+  # A node can be briefly NotReady; give it 5 minutes before giving up.
+  out=$(wait_for 300 "Kubernetes nodes Ready" k8s_ok) || fail "Kubernetes not healthy before $1: $out"
+}
+
+running_vms() { pj "/nodes/$1/qemu" | python3 -c 'import json,sys; print(" ".join(sorted(str(v["vmid"]) for v in json.load(sys.stdin) if v.get("status")=="running")))'; }
+
+vm_node() { pj /cluster/resources --type vm | python3 -c 'import json,sys; v=[r for r in json.load(sys.stdin) if r.get("vmid")==int(sys.argv[1])]; print(v[0]["node"]+" "+v[0]["status"] if v else "")' "$1"; }
+
+vm_on() { [ "$(vm_node "$1")" = "$2 running" ]; }
+
+rebooted() { # node old-boot-id
+  local b
+  b=$(ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$1" cat /proc/sys/kernel/random/boot_id 2>/dev/null) && [ -n "$b" ] && [ "$b" != "$2" ]
+}
+
+ha_managed() { ha-manager config 2>/dev/null | grep -q "^vm: *$1$"; }
+
+# A VM moves live if it has no passthrough devices, all its disks are on shared
+# storage, and HA isn't told to keep it in place (auto-rebalance 0). The Talos
+# control planes are pinned that way: they reboot with their node, so etcd never
+# has two members on one host.
+pinned() { ha-manager config 2>/dev/null | awk -v id="vm:$1" '$0==id{f=1;next} /^[a-z]+:/{f=0} f && /auto-rebalance 0/{p=1} END{exit !p}'; }
+
+migratable() {
+  local node=$1 vm=$2
+  pinned "$vm" && return 1
+  python3 - "$node" "$vm" <<'EOF'
+import json, re, subprocess, sys
+node, vm = sys.argv[1:]
+pj = lambda p: json.loads(subprocess.check_output(["pvesh", "get", p, "--output-format", "json"]))
+shared = {s["storage"] for s in pj(f"/nodes/{node}/storage") if s.get("shared")}
+cfg = pj(f"/nodes/{node}/qemu/{vm}/config")
+if any(re.match(r"(hostpci|usb)\d+$", k) for k in cfg): sys.exit(1)
+for k, v in cfg.items():
+    if re.match(r"(scsi|virtio|sata|ide|efidisk|tpmstate)\d+$", k) and "media=cdrom" not in v and v != "none":
+        if v.split(":", 1)[0] not in shared: sys.exit(1)
+EOF
+}
+
+pick_target() { # node to avoid -> the other online node running the fewest VMs
+  pj /cluster/resources --type vm | python3 -c '
+import json, sys
+avoid, nodes = sys.argv[1], sys.argv[2:]
+count = {n: 0 for n in nodes if n != avoid}
+for r in json.load(sys.stdin):
+    if r.get("status") == "running" and r["node"] in count: count[r["node"]] += 1
+print(min(count, key=count.get))' "$1" "${ORDER[@]}"
+}
+
+migrate_off() {
+  local node=$1 vm target
+  for vm in $(running_vms "$node"); do
+    migratable "$node" "$vm" || continue
+    target=$(pick_target "$node")
+    log "Migrating VM $vm from $node to $target"
+    [ "$DRY_RUN" = 1 ] && continue
+    if ha_managed "$vm"; then
+      ha-manager crm-command migrate "vm:$vm" "$target" || fail "Could not start migration of VM $vm"
+    else
+      pvesh create "/nodes/$node/qemu/$vm/migrate" --target "$target" --online 1 >/dev/null || fail "Could not migrate VM $vm"
+    fi
+    wait_for "$MIGRATE_TIMEOUT" "VM $vm on $target" vm_on "$vm" "$target" \
+      || fail "VM $vm did not finish migrating to $target"
+  done
+}
+
+start_missing() { # node vmids...: start what should be running and isn't
+  local node=$1 vm; shift
+  for vm in "$@"; do
+    vm_on "$vm" "$node" && continue
+    if ha_managed "$vm" && ! ha-manager config | grep -A3 "^vm: *$vm$" | grep -q "state ignored"; then
+      continue # HA starts these itself
+    fi
+    log "Starting VM $vm on $node"
+    pvesh create "/nodes/$node/qemu/$vm/status/start" >/dev/null || log "Start of VM $vm failed"
+  done
+}
+
+all_running() { local node=$1 vm missing=(); shift
+  for vm in "$@"; do vm_on "$vm" "$node" || missing+=("$vm"); done
+  [ ${#missing[@]} -eq 0 ] || { echo "not running: ${missing[*]}"; return 1; }
+}
+
+# After a node reboots: rejoin, VMs back, Kubernetes Ready.
+settle() { # node vmids...
+  local node=$1 out; shift
+  out=$(wait_for "$NODE_TIMEOUT" "$node to rejoin" cluster_ok) || fail "$node: $out"
+  sleep 60 # let pve-guests and the HA LRM start their VMs first
+  start_missing "$node" "$@"
+  out=$(wait_for 600 "VMs on $node" all_running "$node" "$@") || {
+    start_missing "$node" "$@"
+    out=$(wait_for 300 "VMs on $node" all_running "$node" "$@") || fail "$node: $out"
+  }
+  out=$(wait_for "$NODE_TIMEOUT" "Kubernetes nodes Ready" k8s_ok) || fail "After $node: $out"
+}
+
+upgrade_node() {
+  local node=$1 pkgs boot stay out
+  log "=== $node"
+  preflight "$node"
+  on "$node" "apt-get update -qq" >/dev/null 2>&1 || fail "$node: apt-get update failed"
+  pkgs=$(on "$node" "apt list --upgradable 2>/dev/null | grep -c /")
+  if [ "${pkgs:-0}" -eq 0 ]; then log "$node: up to date, skipping"; return; fi
+  log "$node: $pkgs packages to upgrade"
+
+  migrate_off "$node"
+  stay=$(running_vms "$node")
+  log "$node: VMs that will restart with the node: ${stay:-none}"
+  [ "$DRY_RUN" = 1 ] && return
+
+  out=$(on "$node" "DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade" 2>&1) \
+    || fail "$node: dist-upgrade failed, not rebooting: $(echo "$out" | tail -5)"
+  log "$node: upgraded to $(on "$node" "pveversion")"
+
+  if [ "$node" = "$SELF" ]; then
+    mkdir -p "$STATE_DIR"
+    echo "$stay" >"$STATE_DIR/verify"
+    notify "Proxmox upgrade" "$node upgraded ($pkgs packages); rebooting it last. Its checks run after boot."
+    systemctl reboot
+    exit 0
+  fi
+
+  boot=$(on "$node" "cat /proc/sys/kernel/random/boot_id")
+  on "$node" "nohup sh -c 'sleep 2; systemctl reboot' >/dev/null 2>&1 &"
+  out=$(wait_for "$NODE_TIMEOUT" "$node to reboot" rebooted "$node" "$boot") \
+    || fail "$node: $out"
+  # shellcheck disable=SC2086
+  settle "$node" $stay
+  UPGRADED+=("$node")
+  notify "Proxmox upgrade" "$node done: $(on "$node" "pveversion | cut -d' ' -f1"), kernel $(on "$node" "uname -r")"
+}
+
+DRY_RUN=0
+UPGRADED=()
+case "${1:-}" in
+  --dry-run) DRY_RUN=1 ;;
+  --verify-after-boot)
+    [ -f "$STATE_DIR/verify" ] || exit 0
+    read -r -a stay <"$STATE_DIR/verify"
+    rm -f "$STATE_DIR/verify"
+    settle "$SELF" "${stay[@]}"
+    notify "Proxmox upgrade finished" "$SELF done: $(pveversion | cut -d' ' -f1), kernel $(uname -r). All nodes upgraded and Kubernetes is Ready."
+    exit 0 ;;
+  "") ;;
+  *) echo "usage: $0 [--dry-run | --verify-after-boot]"; exit 2 ;;
+esac
+
+[ "${ORDER[-1]}" = "$SELF" ] || { echo "$SELF must be last in ORDER"; exit 2; }
+exec 9>/run/pve-rolling-upgrade.lock
+flock -n 9 || { echo "already running"; exit 1; }
+for f in env k8s-ca.crt; do [ -f "$CONF_DIR/$f" ] || { echo "missing $CONF_DIR/$f"; exit 2; }; done
+
+[ "$DRY_RUN" = 1 ] && log "DRY RUN: checking and planning only"
+notify "Proxmox upgrade" "Starting rolling upgrade: ${ORDER[*]}"
+for node in "${ORDER[@]}"; do upgrade_node "$node"; done
+[ "$DRY_RUN" = 1 ] && log "Dry run finished" && exit 0
+if [ ${#UPGRADED[@]} -gt 0 ]; then
+  notify "Proxmox upgrade finished" "Upgraded ${UPGRADED[*]}; $SELF was already up to date."
+else
+  notify "Proxmox upgrade finished" "Every node was already up to date."
+fi

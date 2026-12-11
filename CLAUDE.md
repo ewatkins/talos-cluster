@@ -23,6 +23,8 @@ task talos:upgrade node=NODE  # Manual Talos upgrade (topf, always --reboot-mode
 task talos:upgrade-k8s        # Manual Kubernetes upgrade (dry-run diff, then prompt)
 task talos:talosconfig        # Regenerate ./talosconfig from the Talos secrets
 task talos:kubeconfig         # Refresh ./kubeconfig from Talos
+task proxmox:check           # Dry run of the rolling Proxmox upgrade (health + plan)
+task proxmox:schedule [at="tomorrow 04:00"]  # One-shot rolling Proxmox upgrade on pve01
 task sops:encrypt             # Encrypt any unencrypted *.sops.* files
 task workstation:brew         # Install CLI tools locally — pick per platform:
                               #   :brew (Brewfile), :arch (Archfile), :generic-linux (curl into ~/.local/bin, bin_dir= to override)
