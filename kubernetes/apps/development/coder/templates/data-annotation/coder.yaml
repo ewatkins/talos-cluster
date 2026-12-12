@@ -1,0 +1,4 @@
+# Template metadata, applied by `task coder:push` (coder templates edit).
+display_name: Data Annotations
+description: Throwaway Linux box per DataAnnotation task. Coding tasks get Docker.
+icon: https://www.dataannotation.tech/webclip.png

@@ -89,8 +89,11 @@ resource "coder_agent" "main" {
     interval     = 10
     timeout      = 1
   }
+  # The home volume is on NFS, which has no per-volume quota: this is the whole
+  # kubernetes-fast share on caspian, not the 50Gi the PVC requests. (du over
+  # NFS takes minutes, too slow for a live gauge.)
   metadata {
-    display_name = "Home disk"
+    display_name = "NFS share (caspian)"
     key          = "disk"
     script       = "coder stat disk --path ${local.home}"
     interval     = 60
