@@ -1,6 +1,12 @@
 # [Coder](https://github.com/coder/coder)
 
-Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server: the `homelab` template is the old code-server pod, rebuilt as a workspace, and `dataannotation` creates throwaway boxes for DataAnnotation tasks.
+Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server. A template is a kind of machine and a workspace is one project or task:
+
+| Template | Display name | Use it for | Cluster access |
+| --- | --- | --- | --- |
+| `homelab` | Homelab Admin | `talos-cluster` (exactly one workspace) | cluster-admin + age key |
+| `dev` | Dev | one workspace per personal project | none |
+| `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
 ## Configuration
 
@@ -19,14 +25,16 @@ Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
 coder login https://coder.ewatkins.dev   # once
-task coder:push template=dataannotation  # or homelab, or task coder:push-all
+task coder:push template=data-annotation  # or dev, homelab, or task coder:push-all
 ```
+
+Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version.
 
 Coder plans the template on push, so a broken template fails there instead of on the next workspace build. Get the CLI with `brew install coder`, or download the version that matches the server from `https://coder.ewatkins.dev/bin/coder-linux-amd64`.
 
-### `dataannotation`
+### `data-annotation`
 
-One workspace per task: `coder create da-1234 --template dataannotation`, then delete it when the task is done.
+One workspace per task: `coder create da-1234 --template data-annotation`, then delete it when the task is done.
 
 | Parameter | Choices | Notes |
 | --- | --- | --- |
@@ -39,9 +47,34 @@ One workspace per task: `coder create da-1234 --template dataannotation`, then d
 - **Docker (coding only):** a `docker:29-dind` sidecar, sharing its socket through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. The sidecar is **privileged**, which means root on the node: fine for your own task code, not for code you don't trust. Published container ports are reachable at `localhost` from the workspace shell.
 - Stopping a workspace deletes the pod and keeps the PVC (home plus Docker images). Deleting the workspace deletes both. `openebs-hostpath` pins a workspace to the node its disk is on.
 
+### `dev`
+
+One workspace per personal project: `coder create minecraft --template dev --parameter project=minecraft`.
+
+| Parameter | Choices | Notes |
+| --- | --- | --- |
+| Project | `drenaslia-pathfinder`, `calagopus`, `minecraft`, `scratch` | Repos cloned into `~/projects` on first start (`local.projects` in `main.tf`); set at creation |
+| Docker | on / off | Same privileged dind sidecar as `data-annotation`; changeable on restart |
+| CPU / memory | 2-8 cores / 4-16 GiB | Limits; changeable on restart |
+| Home disk | 10-200 GiB, default 30 | `openebs-hostpath` |
+
+- **Git:** clones and pushes authenticate with your Coder SSH key (`coder publickey`, or *Account → SSH key*), through the `GIT_SSH_COMMAND` the agent sets. Add the key once to GitHub and to Forgejo (`git.ewatkins.dev`). Host keys for both are added to `~/.ssh/known_hosts` on start.
+- **Runtimes:** `apt` installs land on the rootfs and vanish on restart, so the startup script installs [mise](https://mise.jdx.dev) into the home volume: `mise use node@22`, `mise use java@21`, and so on persist.
+- Same image, isolation, code-server and Claude Code setup as `data-annotation`.
+- To add a project, add it to `local.projects` and re-push.
+
+#### Commit signing
+
+Dev workspaces sign commits and tags with `0E25059A4B2DC098`, a **sign-only subkey** of GPG key `D6D4607B96A401CA` (Eric Watkins <eric@ewatkins.dev>), whose full secret key stays in the homelab home volume (`~/.gnupg`).
+
+- The Bitwarden item `coder-gpg-signing` holds an `--export-secret-subkeys` export: the primary is a stub (`sec#`), so a workspace can sign but can't certify or make keys. The `coder-gpg-signing` ExternalSecret mounts it at `/var/run/secrets/gpg`, and the startup script imports it and sets `user.signingkey` and `commit.gpgsign`.
+- GitHub and Forgejo hold the public key **with** this subkey; after any subkey change, re-upload `gpg --armor --export D6D4607B96A401CA` to both (GitHub can't update a key: delete it and add it again).
+- **If a workspace is compromised:** in the homelab workspace, `gpg --edit-key D6D4607B96A401CA`, `key` the subkey, `revkey`, `save`; re-upload the public key to GitHub and Forgejo; delete the Bitwarden item. Commits it signed before stay verified.
+- `data-annotation` workspaces don't get the key: task work isn't signed as you.
+
 ### `homelab`
 
-The cluster workstation: the old code-server pod as a Coder workspace.
+The cluster workstation: the old code-server pod as a Coder workspace. Keep it to `talos-cluster` (and other cluster work); personal projects go in `dev` workspaces, so their code doesn't run next to cluster-admin and the age key. Its disk metric shows the whole `kubernetes-fast` NFS share on caspian: NFS has no per-volume quota, so the PVC's 50Gi isn't enforced or measurable from inside.
 
 - Mounts the **same PVC** (`code-server-config`, `/home/ewatkins`), so projects, dotfiles, `~/.claude`, brew and the toolchain carry over unchanged.
 - ServiceAccount `coder-homelab` (cluster-admin, `app/rbac.yaml`) and the SOPS age key at `/var/run/secrets/sops/age.key` (`coder-homelab-secret`, from the `sops-age` Bitwarden item).

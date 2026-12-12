@@ -1,13 +1,14 @@
-# One throwaway Linux box per DataAnnotation task: a pod plus a home PVC in
-# the development namespace. Terminal-first (Coder web terminal, `coder ssh`),
-# with VS Code in the browser available as an app.
+# One workspace per personal project: the project's repos cloned into
+# ~/projects on first start, on a disk of its own. Like data-annotation, the
+# pod gets no ServiceAccount token and no cluster secrets; cluster work
+# belongs in the homelab template.
 #
-# Isolation: the pod mounts no ServiceAccount token and no cluster secret, so
-# task code can't reach the Kubernetes API or the age key. A "coding"
-# workspace adds a privileged Docker daemon sidecar, which is root on the
-# node: fine for running your own task code, not for code you don't trust.
+# Git over SSH uses your Coder SSH key (`coder publickey`, or Account → SSH
+# key in the UI). Add it once to GitHub and to Forgejo (git.ewatkins.dev) and
+# every workspace can clone and push.
 #
-# Push with: task coder:push template=dataannotation
+# To add a project, add it to local.projects and re-push.
+# Push with: task coder:push template=dev
 
 terraform {
   required_providers {
@@ -20,14 +21,48 @@ terraform {
   }
 }
 
-# In-cluster config: coderd's ServiceAccount, scoped by the chart's
-# coder-workspace-perms Role to pods/PVCs in this namespace.
 provider "kubernetes" {}
 
 locals {
+  # Project => repos cloned into ~/projects/<name>.
+  projects = {
+    "drenaslia-pathfinder" = {
+      icon = "/emojis/1f9ed.png"
+      repos = {
+        "drenaslia-pathfinder" = "git@github.com:ewatkins/drenaslia-pathfinder.git"
+      }
+    }
+    "calagopus" = {
+      icon = "/emojis/1f419.png"
+      repos = {
+        "calagopus-anvil" = "git@github.com:ewatkins/calagopus-anvil.git"
+        "calagopus-panel" = "https://github.com/calagopus/panel.git"
+      }
+    }
+    "minecraft" = {
+      icon = "/emojis/26cf-fe0f.png"
+      repos = {
+        "atlas"     = "ssh://git@git.ewatkins.dev/minecraft/atlas.git"
+        "homestead" = "ssh://git@git.ewatkins.dev/minecraft/homestead.git"
+        "iridium"   = "ssh://git@git.ewatkins.dev/minecraft/iridium.git"
+        "lobby"     = "ssh://git@git.ewatkins.dev/minecraft/lobby.git"
+        "velocity"  = "ssh://git@git.ewatkins.dev/minecraft/velocity.git"
+      }
+    }
+    "scratch" = {
+      icon  = "/emojis/1f4dd.png"
+      repos = {}
+    }
+  }
+
+  project = local.projects[data.coder_parameter.project.value]
+  # A single-repo project opens straight into its repo.
+  workdir = length(local.project.repos) == 1 ? "/home/coder/projects/${keys(local.project.repos)[0]}" : "/home/coder/projects"
+  clones  = join("\n", [for name, url in local.project.repos : "clone ${name} ${url}"])
+
   namespace = "development"
   image     = "codercom/enterprise-base:ubuntu"
-  docker    = data.coder_parameter.task_type.value == "coding"
+  docker    = data.coder_parameter.docker.value
   name      = "coder-${lower(data.coder_workspace_owner.me.name)}-${lower(data.coder_workspace.me.name)}"
   labels = {
     "app.kubernetes.io/name"     = "coder-workspace"
@@ -36,32 +71,40 @@ locals {
     "com.coder.workspace.id"     = data.coder_workspace.me.id
     "com.coder.workspace.name"   = data.coder_workspace.me.name
     "com.coder.user.username"    = data.coder_workspace_owner.me.name
-    "com.coder.template"         = "dataannotation"
-    "ewatkins.dev/task-type"     = data.coder_parameter.task_type.value
+    "com.coder.template"         = "dev"
+    "ewatkins.dev/project"       = data.coder_parameter.project.value
   }
 }
 
 data "coder_workspace" "me" {}
 data "coder_workspace_owner" "me" {}
 
-data "coder_parameter" "task_type" {
-  name         = "task_type"
-  display_name = "Task type"
-  description  = "Coding gets a Docker daemon; AI evaluation is a plain shell."
+data "coder_parameter" "project" {
+  name         = "project"
+  display_name = "Project"
+  description  = "Repos to clone into ~/projects on first start."
   type         = "string"
-  default      = "coding"
+  default      = "scratch"
   mutable      = false
   order        = 1
-  option {
-    name  = "Coding"
-    value = "coding"
-    icon  = "/icon/code.svg"
+  dynamic "option" {
+    for_each = local.projects
+    content {
+      name  = option.key
+      value = option.key
+      icon  = option.value.icon
+    }
   }
-  option {
-    name  = "AI evaluation"
-    value = "evaluation"
-    icon  = "/emojis/1f9ea.png"
-  }
+}
+
+data "coder_parameter" "docker" {
+  name         = "docker"
+  display_name = "Docker"
+  description  = "Run a Docker daemon next to the workspace (privileged sidecar)."
+  type         = "bool"
+  default      = "false"
+  mutable      = true
+  order        = 2
 }
 
 data "coder_parameter" "cpu" {
@@ -70,7 +113,7 @@ data "coder_parameter" "cpu" {
   type         = "number"
   default      = "4"
   mutable      = true
-  order        = 2
+  order        = 3
   option {
     name  = "2"
     value = "2"
@@ -91,7 +134,7 @@ data "coder_parameter" "memory" {
   type         = "number"
   default      = "8"
   mutable      = true
-  order        = 3
+  order        = 4
   option {
     name  = "4"
     value = "4"
@@ -109,11 +152,10 @@ data "coder_parameter" "memory" {
 data "coder_parameter" "disk" {
   name         = "disk"
   display_name = "Home disk (GiB)"
-  description  = "Also holds Docker's images and volumes on coding workspaces."
   type         = "number"
   default      = "30"
   mutable      = false
-  order        = 4
+  order        = 5
   validation {
     min = 10
     max = 200
@@ -123,7 +165,7 @@ data "coder_parameter" "disk" {
 resource "coder_agent" "main" {
   os   = "linux"
   arch = "amd64"
-  dir  = "/home/coder"
+  dir  = local.workdir
 
   env = {
     GIT_AUTHOR_NAME     = coalesce(data.coder_workspace_owner.me.full_name, data.coder_workspace_owner.me.name)
@@ -132,7 +174,7 @@ resource "coder_agent" "main" {
     GIT_COMMITTER_EMAIL = data.coder_workspace_owner.me.email
   }
 
-  # Best-effort: a failed download is logged, and the terminal still works.
+  # Best-effort: a failed step is logged and the terminal still comes up.
   startup_script = <<-EOT
     # The home PVC starts empty; seed the image's dotfiles once.
     if [ ! -f ~/.init_done ]; then
@@ -140,7 +182,42 @@ resource "coder_agent" "main" {
       touch ~/.init_done
     fi
 
-    # VS Code in the browser (installs to ~/.cache on first start, then reuses it).
+    # Host keys for the git remotes, so the first clone doesn't stop on a prompt.
+    mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    for h in github.com git.ewatkins.dev; do
+      ssh-keygen -F "$h" -f ~/.ssh/known_hosts >/dev/null 2>&1 || ssh-keyscan "$h" >> ~/.ssh/known_hosts 2>/dev/null
+    done
+
+    # Commit signing with the Coder subkey (coder-gpg-signing). Re-imported on
+    # every start (idempotent); the agent's git identity is eric@ewatkins.dev,
+    # which matches the key's uid, so GitHub and Forgejo show Verified.
+    if [ -r /var/run/secrets/gpg/signing.asc ]; then
+      command -v gpg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gnupg; } >/dev/null 2>&1
+      mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+      gpg --batch --import /var/run/secrets/gpg/signing.asc >/dev/null 2>&1 || echo "gpg import failed" >&2
+      git config --global user.signingkey "$(cat /var/run/secrets/gpg/key-id)!"
+      git config --global commit.gpgsign true
+      git config --global tag.gpgSign true
+    fi
+
+    # Clone the project's repos once; after that they're yours to manage.
+    # Git over SSH authenticates with your Coder SSH key (GIT_SSH_COMMAND is
+    # set by the agent).
+    mkdir -p ~/projects
+    clone() {
+      [ -d ~/projects/"$1"/.git ] && return 0
+      git clone "$2" ~/projects/"$1" || echo "clone of $1 failed: is your Coder SSH key on the remote?" >&2
+    }
+    ${local.clones}
+
+    # mise for language runtimes (node, java, rust, ...): installs into the
+    # home volume, so runtimes survive restarts, unlike apt on the rootfs.
+    if [ ! -x ~/.local/bin/mise ]; then
+      curl -fsSL https://mise.run | sh || echo "mise install failed" >&2
+    fi
+    grep -q 'mise activate' ~/.bashrc 2>/dev/null || echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
+
+    # VS Code in the browser.
     if [ ! -x ~/.cache/code-server/bin/code-server ]; then
       curl -fsSL https://code-server.dev/install.sh | sh -s -- --method=standalone --prefix=$HOME/.cache/code-server \
         || echo "code-server install failed" >&2
@@ -182,10 +259,9 @@ resource "coder_app" "code_server" {
   slug         = "code-server"
   display_name = "VS Code"
   icon         = "/icon/code.svg"
-  url          = "http://localhost:13337/?folder=/home/coder"
-  # Path-based: there is no wildcard hostname (see httproute.yaml).
-  subdomain = false
-  share     = "owner"
+  url          = "http://localhost:13337/?folder=${local.workdir}"
+  subdomain    = false
+  share        = "owner"
 
   healthcheck {
     url       = "http://localhost:13337/healthz"
@@ -194,7 +270,6 @@ resource "coder_app" "code_server" {
   }
 }
 
-# Survives stop/start; deleted with the workspace.
 resource "kubernetes_persistent_volume_claim_v1" "home" {
   metadata {
     name      = "${local.name}-home"
@@ -204,8 +279,8 @@ resource "kubernetes_persistent_volume_claim_v1" "home" {
   wait_until_bound = false
   spec {
     access_modes = ["ReadWriteOnce"]
-    # Node-local and fast, and overlay2 (Docker) works on it, unlike NFS.
-    # The trade-off: a workspace stays pinned to the node its disk is on.
+    # Node-local and fast, and works for Docker's overlay2. The workspace is
+    # pinned to the node its disk is on.
     storage_class_name = "openebs-hostpath"
     resources {
       requests = {
@@ -215,8 +290,6 @@ resource "kubernetes_persistent_volume_claim_v1" "home" {
   }
 }
 
-# Exists only while the workspace runs (count = start_count), so a stopped
-# workspace frees its CPU and memory and keeps only its disk.
 resource "kubernetes_pod_v1" "main" {
   count = data.coder_workspace.me.start_count
 
@@ -233,11 +306,9 @@ resource "kubernetes_pod_v1" "main" {
     termination_grace_period_seconds = 10
 
     security_context {
-      run_as_user  = 1000
-      run_as_group = 1000
-      fs_group     = 1000
-      # Only fix ownership when the volume root is wrong (first start). The
-      # default walks the whole PVC every start, Docker's image layers included.
+      run_as_user            = 1000
+      run_as_group           = 1000
+      fs_group               = 1000
       fs_group_change_policy = "OnRootMismatch"
     }
 
@@ -278,6 +349,13 @@ resource "kubernetes_pod_v1" "main" {
         name       = "home"
         mount_path = "/home/coder"
       }
+      # Outside $HOME: a mount inside the PVC makes kubelet create root-owned
+      # parent directories there.
+      volume_mount {
+        name       = "gpg"
+        mount_path = "/var/run/secrets/gpg"
+        read_only  = true
+      }
       dynamic "volume_mount" {
         for_each = local.docker ? [1] : []
         content {
@@ -287,12 +365,8 @@ resource "kubernetes_pod_v1" "main" {
       }
     }
 
-    # Docker daemon for coding tasks. The socket is shared through an emptyDir
-    # rather than TCP, so nothing listens on the pod IP: an unauthenticated
-    # Docker port is root on the node for anything in the cluster that can
-    # reach it. --group=1000 makes the socket usable by the `coder` user.
-    # Containers' published ports bind in the pod's network namespace, so
-    # `docker run -p 8000:8000` is reachable at localhost:8000 from the shell.
+    # Same Docker sidecar as data-annotation: socket over an emptyDir, never a
+    # TCP port. Privileged, so root on the node.
     dynamic "container" {
       for_each = local.docker ? [1] : []
       content {
@@ -319,7 +393,6 @@ resource "kubernetes_pod_v1" "main" {
           name       = "dind-socket"
           mount_path = "/run/dind"
         }
-        # Images and volumes persist across stop/start, next to the home dir.
         volume_mount {
           name       = "home"
           mount_path = "/var/lib/docker"
@@ -332,7 +405,17 @@ resource "kubernetes_pod_v1" "main" {
       name = "home"
       persistent_volume_claim {
         claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
-        read_only  = false
+      }
+    }
+    volume {
+      name = "gpg"
+      secret {
+        secret_name = "coder-gpg-signing"
+        # The pod's fsGroup (1000) owns the files, so group-read is enough.
+        default_mode = "0440"
+        # A workspace still starts if the secret is missing; it just
+        # doesn't sign.
+        optional = true
       }
     }
     dynamic "volume" {

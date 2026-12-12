@@ -8,22 +8,33 @@ vars:
 tasks:
 
   push:
-    desc: Push a Coder template from the repo (task coder:push template=dataannotation)
+    desc: Push a Coder template from the repo (task coder:push template=data-annotation)
     requires:
       vars: [template]
     preconditions:
-      - which coder
+      - which coder yq
+      - sh: test -f "{{.CODER_TEMPLATES_DIR}}/{{.template}}/coder.yaml"
+        msg: "{{.template}} has no coder.yaml (display name, description, icon)"
       - sh: test -d "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
         msg: "No template at {{.CODER_TEMPLATES_DIR}}/{{.template}}"
       - sh: coder whoami >/dev/null 2>&1
         msg: "Not logged in: run `coder login https://coder.ewatkins.dev` first"
     # Coder plans the template on push, so a broken template fails here
     # instead of on the next workspace build.
-    cmd: >-
-      coder templates push {{.template}}
-      --directory "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
-      --message "git {{.GIT_SHA}}"
-      --yes
+    cmds:
+      - >-
+        coder templates push {{.template}}
+        --directory "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
+        --message "git {{.GIT_SHA}}"
+        --yes
+      # Display name, description and icon aren't part of a template version;
+      # they live in coder.yaml next to main.tf.
+      - >-
+        coder templates edit {{.template}}
+        --display-name "$(yq '.display_name' "{{.CODER_TEMPLATES_DIR}}/{{.template}}/coder.yaml")"
+        --description "$(yq '.description' "{{.CODER_TEMPLATES_DIR}}/{{.template}}/coder.yaml")"
+        --icon "$(yq '.icon' "{{.CODER_TEMPLATES_DIR}}/{{.template}}/coder.yaml")"
+        --yes
     vars:
       GIT_SHA:
         sh: git rev-parse --short HEAD

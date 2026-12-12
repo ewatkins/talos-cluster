@@ -1,7 +1,7 @@
 ---
 # Identity for `homelab` workspaces only (coder/templates/homelab), which
 # replace the code-server pod: kubectl and flux run on in-cluster config. The
-# dataannotation template runs its pods with no ServiceAccount token at all.
+# data-annotation template runs its pods with no ServiceAccount token at all.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

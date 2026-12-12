@@ -1,0 +1,4 @@
+# Template metadata, applied by `task coder:push` (coder templates edit).
+display_name: Dev
+description: One workspace per personal project, with its repos cloned on first start. No cluster access.
+icon: /icon/code.svg
