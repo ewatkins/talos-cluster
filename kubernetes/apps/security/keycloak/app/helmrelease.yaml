@@ -35,7 +35,12 @@ spec:
               - --db
               - postgres
             env:
-              KC_BOOTSTRAP_ADMIN_USERNAME: "admin"
+              # Breakglass admin in the master realm (permanent, not the temporary
+              # bootstrap kind). Keycloak only creates it when no admin exists at
+              # all; otherwise this pair is just the in-cluster record of its
+              # credentials (Bitwarden item keycloak-admin-secret), which kcadm.sh
+              # in the pod can use.
+              KC_BOOTSTRAP_ADMIN_USERNAME: "breakglass"
               KC_BOOTSTRAP_ADMIN_PASSWORD:
                 valueFrom:
                   secretKeyRef:
