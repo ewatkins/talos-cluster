@@ -10,4 +10,5 @@ resources:
   - ./namespace.yaml
   - ./awx/ks.yaml
   - ./code-server/ks.yaml
+  - ./coder/ks.yaml
   - ./forgejo/ks.yaml
