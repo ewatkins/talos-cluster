@@ -192,9 +192,15 @@ resource "coder_agent" "main" {
     # every start (idempotent); the agent's git identity is eric@ewatkins.dev,
     # which matches the key's uid, so GitHub and Forgejo show Verified.
     if [ -r /var/run/secrets/gpg/signing.asc ]; then
-      command -v gpg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gnupg; } >/dev/null 2>&1
+      # The image ships gpg without gpg-agent, which gpg needs to import and
+      # sign. apt lands on the rootfs, so this runs on every start (seconds).
+      command -v gpg-agent >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends gpg-agent; } >/dev/null 2>&1
       mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
       gpg --batch --import /var/run/secrets/gpg/signing.asc >/dev/null 2>&1 || echo "gpg import failed" >&2
+      # Trust your own key locally, so `git log --show-signature` reads Good
+      # (G) instead of good-but-unknown (U). Verification on GitHub and
+      # Forgejo doesn't depend on this.
+      gpg --list-keys --with-colons 2>/dev/null | awk -F: '/^fpr/{print $10":6:"; exit}' | gpg --batch --import-ownertrust >/dev/null 2>&1
       git config --global user.signingkey "$(cat /var/run/secrets/gpg/key-id)!"
       git config --global commit.gpgsign true
       git config --global tag.gpgSign true
