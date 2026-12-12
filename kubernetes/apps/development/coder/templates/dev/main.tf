@@ -40,7 +40,7 @@ locals {
       }
     }
     "minecraft" = {
-      icon = "/emojis/26cf.png"
+      icon = "/emojis/26cf-fe0f.png"
       repos = {
         "atlas"     = "ssh://git@git.ewatkins.dev/minecraft/atlas.git"
         "homestead" = "ssh://git@git.ewatkins.dev/minecraft/homestead.git"
