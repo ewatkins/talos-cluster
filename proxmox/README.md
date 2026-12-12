@@ -32,3 +32,19 @@ suffered during the evening backup jobs. Backups now go over nic0 instead:
   DNS, next to `pbs.ewatkins.dev`. Each node also maps it in `/etc/hosts`, so
   backups don't depend on the gateway's DNS; a reinstalled node works without
   that line, but should get it back.
+
+## Control-plane backups are throttled
+
+Moving the upload wasn't enough. superior, huron and michigan keep their disks
+on `caspian-fast` (iSCSI over VLAN 60, so nic1), and so does every etcd write.
+A backup reads the whole disk back over that link, as fast as it can. On
+2026-12-11 that pushed etcd's WAL fsync p99 from ~8 ms to 350–550 ms on the
+member being backed up, and huron's backup caused a leader change. Peer
+round-trip time barely moved, and a 10 GiB backup that uploaded nothing
+(every chunk already on PBS) still did it.
+
+The three control-plane backup jobs (Datacenter → Backup) therefore have
+`bwlimit 51200` (50 MiB/s, about 35 minutes for 110 GiB) and fleecing on
+`local-lvm`, so a guest write never waits for the backup. The workers' disks
+are on local NVMe, so their jobs have no limit.
+
