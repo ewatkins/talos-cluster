@@ -1,6 +1,6 @@
 # [Coder](https://github.com/coder/coder)
 
-Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server: the `homelab` template is the old code-server pod, rebuilt as a workspace, and `dataannotation` creates throwaway boxes for DataAnnotation tasks.
+Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server: the `homelab` template is the old code-server pod, rebuilt as a workspace, and `data-annotation` creates throwaway boxes for DataAnnotation tasks.
 
 ## Configuration
 
@@ -19,14 +19,14 @@ Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
 coder login https://coder.ewatkins.dev   # once
-task coder:push template=dataannotation  # or homelab, or task coder:push-all
+task coder:push template=data-annotation  # or homelab, or task coder:push-all
 ```
 
 Coder plans the template on push, so a broken template fails there instead of on the next workspace build. Get the CLI with `brew install coder`, or download the version that matches the server from `https://coder.ewatkins.dev/bin/coder-linux-amd64`.
 
-### `dataannotation`
+### `data-annotation`
 
-One workspace per task: `coder create da-1234 --template dataannotation`, then delete it when the task is done.
+One workspace per task: `coder create da-1234 --template data-annotation`, then delete it when the task is done.
 
 | Parameter | Choices | Notes |
 | --- | --- | --- |

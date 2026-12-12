@@ -7,7 +7,7 @@
 # workspace adds a privileged Docker daemon sidecar, which is root on the
 # node: fine for running your own task code, not for code you don't trust.
 #
-# Push with: task coder:push template=dataannotation
+# Push with: task coder:push template=data-annotation
 
 terraform {
   required_providers {
@@ -36,7 +36,7 @@ locals {
     "com.coder.workspace.id"     = data.coder_workspace.me.id
     "com.coder.workspace.name"   = data.coder_workspace.me.name
     "com.coder.user.username"    = data.coder_workspace_owner.me.name
-    "com.coder.template"         = "dataannotation"
+    "com.coder.template"         = "data-annotation"
     "ewatkins.dev/task-type"     = data.coder_parameter.task_type.value
   }
 }

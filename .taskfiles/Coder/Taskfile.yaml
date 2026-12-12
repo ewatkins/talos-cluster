@@ -8,7 +8,7 @@ vars:
 tasks:
 
   push:
-    desc: Push a Coder template from the repo (task coder:push template=dataannotation)
+    desc: Push a Coder template from the repo (task coder:push template=data-annotation)
     requires:
       vars: [template]
     preconditions:
