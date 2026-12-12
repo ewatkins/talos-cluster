@@ -70,17 +70,15 @@ spec:
         resources:
           requests:
             storage: 2Gi
+      # No zone (Proxmox host) entry here: PGO already appends its own soft
+      # hostname and zone spread (ScheduleAnyway). Adding the same
+      # zone/ScheduleAnyway pair here makes the generated StatefulSet repeat
+      # that key, which the API server rejects, and every reconcile of the
+      # cluster fails (users, config, everything).
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: "kubernetes.io/hostname"
           whenUnsatisfiable: "DoNotSchedule"
-          labelSelector:
-            matchLabels:
-              postgres-operator.crunchydata.com/cluster: *name
-              postgres-operator.crunchydata.com/data: postgres
-        - maxSkew: 1
-          topologyKey: topology.kubernetes.io/zone
-          whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
               postgres-operator.crunchydata.com/cluster: *name
