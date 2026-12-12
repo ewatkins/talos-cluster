@@ -4,6 +4,12 @@ kind: PersistentVolumeClaim
 metadata:
   name: code-server-config
   namespace: development
+  annotations:
+    # This is the home directory for both code-server and the Coder `homelab`
+    # template (coder/templates/homelab), and its PV reclaim policy is Delete.
+    # Never let Flux garbage-collect it. That would happen when code-server is
+    # removed, before the coder Kustomization takes the PVC over.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
     - ReadWriteOnce

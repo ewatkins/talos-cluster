@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+vars:
+  CODER_TEMPLATES_DIR: "{{.KUBERNETES_DIR}}/apps/development/coder/templates"
+
+tasks:
+
+  push:
+    desc: Push a Coder template from the repo (task coder:push template=dataannotation)
+    requires:
+      vars: [template]
+    preconditions:
+      - which coder
+      - sh: test -d "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
+        msg: "No template at {{.CODER_TEMPLATES_DIR}}/{{.template}}"
+      - sh: coder whoami >/dev/null 2>&1
+        msg: "Not logged in: run `coder login https://coder.ewatkins.dev` first"
+    # Coder plans the template on push, so a broken template fails here
+    # instead of on the next workspace build.
+    cmd: >-
+      coder templates push {{.template}}
+      --directory "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
+      --message "git {{.GIT_SHA}}"
+      --yes
+    vars:
+      GIT_SHA:
+        sh: git rev-parse --short HEAD
+
+  push-all:
+    desc: Push every Coder template in the repo
+    cmds:
+      - for: { var: TEMPLATES }
+        task: push
+        vars:
+          template: "{{.ITEM}}"
+    vars:
+      TEMPLATES:
+        sh: ls -1 "{{.CODER_TEMPLATES_DIR}}"

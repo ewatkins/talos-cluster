@@ -110,6 +110,9 @@ spec:
     - name: "bookorbit"
       databases: ["bookorbit"]
       password: *password
+    - name: "coder"
+      databases: ["coder"]
+      password: *password
 
   backups:
     pgbackrest:
