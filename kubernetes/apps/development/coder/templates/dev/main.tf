@@ -188,6 +188,18 @@ resource "coder_agent" "main" {
       ssh-keygen -F "$h" -f ~/.ssh/known_hosts >/dev/null 2>&1 || ssh-keyscan -t ed25519 "$h" >> ~/.ssh/known_hosts 2>/dev/null
     done
 
+    # Commit signing with the Coder subkey (coder-gpg-signing). Re-imported on
+    # every start (idempotent); the agent's git identity is eric@ewatkins.dev,
+    # which matches the key's uid, so GitHub and Forgejo show Verified.
+    if [ -r /var/run/secrets/gpg/signing.asc ]; then
+      command -v gpg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gnupg; } >/dev/null 2>&1
+      mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+      gpg --batch --import /var/run/secrets/gpg/signing.asc >/dev/null 2>&1 || echo "gpg import failed" >&2
+      git config --global user.signingkey "$(cat /var/run/secrets/gpg/key-id)!"
+      git config --global commit.gpgsign true
+      git config --global tag.gpgSign true
+    fi
+
     # Clone the project's repos once; after that they're yours to manage.
     # Git over SSH authenticates with your Coder SSH key (GIT_SSH_COMMAND is
     # set by the agent).
@@ -337,6 +349,13 @@ resource "kubernetes_pod_v1" "main" {
         name       = "home"
         mount_path = "/home/coder"
       }
+      # Outside $HOME: a mount inside the PVC makes kubelet create root-owned
+      # parent directories there.
+      volume_mount {
+        name       = "gpg"
+        mount_path = "/var/run/secrets/gpg"
+        read_only  = true
+      }
       dynamic "volume_mount" {
         for_each = local.docker ? [1] : []
         content {
@@ -386,6 +405,17 @@ resource "kubernetes_pod_v1" "main" {
       name = "home"
       persistent_volume_claim {
         claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
+      }
+    }
+    volume {
+      name = "gpg"
+      secret {
+        secret_name = "coder-gpg-signing"
+        # The pod's fsGroup (1000) owns the files, so group-read is enough.
+        default_mode = "0440"
+        # A workspace still starts if the secret is missing; it just
+        # doesn't sign.
+        optional = true
       }
     }
     dynamic "volume" {
