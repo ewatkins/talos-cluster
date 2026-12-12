@@ -185,7 +185,7 @@ resource "coder_agent" "main" {
     # Host keys for the git remotes, so the first clone doesn't stop on a prompt.
     mkdir -p ~/.ssh && chmod 700 ~/.ssh
     for h in github.com git.ewatkins.dev; do
-      ssh-keygen -F "$h" -f ~/.ssh/known_hosts >/dev/null 2>&1 || ssh-keyscan -t ed25519 "$h" >> ~/.ssh/known_hosts 2>/dev/null
+      ssh-keygen -F "$h" -f ~/.ssh/known_hosts >/dev/null 2>&1 || ssh-keyscan "$h" >> ~/.ssh/known_hosts 2>/dev/null
     done
 
     # Commit signing with the Coder subkey (coder-gpg-signing). Re-imported on
