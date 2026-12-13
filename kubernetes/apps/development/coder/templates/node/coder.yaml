@@ -1,4 +1,4 @@
 # Template metadata, applied by `task coder:push` (coder templates edit).
 display_name: Node.js
 description: Node.js development environment.
-icon: /icon/nodejs.svg
+icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/node-js.svg
