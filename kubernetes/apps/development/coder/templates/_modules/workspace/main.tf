@@ -28,6 +28,12 @@ variable "mise_tools" {
   type        = list(string)
 }
 
+variable "service_account" {
+  description = "ServiceAccount for the pod, whose token is mounted so kubectl works in-cluster. Empty: no token and no API access."
+  type        = string
+  default     = ""
+}
+
 variable "default_cpu" {
   type    = string
   default = "4"
@@ -323,7 +329,9 @@ resource "kubernetes_pod_v1" "main" {
 
   spec {
     hostname                         = lower(data.coder_workspace.me.name)
-    automount_service_account_token  = false
+    # No Kubernetes API access unless the template passes a ServiceAccount.
+    service_account_name            = var.service_account != "" ? var.service_account : null
+    automount_service_account_token = var.service_account != ""
     enable_service_links             = false
     termination_grace_period_seconds = 10
 

@@ -4,7 +4,8 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
-| `homelab` | Homelab Admin | `talos-cluster` (exactly one workspace) | cluster-admin + age key |
+| `kubernetes` | Kubernetes | one workspace per cluster project (`talos`: this repo) | none, read-only or cluster-admin |
+| `homelab` | Homelab Admin | `homelab-old` only, being retired (see below) | cluster-admin + age key |
 | `node` | Node.js | one workspace per JavaScript/TypeScript project | none |
 | `rust` | Rust | one workspace per Rust project | none |
 | `java` | Java | one workspace per Java project | none |
@@ -37,7 +38,7 @@ Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
 coder login https://coder.ewatkins.dev   # once
-task coder:push template=node  # or rust, java, python, go, data-annotation, homelab, or task coder:push-all
+task coder:push template=node  # or rust, java, python, go, kubernetes, data-annotation, homelab, or task coder:push-all
 ```
 
 Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
@@ -114,7 +115,34 @@ Workspaces from the language templates sign commits and tags with `0E25059A4B2DC
 - **If a workspace is compromised:** in the homelab workspace, `gpg --edit-key D6D4607B96A401CA`, `key` the subkey, `revkey`, `save`; re-upload the public key to GitHub and Forgejo; delete the Bitwarden item. Commits it signed before stay verified.
 - `data-annotation` workspaces don't get the key: task work isn't signed as you.
 
-### `homelab`
+### `kubernetes`
+
+The shared module with `kubectl` and `helm`, plus a **Cluster access** parameter that picks the pod's ServiceAccount (`app/rbac.yaml`), so `kubectl` works in-cluster without a kubeconfig:
+
+| Cluster access | ServiceAccount | Role |
+| --- | --- | --- |
+| None | (no token) | bring your own kubeconfig |
+| Read-only (default) | `coder-cluster-view` | built-in `view` (no Secrets) |
+| Cluster admin | `coder-cluster-admin` | `cluster-admin` |
+
+Any workspace owner can pick Cluster admin. Here that's only you, but on a shared Coder it would hand out cluster-admin.
+
+#### The `talos` workspace (this repo)
+
+Built from `kubernetes`; everything talos-cluster-specific lives in its home volume, not the template:
+
+- Repo `git@github.com:ewatkins/talos-cluster.git`, with the git-ignored `kubeconfig`, `talosconfig` and `age.key` (a real file, mode 600) in the checkout, so `task` works as on any workstation.
+- Tools from the repo itself: `mise use -g task kubecolor`, then `task workstation:generic-linux` (talosctl, flux, sops, age, topf, ...) into `~/.local/bin`. Re-run it to update them.
+- `~/.bashrc` exports `TALOSCONFIG` and `SOPS_AGE_KEY_FILE` for interactive shells.
+- Home carried over from the old homelab workspace: GPG (full key), SSH key and config, Claude Code history and memory (paths rewritten `/home/ewatkins` → `/home/coder`), `.kube`, `.talos`, `.aws`, `.secure`, CLI configs.
+- The disk is `openebs-hostpath`, on one node's local disk with no backup, unlike the old NFS home on caspian. Keep keys and tokens backed up elsewhere.
+
+Workspace renames are off: the module names the PVC after the workspace, so a rename would switch to an empty disk.
+
+### `homelab` (being retired)
+
+Only `homelab-old` (the old code-server home) uses it, until anything left on that disk is moved; then delete the workspace, this template, the `coder-homelab` ServiceAccount, the identity ConfigMap and the age-key ExternalSecret.
+
 
 The cluster workstation: the old code-server pod as a Coder workspace. Keep it to `talos-cluster` (and other cluster work); personal projects go in `node`, `rust` or `java` workspaces, so their code doesn't run next to cluster-admin and the age key. Its disk metric shows the whole `kubernetes-fast` NFS share on caspian: NFS has no per-volume quota, so the PVC's 50Gi isn't enforced or measurable from inside.
 
