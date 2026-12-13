@@ -131,9 +131,9 @@ Any workspace owner can pick Cluster admin. Here that's only you, but on a share
 
 Built from `kubernetes`; everything talos-cluster-specific lives in its home volume, not the template:
 
-- Repo `git@github.com:ewatkins/talos-cluster.git`, with the git-ignored `kubeconfig`, `talosconfig` and `age.key` (a real file, mode 600) in the checkout, so `task` works as on any workstation.
+- Repo `git@github.com:ewatkins/talos-cluster.git`, with the git-ignored `kubeconfig` and `talosconfig` in the checkout, and `age.key` linked to `~/.secure/age.key` (mode 600, with the other tokens in `~/.secure`, mode 700), so `task` works as on any workstation.
 - Tools from the repo itself: `mise use -g task kubecolor`, then `task workstation:generic-linux` (talosctl, flux, sops, age, topf, ...) into `~/.local/bin`. Re-run it to update them.
-- The default config paths are links to the checkout's files, so every shell (terminals, Claude Code, scripts) uses them with no env vars: `~/.talos/config` → `talosconfig`, `~/.kube/config` → `kubeconfig`, `~/.config/sops/age/keys.txt` → `age.key`. (The `~/.talos/config` carried over from the old home still pointed at the pre-migration `10.40.1.x` addresses.)
+- The default config paths are links to the checkout's files, so every shell (terminals, Claude Code, scripts) uses them with no env vars: `~/.talos/config` → `talosconfig`, `~/.kube/config` → `kubeconfig`, `~/.config/sops/age/keys.txt` → `~/.secure/age.key`. (The `~/.talos/config` carried over from the old home still pointed at the pre-migration `10.40.1.x` addresses.)
 - Home carried over from the old homelab `talos-cluster` workspace: GPG (full key), SSH key and config, Claude Code history and memory (paths rewritten `/home/ewatkins` → `/home/coder`), `.kube`, `.talos`, `.aws`, `.secure`, CLI configs.
 - The disk is `openebs-hostpath`, on one node's local disk with no backup, unlike the old NFS home on caspian. Keep keys and tokens backed up elsewhere.
 
