@@ -307,9 +307,10 @@ resource "kubernetes_persistent_volume_claim_v1" "home" {
   wait_until_bound = false
   spec {
     access_modes = ["ReadWriteOnce"]
-    # Node-local and fast, and works for Docker's overlay2. The workspace is
-    # pinned to the node its disk is on.
-    storage_class_name = "openebs-hostpath"
+    # NFS on caspian's SSD mirror (kubernetes-fast, exported without
+    # all_squash, so files keep uid 1000). Not tied to a node, so the
+    # workspace starts wherever there's room. NFS doesn't enforce the size.
+    storage_class_name = "nfs-fast"
     resources {
       requests = {
         storage = "${data.coder_parameter.disk.value}Gi"
@@ -428,10 +429,11 @@ resource "kubernetes_pod_v1" "main" {
           name       = "dind-socket"
           mount_path = "/run/dind"
         }
+        # Docker's overlay2 can't run on NFS, so its data is node-local
+        # scratch: images and containers are gone after a stop.
         volume_mount {
-          name       = "home"
+          name       = "docker-data"
           mount_path = "/var/lib/docker"
-          sub_path   = ".docker-data"
         }
       }
     }
@@ -457,6 +459,13 @@ resource "kubernetes_pod_v1" "main" {
       for_each = local.docker ? [1] : []
       content {
         name = "dind-socket"
+        empty_dir {}
+      }
+    }
+    dynamic "volume" {
+      for_each = local.docker ? [1] : []
+      content {
+        name = "docker-data"
         empty_dir {}
       }
     }
