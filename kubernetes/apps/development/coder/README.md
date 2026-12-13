@@ -21,14 +21,11 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 
 ### Login
 
-`/login` redirects straight to Keycloak (`httproute.yaml`), because Coder has no setting to skip its login page. The redirect keeps `?redirect=`, so you land back where you started.
+The login page has a single button, **Sign in with Keycloak**:
 
-- **No password login** (`CODER_DISABLE_PASSWORD_AUTH=true`), the owner included. The GitHub login and GitHub git auth defaults are off too, so Keycloak is the only way in.
-- **Breakglass while Keycloak is down:**
-  1. Turn password login back on: `kubectl -n development set env deploy/coder CODER_DISABLE_PASSWORD_AUTH=false` (Flux reverts it on the next reconcile; set it in `app/helmrelease.yaml` instead if you need longer).
-  2. Skip the gateway, whose `/login` redirect points at Keycloak: `kubectl -n development port-forward svc/coder 8080:80`.
-  3. Sign in at `http://localhost:8080/login` as the password-only owner `admin@ewatkins.dev`.
-- **Signing out** ends only the Coder session. Your Keycloak session is still live, so the next visit to `/login` signs you straight back in. To really sign out, also sign out of Keycloak.
+- **No password login** (`CODER_DISABLE_PASSWORD_AUTH=true`), the owner included. The default GitHub login and GitHub git auth are off too.
+- **Signing out** ends only the Coder session. Your Keycloak session is still live, so the button signs you straight back in. To really sign out, also sign out of Keycloak.
+- **Breakglass while Keycloak is down:** `kubectl -n development set env deploy/coder CODER_DISABLE_PASSWORD_AUTH=false` (Flux reverts it on the next reconcile; set it in `app/helmrelease.yaml` instead if you need longer), then sign in at `https://coder.ewatkins.dev/login` as the password-only owner `admin@ewatkins.dev`.
 
 ## Templates
 
