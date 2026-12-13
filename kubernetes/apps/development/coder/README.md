@@ -5,7 +5,7 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
 | `homelab` | Homelab Admin | `talos-cluster` (exactly one workspace) | cluster-admin + age key |
-| `dev` | Dev | one workspace per personal project | none |
+| `dev` | Development | one workspace per personal project | none |
 | `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
 ## Configuration
@@ -18,6 +18,17 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | Auth | Keycloak OIDC (`master` realm), sign-ups closed | See [Bootstrap](#bootstrap) |
 | Provisioners | In-process (3, the default) | coderd's ServiceAccount has the chart's `coder-workspace-perms` Role: pods, PVCs and deployments in `development` |
 | Metrics | Prometheus on `:2112` | |
+
+### Login
+
+`/login` redirects straight to Keycloak (`httproute.yaml`), because Coder has no setting to skip its login page. The redirect keeps `?redirect=`, so you land back where you started.
+
+- **No password login** (`CODER_DISABLE_PASSWORD_AUTH=true`), the owner included. The GitHub login and GitHub git auth defaults are off too, so Keycloak is the only way in.
+- **Breakglass while Keycloak is down:**
+  1. Turn password login back on: `kubectl -n development set env deploy/coder CODER_DISABLE_PASSWORD_AUTH=false` (Flux reverts it on the next reconcile; set it in `app/helmrelease.yaml` instead if you need longer).
+  2. Skip the gateway, whose `/login` redirect points at Keycloak: `kubectl -n development port-forward svc/coder 8080:80`.
+  3. Sign in at `http://localhost:8080/login` as the password-only owner `admin@ewatkins.dev`.
+- **Signing out** ends only the Coder session. Your Keycloak session is still live, so the next visit to `/login` signs you straight back in. To really sign out, also sign out of Keycloak.
 
 ## Templates
 

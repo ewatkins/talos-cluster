@@ -16,6 +16,21 @@ spec:
   hostnames:
     - "coder.ewatkins.dev"
   rules:
+    # Coder has no "sign in with OIDC automatically" setting, so the login
+    # page is skipped here: /login goes straight to the endpoint the "Sign in
+    # with Keycloak" button uses, which redirects to Keycloak. Envoy keeps the
+    # query string, so ?redirect=<path> still returns you to where you were.
+    - matches:
+        - path:
+            type: Exact
+            value: /login
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /api/v2/users/oidc/callback
+            statusCode: 302
     - matches:
         - path:
             type: PathPrefix
