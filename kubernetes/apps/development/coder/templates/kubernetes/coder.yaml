@@ -1,4 +1,4 @@
 # Template metadata, applied by `task coder:push` (coder templates edit).
 display_name: Kubernetes
 description: Kubernetes development environment.
-icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/kubernetes.svg
+icon: https://cdn.simpleicons.org/kubernetes/6f9ff5
