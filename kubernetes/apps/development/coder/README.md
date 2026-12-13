@@ -40,7 +40,7 @@ coder login https://code.ewatkins.dev   # once
 task coder:push template=node  # or rust, java, python, go, kubernetes, data-annotation, or task coder:push-all
 ```
 
-Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
+Each template directory has a `README.md` (parameters, storage, how to create one), which is uploaded with the template and shown on its page in Coder. Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
 
 Coder plans the template on push, so a broken template fails there instead of on the next workspace build. Get the CLI with `brew install coder`, or download the version that matches the server from `https://code.ewatkins.dev/bin/coder-linux-amd64`.
 
@@ -52,12 +52,13 @@ One workspace per task: `coder create da-1234 --template data-annotation`, then 
 | --- | --- | --- |
 | Task type | Coding / AI evaluation | Coding adds a Docker daemon; set at creation |
 | CPU / memory | 2-8 cores / 4-16 GiB | Limits; changeable on restart |
-| Home disk | 10-200 GiB, default 30 | `openebs-hostpath`, which also holds Docker data |
+| Home disk | 10-200 GiB, default 30 | `nfs-fast`; the size isn't enforced on NFS |
 
 - Image `codercom/enterprise-base:ubuntu`: git, Python, build-essential, the Docker CLI and compose, and passwordless sudo as `coder` (uid 1000). The startup script adds code-server (VS Code app) and Claude Code to the home volume on first start.
 - **Isolation:** no ServiceAccount token and no cluster secrets in the pod. A workspace can't reach the Kubernetes API or the age key, unlike `talos`.
 - **Docker (coding only):** a `docker:29-dind` sidecar, sharing its socket through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. The sidecar is **privileged**, which means root on the node: fine for your own task code, not for code you don't trust. Published container ports are reachable at `localhost` from the workspace shell.
-- Stopping a workspace deletes the pod and keeps the PVC (home plus Docker images). Deleting the workspace deletes both. `openebs-hostpath` pins a workspace to the node its disk is on.
+- Stopping a workspace deletes the pod and keeps the home PVC. Docker's data (`/var/lib/docker`) is an emptyDir on the node, since overlay2 can't run on NFS, so images and containers are gone after a stop. Deleting the workspace deletes the home PVC too.
+- **Storage:** homes are on `nfs-fast` (the `kubernetes-fast` share on caspian's mirrored SSD pool), so a workspace starts on any node. That share is exported without `all_squash`, so files keep uid 1000; `nfs-slow` (`kubernetes`) maps every user to 99:100, which breaks git ("dubious ownership") and ssh (`~/.ssh/config` "Bad owner"). A caspian outage (see the shfs crash) takes every running workspace's home with it.
 
 ### Language templates: `node`, `rust`, `java`, `python`, `go`
 
@@ -76,7 +77,7 @@ A template per language, kept as small as possible: each is a thin `main.tf` ove
 | Git repositories | any URLs | Cloned into `~/projects/<repo>` on start if missing, so repos added later clone on the next start. One repo opens straight into it |
 | Docker | on / off | Same privileged dind sidecar as `data-annotation`; changeable on restart |
 | CPU / memory | 2-8 cores / 4-16 GiB, default 4 / 8 | Limits; changeable on restart |
-| Home disk | 10-200 GiB, default 30 | `openebs-hostpath`; set at creation |
+| Home disk | 10-200 GiB, default 30 | `nfs-fast`; set at creation, not enforced on NFS |
 | Dotfiles | Git URL or empty | Applied with `coder dotfiles` on every start, before code-server and Claude Code run |
 
 **Extra tools per workspace:** `mise use -g <tool>` inside the workspace (for example `mise use -g node@lts pnpm@latest` in a Rust workspace with a TypeScript frontend). It goes into `~/.config/mise/config.toml` on the home volume, so it persists across restarts and template updates.
@@ -135,7 +136,7 @@ Built from `kubernetes`; everything talos-cluster-specific lives in its home vol
 - The default config paths are links to the checkout's files, so every shell (terminals, Claude Code, scripts) uses them with no env vars: `~/.talos/config` → `talosconfig`, `~/.config/sops/age/keys.txt` → `~/.secure/age.key`.
 - Cluster access is **Cluster admin**: plain `kubectl` runs as `coder-cluster-admin` (pod token, no `~/.kube/config`). `task` does too: the root Taskfile sees the pod's token and leaves `KUBECONFIG` empty. The Talos admin `./kubeconfig` stays for `task talos:kubeconfig` and as the fallback if RBAC is broken (`task <name> KUBE_AUTH=kubeconfig`, or `KUBECONFIG=./kubeconfig kubectl ...`). (The `~/.talos/config` carried over from the old home still pointed at the pre-migration `10.40.1.x` addresses.)
 - Home carried over from the old homelab `talos-cluster` workspace (retired): GPG (full key), SSH key and config, Claude Code history and memory (paths rewritten `/home/ewatkins` → `/home/coder`), `.kube`, `.talos`, `.aws`, `.secure`, CLI configs.
-- The disk is `openebs-hostpath`, on one node's local disk with no backup, unlike the old NFS home on caspian. Keep keys and tokens backed up elsewhere.
+- The home is on `nfs-fast` like every workspace, so it goes down with caspian: keep a way to reach the cluster (this repo's `kubeconfig`/`talosconfig` and the age key) on another machine too.
 
 Workspace renames are off: the module names the PVC after the workspace, so a rename would switch to an empty disk.
 
