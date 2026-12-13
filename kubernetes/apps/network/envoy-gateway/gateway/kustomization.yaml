@@ -12,3 +12,4 @@ resources:
   - ./clienttrafficpolicy-internal.yaml
   - ./clienttrafficpolicy-external.yaml
   - ./backendtrafficpolicy.yaml
+  - ./service-internal-code.yaml
