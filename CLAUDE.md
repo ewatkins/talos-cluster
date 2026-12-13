@@ -33,7 +33,7 @@ task workstation:brew         # Install CLI tools locally — pick per platform:
 
 tuppr does routine Talos/Kubernetes upgrades; the `talos:` tasks are the manual path. `talos:bootstrap` and `flux:bootstrap` are a rebuild checklist that hasn't been run since the topf/Flux Operator moves.
 
-**Environment requirements:** Task sets `KUBECONFIG=./kubeconfig`, `TALOSCONFIG=./talosconfig` and `SOPS_AGE_KEY_FILE=./age.key` (all git-ignored; `age.key` can be a symlink to the real key), so tasks never follow whatever cluster the shell points at.
+**Environment requirements:** Task sets `KUBECONFIG=./kubeconfig`, `TALOSCONFIG=./talosconfig` and `SOPS_AGE_KEY_FILE=./age.key` (all git-ignored; `age.key` can be a symlink to the real key). Inside a pod with a ServiceAccount token (a Coder `kubernetes` workspace) it leaves `KUBECONFIG` empty instead, so kubectl/flux/helm use the pod's identity; `KUBE_AUTH=kubeconfig` forces the file. A `KUBECONFIG` exported by your shell still overrides the Taskfile's.
 
 ## Repository Structure
 
