@@ -13,6 +13,8 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | `go` | Go | one workspace per Go project | none |
 | `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
+Credits: the `java` template icon ([`templates/java/icon.png`](templates/java/icon.png)) is <a href="https://www.magnific.com/icon/java_226777">Icon by Magnific</a>.
+
 ## Configuration
 
 | Setting | Value | Notes |
