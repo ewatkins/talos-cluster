@@ -8,6 +8,8 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | `node` | Node.js | one workspace per JavaScript/TypeScript project | none |
 | `rust` | Rust | one workspace per Rust project | none |
 | `java` | Java | one workspace per Java project | none |
+| `python` | Python | one workspace per Python project | none |
+| `go` | Go | one workspace per Go project | none |
 | `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
 ## Configuration
@@ -35,7 +37,7 @@ Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
 coder login https://coder.ewatkins.dev   # once
-task coder:push template=node  # or rust, java, data-annotation, homelab, or task coder:push-all
+task coder:push template=node  # or rust, java, python, go, data-annotation, homelab, or task coder:push-all
 ```
 
 Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
@@ -57,7 +59,7 @@ One workspace per task: `coder create da-1234 --template data-annotation`, then 
 - **Docker (coding only):** a `docker:29-dind` sidecar, sharing its socket through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. The sidecar is **privileged**, which means root on the node: fine for your own task code, not for code you don't trust. Published container ports are reachable at `localhost` from the workspace shell.
 - Stopping a workspace deletes the pod and keeps the PVC (home plus Docker images). Deleting the workspace deletes both. `openebs-hostpath` pins a workspace to the node its disk is on.
 
-### Language templates: `node`, `rust`, `java`
+### Language templates: `node`, `rust`, `java`, `python`, `go`
 
 A template per language, kept as small as possible: each is a thin `main.tf` over the shared module `templates/_modules/workspace` that names one toolchain. Everything project-specific lives in the **workspace**.
 
@@ -66,6 +68,8 @@ A template per language, kept as small as possible: each is a thin `main.tf` ove
 | Node.js | `node@lts` |
 | Rust | `rust@stable` |
 | Java | `java@temurin-21` |
+| Python | `python@3.13`, `uv` |
+| Go | `go@latest` |
 
 | Parameter | Choices | Notes |
 | --- | --- | --- |
@@ -98,7 +102,7 @@ coder create calagopus --template rust --parameter cpu=8 --parameter memory=16 -
 - **Toolchains:** `apt` installs land on the rootfs and vanish on restart, so [mise](https://mise.jdx.dev) installs into the home volume on first start (a few minutes; later starts reuse it). Its shims are first on the container's `PATH`, so tools work in every shell and script.
 - **Personal setup lives in dotfiles, not templates:** theme, extensions, VS Code and Claude Code settings come from the private repo `ssh://git@git.ewatkins.dev/ewatkins/dotfiles.git`, set as the **Dotfiles** parameter on each workspace. Its `install.sh` merges the settings (repo keys win, editor-only keys stay) and installs missing extensions. Change it there and push; it applies on the next start.
 - **Editor behaviour** is in the module, as in the old code-server pod: code-server runs with `--disable-workspace-trust` (no Restricted Mode), `--enable-remote-storage` (layout kept on the server, not per browser) and `--ignore-last-opened`, and every clone under `~/projects` is marked trusted in Claude Code (`~/.claude.json`) on start, so it never asks whether to trust the folder.
-- **New language:** copy one of the three directories, change `mise_tools`, add a `coder.yaml`, push.
+- **New language:** copy one of the language template directories, change `mise_tools`, add a `coder.yaml`, push.
 - Same image, isolation, code-server and Claude Code setup as `data-annotation`.
 
 #### Commit signing
