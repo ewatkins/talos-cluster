@@ -13,9 +13,18 @@ vars:
   AGE_FILE: "{{.ROOT_DIR}}/age.key"
   KUBECONFIG_FILE: "{{.ROOT_DIR}}/kubeconfig"
   TALOSCONFIG_FILE: "{{.ROOT_DIR}}/talosconfig"
+  # Inside a pod with a ServiceAccount token (a Coder `kubernetes` workspace),
+  # kubectl, flux and helm use the pod's identity, which RBAC limits and the
+  # audit log names; everywhere else ./kubeconfig (the Talos admin cert). The
+  # token can only be for the cluster the pod runs in, so this still never
+  # follows the shell's KUBECONFIG. Force the file with KUBE_AUTH=kubeconfig,
+  # e.g. `task flux:reconcile KUBE_AUTH=kubeconfig` when RBAC is broken.
+  KUBE_AUTH:
+    sh: test -s /var/run/secrets/kubernetes.io/serviceaccount/token && echo in-cluster || echo kubeconfig
 
 env:
-  KUBECONFIG: "{{.KUBECONFIG_FILE}}"
+  # Empty = unset for kubectl/flux/helm: no ~/.kube/config, so in-cluster config.
+  KUBECONFIG: '{{if ne .KUBE_AUTH "in-cluster"}}{{.KUBECONFIG_FILE}}{{end}}'
   SOPS_AGE_KEY_FILE: "{{.AGE_FILE}}"
   TALOSCONFIG: "{{.TALOSCONFIG_FILE}}"
 
