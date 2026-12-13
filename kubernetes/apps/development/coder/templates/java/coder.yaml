@@ -1,4 +1,4 @@
 # Template metadata, applied by `task coder:push` (coder templates edit).
 display_name: Java
-description: Java projects and Minecraft servers, with Temurin JDK 21.
+description: Java development environment.
 icon: /icon/java.svg

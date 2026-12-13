@@ -6,8 +6,8 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | --- | --- | --- | --- |
 | `homelab` | Homelab Admin | `talos-cluster` (exactly one workspace) | cluster-admin + age key |
 | `node` | Node.js | one workspace per JavaScript/TypeScript project | none |
-| `rust` | Rust | one workspace per Rust project (Rust + Node for frontends) | none |
-| `java` | Java | one workspace per Java project, Minecraft servers | none |
+| `rust` | Rust | one workspace per Rust project | none |
+| `java` | Java | one workspace per Java project | none |
 | `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
 ## Configuration
@@ -59,33 +59,43 @@ One workspace per task: `coder create da-1234 --template data-annotation`, then 
 
 ### Language templates: `node`, `rust`, `java`
 
-A template per language stack; a workspace per project. All three are thin `main.tf` files over the shared module `templates/_modules/workspace`, which differs only in the toolchain and default size:
+A template per language, kept as small as possible: each is a thin `main.tf` over the shared module `templates/_modules/workspace` that names one toolchain. Everything project-specific lives in the **workspace**.
 
-| Template | Toolchain (mise) | Extra apt | Default CPU / memory / disk | Used for |
-| --- | --- | --- | --- | --- |
-| Node.js | `node@lts`, `pnpm@latest` | | 4 / 8 GiB / 30 GiB | drenaslia-pathfinder |
-| Rust | `rust@stable`, `node@lts`, `pnpm@latest` | `clang` | 8 / 16 GiB / 50 GiB | calagopus (Rust backend, TS frontend) |
-| Java | `java@temurin-21` | | 4 / 8 GiB / 30 GiB | minecraft server repos |
-
-Create one per project, for example:
-
-```bash
-coder create calagopus --template rust \
-  --parameter '"repos=[""git@github.com:ewatkins/calagopus-anvil.git"",""https://github.com/calagopus/panel.git""]"'
-```
-
-(`--parameter` is CSV, hence the doubled quotes; the web form takes one URL per tag.)
+| Template | Toolchain (mise) |
+| --- | --- |
+| Node.js | `node@lts` |
+| Rust | `rust@stable` |
+| Java | `java@temurin-21` |
 
 | Parameter | Choices | Notes |
 | --- | --- | --- |
 | Git repositories | any URLs | Cloned into `~/projects/<repo>` on start if missing, so repos added later clone on the next start. One repo opens straight into it |
 | Docker | on / off | Same privileged dind sidecar as `data-annotation`; changeable on restart |
-| CPU / memory | 2-8 cores / 4-16 GiB | Limits; changeable on restart |
-| Home disk | 10-200 GiB | `openebs-hostpath`; set at creation |
+| CPU / memory | 2-8 cores / 4-16 GiB, default 4 / 8 | Limits; changeable on restart |
+| Home disk | 10-200 GiB, default 30 | `openebs-hostpath`; set at creation |
+
+**Extra tools per workspace:** `mise use -g <tool>` inside the workspace (for example `mise use -g node@lts pnpm@latest` in a Rust workspace with a TypeScript frontend). It goes into `~/.config/mise/config.toml` on the home volume, so it persists across restarts and template updates.
+
+Current workspaces:
+
+| Workspace | Template | Repos | Extras |
+| --- | --- | --- | --- |
+| `pathfinder` | Node.js | drenaslia-pathfinder | Docker on |
+| `calagopus` | Rust | calagopus-anvil, panel (upstream) | node, pnpm (mise); 8 CPU / 16 GiB / 50 GiB |
+| `minecraft` | Java | atlas, homestead, iridium, lobby, velocity | |
+
+Create one with, for example:
+
+```bash
+coder create calagopus --template rust --parameter cpu=8 --parameter memory=16 --parameter disk=50 \
+  --parameter '"repos=[""git@github.com:ewatkins/calagopus-anvil.git"",""https://github.com/calagopus/panel.git""]"'
+```
+
+(`--parameter` is CSV, hence the doubled quotes; the web form takes one URL per tag.)
 
 - **Git:** clones and pushes authenticate with your Coder SSH key (`coder publickey`, or *Account → SSH key*), through the `GIT_SSH_COMMAND` the agent sets. The key is on GitHub and Forgejo (`git.ewatkins.dev`). Host keys for both are added to `~/.ssh/known_hosts` on start (all key types: Forgejo only offers RSA).
-- **Toolchains:** `apt` installs land on the rootfs and vanish on restart, so [mise](https://mise.jdx.dev) installs the toolchain into the home volume on first start (a few minutes; later starts reuse it). Its shims are first on the container's `PATH`, so the tools work in every shell and script. Add more per workspace with `mise use -g <tool>`.
-- **New stack:** copy one of the three directories, change `mise_tools`, `apt_packages` and the defaults, add a `coder.yaml`, push.
+- **Toolchains:** `apt` installs land on the rootfs and vanish on restart, so [mise](https://mise.jdx.dev) installs into the home volume on first start (a few minutes; later starts reuse it). Its shims are first on the container's `PATH`, so tools work in every shell and script.
+- **New language:** copy one of the three directories, change `mise_tools`, add a `coder.yaml`, push.
 - Same image, isolation, code-server and Claude Code setup as `data-annotation`.
 
 #### Commit signing

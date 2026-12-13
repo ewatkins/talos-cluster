@@ -1,7 +1,7 @@
 # Shared body of the language templates (node, rust, java): one pod plus a
-# home PVC per workspace, the project's repos cloned into ~/projects, and a
-# language toolchain installed with mise into the home volume. Each template
-# is a thin main.tf that calls this module with its toolchain and sizes.
+# home PVC per workspace, the workspace's repos cloned into ~/projects, and
+# one language toolchain installed with mise into the home volume. Each
+# template is a thin main.tf that only names its toolchain.
 #
 # `task coder:push` copies this directory into the template as
 # ./modules/workspace before pushing, since Coder only uploads the template's
@@ -24,14 +24,8 @@ variable "template" {
 }
 
 variable "mise_tools" {
-  description = "mise tools installed globally on start, e.g. [\"node@lts\", \"pnpm@latest\"]."
+  description = "mise tools installed globally on start, e.g. [\"node@lts\"]."
   type        = list(string)
-}
-
-variable "apt_packages" {
-  description = "Extra apt packages, installed on every start (the rootfs is ephemeral). Keep it short."
-  type        = list(string)
-  default     = []
 }
 
 variable "default_cpu" {
@@ -207,15 +201,13 @@ resource "coder_agent" "main" {
 
     # Toolchain: mise installs into the home volume, so it survives restarts,
     # unlike apt on the rootfs. Its shims are on PATH (see the pod env), so
-    # the tools work in every shell, VS Code task and script.
+    # the tools work in every shell, VS Code task and script. A workspace adds
+    # its own tools with `mise use -g <tool>`; they land in the same global
+    # config in the home volume, so they persist too.
     if [ ! -x ~/.local/bin/mise ]; then
       curl -fsSL https://mise.run | sh || echo "mise install failed" >&2
     fi
     grep -q 'mise activate' ~/.bashrc 2>/dev/null || echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
-    %{ if length(var.apt_packages) > 0 ~}
-    sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ${join(" ", var.apt_packages)} >/dev/null 2>&1 \
-      || echo "apt install of ${join(" ", var.apt_packages)} failed" >&2
-    %{ endif ~}
     MISE_YES=1 ~/.local/bin/mise use --global ${join(" ", var.mise_tools)} || echo "mise toolchain install failed" >&2
     ~/.local/bin/mise reshim >/dev/null 2>&1
 
