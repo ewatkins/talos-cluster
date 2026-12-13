@@ -5,7 +5,7 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
 | `homelab` | Homelab Admin | `talos-cluster` (exactly one workspace) | cluster-admin + age key |
-| `dev` | Dev | one workspace per personal project | none |
+| `dev` | Development | one workspace per personal project | none |
 | `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
 ## Configuration
@@ -18,6 +18,13 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | Auth | Keycloak OIDC (`master` realm), sign-ups closed | See [Bootstrap](#bootstrap) |
 | Provisioners | In-process (3, the default) | coderd's ServiceAccount has the chart's `coder-workspace-perms` Role: pods, PVCs and deployments in `development` |
 | Metrics | Prometheus on `:2112` | |
+
+### Login
+
+`/login` redirects straight to Keycloak (`httproute.yaml`), because Coder has no setting to skip its login page. The redirect keeps `?redirect=`, so you land back where you started.
+
+- **Breakglass:** `https://coder.ewatkins.dev/login?local=true` shows Coder's own login page, for the password-only owner `admin@ewatkins.dev` when Keycloak is down. Password auth stays enabled for this reason.
+- **Signing out** ends only the Coder session. Your Keycloak session is still live, so the next visit to `/login` signs you straight back in. To really sign out, also sign out of Keycloak.
 
 ## Templates
 
