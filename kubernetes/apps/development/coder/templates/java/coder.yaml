@@ -1,5 +1,4 @@
 # Template metadata, applied by `task coder:push` (coder templates edit).
 display_name: Java
 description: Java development environment.
-# icon.png is Magnific's Java icon (226777); credited in coder/README.md.
-icon: https://raw.githubusercontent.com/ewatkins/talos-cluster/main/kubernetes/apps/development/coder/templates/java/icon.png
+icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/java.svg
