@@ -26,7 +26,7 @@ spec:
     coder:
       env:
         - name: CODER_ACCESS_URL
-          value: https://coder.ewatkins.dev
+          value: https://code.ewatkins.dev
         - name: CODER_PG_CONNECTION_URL
           valueFrom:
             secretKeyRef:

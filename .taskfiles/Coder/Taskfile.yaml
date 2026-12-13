@@ -18,7 +18,7 @@ tasks:
       - sh: test -d "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
         msg: "No template at {{.CODER_TEMPLATES_DIR}}/{{.template}}"
       - sh: coder whoami >/dev/null 2>&1
-        msg: "Not logged in: run `coder login https://coder.ewatkins.dev` first"
+        msg: "Not logged in: run `coder login https://code.ewatkins.dev` first"
     # Coder plans the template on push, so a broken template fails here
     # instead of on the next workspace build.
     # Coder uploads only the template's own directory, so it's staged in a
