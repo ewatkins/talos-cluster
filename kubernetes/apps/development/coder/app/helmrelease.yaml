@@ -52,17 +52,15 @@ spec:
           value: Sign in with Keycloak
         - name: CODER_OIDC_ICON_URL
           value: /icon/keycloak.svg
-        # Keycloak is the only sign-in. Coder enables its own default GitHub
-        # app for login (and for workspace git auth) unless told not to; git
-        # in workspaces uses the Coder SSH key instead.
         # No password form or password login at all, the owner included.
         # Breakglass while Keycloak is down: set this to "false" and sign in
         # as the password-only owner, admin@ewatkins.dev. See README.md.
         - name: CODER_DISABLE_PASSWORD_AUTH
           value: "true"
+        # Keycloak is the only sign-in: Coder enables its own default GitHub
+        # app for login unless told not to. (The GitHub git-auth default is
+        # turned off in commandArgs below.)
         - name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE
-          value: "false"
-        - name: CODER_EXTERNAL_AUTH_GITHUB_DEFAULT_PROVIDER_ENABLE
           value: "false"
         - name: CODER_TELEMETRY_ENABLE
           value: "false"
@@ -78,6 +76,16 @@ spec:
           value: X-Forwarded-For
         - name: CODER_PROXY_TRUSTED_ORIGINS
           value: 10.69.0.0/16
+      # Replaces the chart's default args (["server"]), so `server` is repeated.
+      commandArgs:
+        - server
+        # The default GitHub app for workspace git auth; workspaces use the
+        # Coder SSH key. A flag, not an env var: coderd reads every
+        # CODER_EXTERNAL_AUTH_* variable as a numbered provider list
+        # (CODER_EXTERNAL_AUTH_0_ID, ...), so
+        # CODER_EXTERNAL_AUTH_GITHUB_DEFAULT_PROVIDER_ENABLE crashes it with
+        # "parse number: GITHUB_DEFAULT_PROVIDER_ENABLE".
+        - --external-auth-github-default-provider-enable=false
       service:
         # Reached through the internal gateway (httproute.yaml); not exposed directly.
         type: ClusterIP

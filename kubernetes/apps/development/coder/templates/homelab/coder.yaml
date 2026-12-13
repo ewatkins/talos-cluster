@@ -1,4 +1,4 @@
 # Template metadata, applied by `task coder:push` (coder templates edit).
 display_name: Homelab Admin
-description: The talos-cluster workstation. cluster-admin and the SOPS age key, on the old code-server home volume. Only one can exist.
+description: Cluster administration for talos-cluster, with kubectl, flux and talosctl.
 icon: /icon/k8s.png
