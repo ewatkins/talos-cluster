@@ -20,3 +20,44 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: cluster-admin
+---
+# Identities for `kubernetes` workspaces (coder/templates/kubernetes), picked
+# by its Cluster access parameter. Only Coder template admins can change which
+# ServiceAccount a template uses; any workspace owner can pick either here.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coder-cluster-view
+  namespace: development
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: coder-cluster-view
+subjects:
+  - kind: ServiceAccount
+    name: coder-cluster-view
+    namespace: development
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coder-cluster-admin
+  namespace: development
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: coder-cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: coder-cluster-admin
+    namespace: development
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin

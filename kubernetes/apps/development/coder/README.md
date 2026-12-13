@@ -4,8 +4,13 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
-| `homelab` | Homelab Admin | `talos-cluster` (exactly one workspace) | cluster-admin + age key |
-| `dev` | Development | one workspace per personal project | none |
+| `kubernetes` | Kubernetes | one workspace per cluster project (`talos`: this repo) | none, read-only or cluster-admin |
+| `homelab` | Homelab Admin | the old `talos-cluster` workspace only, being retired (see below) | cluster-admin + age key |
+| `node` | Node.js | one workspace per JavaScript/TypeScript project | none |
+| `rust` | Rust | one workspace per Rust project | none |
+| `java` | Java | one workspace per Java project | none |
+| `python` | Python | one workspace per Python project | none |
+| `go` | Go | one workspace per Go project | none |
 | `data-annotation` | Data Annotations | one workspace per DataAnnotation task | none |
 
 ## Configuration
@@ -33,10 +38,10 @@ Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
 coder login https://coder.ewatkins.dev   # once
-task coder:push template=data-annotation  # or dev, homelab, or task coder:push-all
+task coder:push template=node  # or rust, java, python, go, kubernetes, data-annotation, homelab, or task coder:push-all
 ```
 
-Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version.
+Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
 
 Coder plans the template on push, so a broken template fails there instead of on the next workspace build. Get the CLI with `brew install coder`, or download the version that matches the server from `https://coder.ewatkins.dev/bin/coder-linux-amd64`.
 
@@ -55,34 +60,91 @@ One workspace per task: `coder create da-1234 --template data-annotation`, then 
 - **Docker (coding only):** a `docker:29-dind` sidecar, sharing its socket through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. The sidecar is **privileged**, which means root on the node: fine for your own task code, not for code you don't trust. Published container ports are reachable at `localhost` from the workspace shell.
 - Stopping a workspace deletes the pod and keeps the PVC (home plus Docker images). Deleting the workspace deletes both. `openebs-hostpath` pins a workspace to the node its disk is on.
 
-### `dev`
+### Language templates: `node`, `rust`, `java`, `python`, `go`
 
-One workspace per personal project: `coder create minecraft --template dev --parameter project=minecraft`.
+A template per language, kept as small as possible: each is a thin `main.tf` over the shared module `templates/_modules/workspace` that names one toolchain. Everything project-specific lives in the **workspace**.
+
+| Template | Toolchain (mise) |
+| --- | --- |
+| Node.js | `node@lts` |
+| Rust | `rust@stable` |
+| Java | `java@temurin-21` |
+| Python | `python@3.13`, `uv` |
+| Go | `go@latest` |
 
 | Parameter | Choices | Notes |
 | --- | --- | --- |
-| Project | `drenaslia-pathfinder`, `calagopus`, `minecraft`, `scratch` | Repos cloned into `~/projects` on first start (`local.projects` in `main.tf`); set at creation |
+| Git repositories | any URLs | Cloned into `~/projects/<repo>` on start if missing, so repos added later clone on the next start. One repo opens straight into it |
 | Docker | on / off | Same privileged dind sidecar as `data-annotation`; changeable on restart |
-| CPU / memory | 2-8 cores / 4-16 GiB | Limits; changeable on restart |
-| Home disk | 10-200 GiB, default 30 | `openebs-hostpath` |
+| CPU / memory | 2-8 cores / 4-16 GiB, default 4 / 8 | Limits; changeable on restart |
+| Home disk | 10-200 GiB, default 30 | `openebs-hostpath`; set at creation |
+| Dotfiles | Git URL or empty | Applied with `coder dotfiles` on every start, before code-server and Claude Code run |
 
-- **Git:** clones and pushes authenticate with your Coder SSH key (`coder publickey`, or *Account → SSH key*), through the `GIT_SSH_COMMAND` the agent sets. Add the key once to GitHub and to Forgejo (`git.ewatkins.dev`). Host keys for both are added to `~/.ssh/known_hosts` on start.
-- **Runtimes:** `apt` installs land on the rootfs and vanish on restart, so the startup script installs [mise](https://mise.jdx.dev) into the home volume: `mise use node@22`, `mise use java@21`, and so on persist.
+**Extra tools per workspace:** `mise use -g <tool>` inside the workspace (for example `mise use -g node@lts pnpm@latest` in a Rust workspace with a TypeScript frontend). It goes into `~/.config/mise/config.toml` on the home volume, so it persists across restarts and template updates.
+
+Current workspaces:
+
+| Workspace | Template | Repos | Extras |
+| --- | --- | --- | --- |
+| `pathfinder` | Node.js | drenaslia-pathfinder | Docker on; dotfiles |
+| `calagopus` | Rust | calagopus-anvil, panel (upstream) | node, pnpm (mise); 8 CPU / 16 GiB / 50 GiB; dotfiles |
+| `minecraft` | Java | atlas, homestead, iridium, lobby, velocity | dotfiles |
+
+Create one with, for example:
+
+```bash
+coder create calagopus --template rust --parameter cpu=8 --parameter memory=16 --parameter disk=50 \
+  --parameter '"repos=[""git@github.com:ewatkins/calagopus-anvil.git"",""https://github.com/calagopus/panel.git""]"'
+```
+
+(`--parameter` is CSV, hence the doubled quotes; the web form takes one URL per tag.)
+
+- **Git:** clones and pushes authenticate with your Coder SSH key (`coder publickey`, or *Account → SSH key*), through the `GIT_SSH_COMMAND` the agent sets. The key is on GitHub and Forgejo (`git.ewatkins.dev`). Host keys for both are added to `~/.ssh/known_hosts` on start (all key types: Forgejo only offers RSA).
+- **Toolchains:** `apt` installs land on the rootfs and vanish on restart, so [mise](https://mise.jdx.dev) installs into the home volume on first start (a few minutes; later starts reuse it). Its shims are first on the container's `PATH`, so tools work in every shell and script.
+- **Personal setup lives in dotfiles, not templates:** theme, extensions, VS Code and Claude Code settings come from the private repo `ssh://git@git.ewatkins.dev/ewatkins/dotfiles.git`, set as the **Dotfiles** parameter on each workspace. Its `install.sh` merges the settings (repo keys win, editor-only keys stay) and installs missing extensions. Change it there and push; it applies on the next start.
+- **Editor behaviour** is in the module, as in the old code-server pod: code-server runs with `--disable-workspace-trust` (no Restricted Mode), `--enable-remote-storage` (layout kept on the server, not per browser) and `--ignore-last-opened`, and every clone under `~/projects` is marked trusted in Claude Code (`~/.claude.json`) on start, so it never asks whether to trust the folder.
+- **New language:** copy one of the language template directories, change `mise_tools`, add a `coder.yaml`, push.
 - Same image, isolation, code-server and Claude Code setup as `data-annotation`.
-- To add a project, add it to `local.projects` and re-push.
 
 #### Commit signing
 
-Dev workspaces sign commits and tags with `0E25059A4B2DC098`, a **sign-only subkey** of GPG key `D6D4607B96A401CA` (Eric Watkins <eric@ewatkins.dev>), whose full secret key stays in the homelab home volume (`~/.gnupg`).
+Workspaces from the language templates sign commits and tags with `0E25059A4B2DC098`, a **sign-only subkey** of GPG key `D6D4607B96A401CA` (Eric Watkins <eric@ewatkins.dev>), whose full secret key stays in the homelab home volume (`~/.gnupg`).
 
 - The Bitwarden item `coder-gpg-signing` holds an `--export-secret-subkeys` export: the primary is a stub (`sec#`), so a workspace can sign but can't certify or make keys. The `coder-gpg-signing` ExternalSecret mounts it at `/var/run/secrets/gpg`, and the startup script imports it and sets `user.signingkey` and `commit.gpgsign`.
 - GitHub and Forgejo hold the public key **with** this subkey; after any subkey change, re-upload `gpg --armor --export D6D4607B96A401CA` to both (GitHub can't update a key: delete it and add it again).
 - **If a workspace is compromised:** in the homelab workspace, `gpg --edit-key D6D4607B96A401CA`, `key` the subkey, `revkey`, `save`; re-upload the public key to GitHub and Forgejo; delete the Bitwarden item. Commits it signed before stay verified.
 - `data-annotation` workspaces don't get the key: task work isn't signed as you.
 
-### `homelab`
+### `kubernetes`
 
-The cluster workstation: the old code-server pod as a Coder workspace. Keep it to `talos-cluster` (and other cluster work); personal projects go in `dev` workspaces, so their code doesn't run next to cluster-admin and the age key. Its disk metric shows the whole `kubernetes-fast` NFS share on caspian: NFS has no per-volume quota, so the PVC's 50Gi isn't enforced or measurable from inside.
+The shared module with `kubectl` and `helm`, plus a **Cluster access** parameter that picks the pod's ServiceAccount (`app/rbac.yaml`), so `kubectl` works in-cluster without a kubeconfig:
+
+| Cluster access | ServiceAccount | Role |
+| --- | --- | --- |
+| None | (no token) | bring your own kubeconfig |
+| Read-only (default) | `coder-cluster-view` | built-in `view` (no Secrets) |
+| Cluster admin | `coder-cluster-admin` | `cluster-admin` |
+
+Any workspace owner can pick Cluster admin. Here that's only you, but on a shared Coder it would hand out cluster-admin.
+
+#### The `talos` workspace (this repo)
+
+Built from `kubernetes`; everything talos-cluster-specific lives in its home volume, not the template:
+
+- Repo `git@github.com:ewatkins/talos-cluster.git`, with the git-ignored `kubeconfig` and `talosconfig` in the checkout, and `age.key` linked to `~/.secure/age.key` (mode 600, with the other tokens in `~/.secure`, mode 700), so `task` works as on any workstation.
+- Tools from the repo itself: `mise use -g task kubecolor`, then `task workstation:generic-linux` (talosctl, flux, sops, age, topf, ...) into `~/.local/bin`. Re-run it to update them.
+- The default config paths are links to the checkout's files, so every shell (terminals, Claude Code, scripts) uses them with no env vars: `~/.talos/config` → `talosconfig`, `~/.kube/config` → `kubeconfig`, `~/.config/sops/age/keys.txt` → `~/.secure/age.key`. (The `~/.talos/config` carried over from the old home still pointed at the pre-migration `10.40.1.x` addresses.)
+- Home carried over from the old homelab `talos-cluster` workspace: GPG (full key), SSH key and config, Claude Code history and memory (paths rewritten `/home/ewatkins` → `/home/coder`), `.kube`, `.talos`, `.aws`, `.secure`, CLI configs.
+- The disk is `openebs-hostpath`, on one node's local disk with no backup, unlike the old NFS home on caspian. Keep keys and tokens backed up elsewhere.
+
+Workspace renames are off: the module names the PVC after the workspace, so a rename would switch to an empty disk.
+
+### `homelab` (being retired)
+
+Only the old `talos-cluster` workspace (the old code-server home) uses it, until anything left on that disk is moved; then delete the workspace, this template, the `coder-homelab` ServiceAccount, the identity ConfigMap and the age-key ExternalSecret.
+
+
+The cluster workstation: the old code-server pod as a Coder workspace. Keep it to `talos-cluster` (and other cluster work); personal projects go in `node`, `rust` or `java` workspaces, so their code doesn't run next to cluster-admin and the age key. Its disk metric shows the whole `kubernetes-fast` NFS share on caspian: NFS has no per-volume quota, so the PVC's 50Gi isn't enforced or measurable from inside.
 
 - Mounts the **same PVC** (`code-server-config`, `/home/ewatkins`), so projects, dotfiles, `~/.claude`, brew and the toolchain carry over unchanged.
 - ServiceAccount `coder-homelab` (cluster-admin, `app/rbac.yaml`) and the SOPS age key at `/var/run/secrets/sops/age.key` (`coder-homelab-secret`, from the `sops-age` Bitwarden item).
