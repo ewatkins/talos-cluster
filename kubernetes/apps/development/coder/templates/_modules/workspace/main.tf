@@ -57,6 +57,16 @@ data "coder_parameter" "repos" {
   order        = 1
 }
 
+data "coder_parameter" "dotfiles" {
+  name         = "dotfiles"
+  display_name = "Dotfiles"
+  description  = "Git URL of your dotfiles repo, applied with `coder dotfiles` on every start (its install.sh, or dotfile symlinks). Leave empty for none."
+  type         = "string"
+  default      = ""
+  mutable      = true
+  order        = 6
+}
+
 data "coder_parameter" "docker" {
   name         = "docker"
   display_name = "Docker"
@@ -211,18 +221,36 @@ resource "coder_agent" "main" {
     MISE_YES=1 ~/.local/bin/mise use --global ${join(" ", var.mise_tools)} || echo "mise toolchain install failed" >&2
     ~/.local/bin/mise reshim >/dev/null 2>&1
 
-    # VS Code in the browser.
+    # VS Code in the browser, and Claude Code (~/.local/bin, self-updates).
     if [ ! -x ~/.cache/code-server/bin/code-server ]; then
       curl -fsSL https://code-server.dev/install.sh | sh -s -- --method=standalone --prefix=$HOME/.cache/code-server \
         || echo "code-server install failed" >&2
     fi
-    ~/.cache/code-server/bin/code-server --auth none --bind-addr 127.0.0.1:13337 \
-      --disable-telemetry --disable-update-check >/tmp/code-server.log 2>&1 &
-
-    # Claude Code: installs to ~/.local/bin, self-updates after that.
     if [ ! -x ~/.local/bin/claude ]; then
       curl -fsSL https://claude.ai/install.sh | bash || echo "claude install failed" >&2
     fi
+
+    # Personal setup (theme, extensions, editor and Claude settings) comes
+    # from the owner's dotfiles repo, not the template. Applied on every
+    # start, before code-server and Claude run, so neither writes over it.
+    %{ if data.coder_parameter.dotfiles.value != "" ~}
+    PATH="$HOME/.cache/code-server/bin:$PATH" coder dotfiles --yes '${data.coder_parameter.dotfiles.value}' \
+      || echo "dotfiles failed" >&2
+    %{ endif ~}
+
+    # Trust every clone in Claude Code, so it never stops on "Do you trust
+    # the files in this folder?" (as the old code-server pod did).
+    [ -s ~/.claude.json ] || echo '{}' > ~/.claude.json
+    find ~/projects -mindepth 2 -maxdepth 3 -name .git -type d -printf '%h\n' | jq -R . | jq -s . > /tmp/clones.json
+    jq --slurpfile r /tmp/clones.json 'reduce $r[0][] as $d (.; .projects[$d] = ((.projects[$d] // {}) + {hasTrustDialogAccepted: true}))' \
+      ~/.claude.json > ~/.claude.json.tmp && mv ~/.claude.json.tmp ~/.claude.json || rm -f ~/.claude.json.tmp
+
+    # Same flags as the old code-server pod: no Restricted Mode (every folder
+    # is your own clone), editor layout kept on the server rather than per
+    # browser, and an empty window unless the app link names a folder.
+    ~/.cache/code-server/bin/code-server --auth none --bind-addr 127.0.0.1:13337 \
+      --disable-workspace-trust --enable-remote-storage --ignore-last-opened \
+      --disable-telemetry --disable-update-check >/tmp/code-server.log 2>&1 &
   EOT
 
   metadata {

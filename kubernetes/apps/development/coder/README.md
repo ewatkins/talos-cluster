@@ -73,6 +73,7 @@ A template per language, kept as small as possible: each is a thin `main.tf` ove
 | Docker | on / off | Same privileged dind sidecar as `data-annotation`; changeable on restart |
 | CPU / memory | 2-8 cores / 4-16 GiB, default 4 / 8 | Limits; changeable on restart |
 | Home disk | 10-200 GiB, default 30 | `openebs-hostpath`; set at creation |
+| Dotfiles | Git URL or empty | Applied with `coder dotfiles` on every start, before code-server and Claude Code run |
 
 **Extra tools per workspace:** `mise use -g <tool>` inside the workspace (for example `mise use -g node@lts pnpm@latest` in a Rust workspace with a TypeScript frontend). It goes into `~/.config/mise/config.toml` on the home volume, so it persists across restarts and template updates.
 
@@ -80,9 +81,9 @@ Current workspaces:
 
 | Workspace | Template | Repos | Extras |
 | --- | --- | --- | --- |
-| `pathfinder` | Node.js | drenaslia-pathfinder | Docker on |
-| `calagopus` | Rust | calagopus-anvil, panel (upstream) | node, pnpm (mise); 8 CPU / 16 GiB / 50 GiB |
-| `minecraft` | Java | atlas, homestead, iridium, lobby, velocity | |
+| `pathfinder` | Node.js | drenaslia-pathfinder | Docker on; dotfiles |
+| `calagopus` | Rust | calagopus-anvil, panel (upstream) | node, pnpm (mise); 8 CPU / 16 GiB / 50 GiB; dotfiles |
+| `minecraft` | Java | atlas, homestead, iridium, lobby, velocity | dotfiles |
 
 Create one with, for example:
 
@@ -95,6 +96,8 @@ coder create calagopus --template rust --parameter cpu=8 --parameter memory=16 -
 
 - **Git:** clones and pushes authenticate with your Coder SSH key (`coder publickey`, or *Account → SSH key*), through the `GIT_SSH_COMMAND` the agent sets. The key is on GitHub and Forgejo (`git.ewatkins.dev`). Host keys for both are added to `~/.ssh/known_hosts` on start (all key types: Forgejo only offers RSA).
 - **Toolchains:** `apt` installs land on the rootfs and vanish on restart, so [mise](https://mise.jdx.dev) installs into the home volume on first start (a few minutes; later starts reuse it). Its shims are first on the container's `PATH`, so tools work in every shell and script.
+- **Personal setup lives in dotfiles, not templates:** theme, extensions, VS Code and Claude Code settings come from the private repo `ssh://git@git.ewatkins.dev/ewatkins/dotfiles.git`, set as the **Dotfiles** parameter on each workspace. Its `install.sh` merges the settings (repo keys win, editor-only keys stay) and installs missing extensions. Change it there and push; it applies on the next start.
+- **Editor behaviour** is in the module, as in the old code-server pod: code-server runs with `--disable-workspace-trust` (no Restricted Mode), `--enable-remote-storage` (layout kept on the server, not per browser) and `--ignore-last-opened`, and every clone under `~/projects` is marked trusted in Claude Code (`~/.claude.json`) on start, so it never asks whether to trust the folder.
 - **New language:** copy one of the three directories, change `mise_tools`, add a `coder.yaml`, push.
 - Same image, isolation, code-server and Claude Code setup as `data-annotation`.
 
