@@ -55,6 +55,13 @@ spec:
         # Keycloak is the only sign-in. Coder enables its own default GitHub
         # app for login (and for workspace git auth) unless told not to; git
         # in workspaces uses the Coder SSH key instead.
+        # No password form or password login at all, the owner included.
+        # Breakglass while Keycloak is down: set this to "false", then reach
+        # coderd without the gateway (its /login redirect points at Keycloak):
+        # `kubectl -n development port-forward svc/coder 8080:80` and sign in
+        # at http://localhost:8080/login as admin@ewatkins.dev. See README.md.
+        - name: CODER_DISABLE_PASSWORD_AUTH
+          value: "true"
         - name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE
           value: "false"
         - name: CODER_EXTERNAL_AUTH_GITHUB_DEFAULT_PROVIDER_ENABLE

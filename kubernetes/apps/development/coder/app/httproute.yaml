@@ -31,20 +31,6 @@ spec:
               type: ReplaceFullPath
               replaceFullPath: /api/v2/users/oidc/callback
             statusCode: 302
-    # Breakglass: /login?local=true shows Coder's own login page, for the
-    # password-only owner (admin@ewatkins.dev) when Keycloak is down. A rule
-    # with a query match outranks the plain /login rule above.
-    - matches:
-        - path:
-            type: Exact
-            value: /login
-          queryParams:
-            - type: Exact
-              name: local
-              value: "true"
-      backendRefs:
-        - name: coder
-          port: 80
     - matches:
         - path:
             type: PathPrefix
