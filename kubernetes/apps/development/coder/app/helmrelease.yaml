@@ -34,8 +34,8 @@ spec:
               key: url
         # Keycloak OIDC. Sign-ups are closed: only Coder users that already
         # exist can sign in, so another account in the master realm can't
-        # create itself a workspace (a homelab workspace is a cluster-admin
-        # shell). Bootstrap: create the owner at /setup with your Keycloak
+        # create itself a workspace (a kubernetes workspace can be a
+        # cluster-admin shell). Bootstrap: create the owner at /setup with your Keycloak
         # email, then switch that user to OIDC (see README.md).
         - name: CODER_OIDC_ISSUER_URL
           value: https://keycloak.ewatkins.dev/realms/master

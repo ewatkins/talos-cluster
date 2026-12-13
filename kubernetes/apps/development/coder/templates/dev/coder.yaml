@@ -1,4 +1,0 @@
-# Template metadata, applied by `task coder:push` (coder templates edit).
-display_name: Development
-description: A workspace for one personal project, with its repos cloned and ready.
-icon: /icon/code.svg

@@ -1,4 +1,0 @@
-# Template metadata, applied by `task coder:push` (coder templates edit).
-display_name: Homelab Admin
-description: Cluster administration for talos-cluster, with kubectl, flux and talosctl.
-icon: /icon/k8s.png

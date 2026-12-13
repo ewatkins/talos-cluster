@@ -169,11 +169,6 @@ data:
               username: "{{HOMEPAGE_VAR_PBS_USER}}"
               password: "{{HOMEPAGE_VAR_PBS_PASS}}"
     - Workspace:
-        - Web IDE:
-            href: https://code.ewatkins.dev
-            icon: vscode
-            namespace: development
-            app: code-server
         - Coder:
             href: https://coder.ewatkins.dev
             icon: coder

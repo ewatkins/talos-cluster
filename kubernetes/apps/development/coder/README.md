@@ -5,7 +5,6 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
 | `kubernetes` | Kubernetes | one workspace per cluster project (`talos`: this repo) | none, read-only or cluster-admin |
-| `homelab` | Homelab Admin | the old `talos-cluster` workspace only, being retired (see below) | cluster-admin + age key |
 | `node` | Node.js | one workspace per JavaScript/TypeScript project | none |
 | `rust` | Rust | one workspace per Rust project | none |
 | `java` | Java | one workspace per Java project | none |
@@ -38,7 +37,7 @@ Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
 coder login https://coder.ewatkins.dev   # once
-task coder:push template=node  # or rust, java, python, go, kubernetes, data-annotation, homelab, or task coder:push-all
+task coder:push template=node  # or rust, java, python, go, kubernetes, data-annotation, or task coder:push-all
 ```
 
 Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
@@ -56,7 +55,7 @@ One workspace per task: `coder create da-1234 --template data-annotation`, then 
 | Home disk | 10-200 GiB, default 30 | `openebs-hostpath`, which also holds Docker data |
 
 - Image `codercom/enterprise-base:ubuntu`: git, Python, build-essential, the Docker CLI and compose, and passwordless sudo as `coder` (uid 1000). The startup script adds code-server (VS Code app) and Claude Code to the home volume on first start.
-- **Isolation:** no ServiceAccount token and no cluster secrets in the pod. A workspace can't reach the Kubernetes API or the age key, unlike `homelab`.
+- **Isolation:** no ServiceAccount token and no cluster secrets in the pod. A workspace can't reach the Kubernetes API or the age key, unlike `talos`.
 - **Docker (coding only):** a `docker:29-dind` sidecar, sharing its socket through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. The sidecar is **privileged**, which means root on the node: fine for your own task code, not for code you don't trust. Published container ports are reachable at `localhost` from the workspace shell.
 - Stopping a workspace deletes the pod and keeps the PVC (home plus Docker images). Deleting the workspace deletes both. `openebs-hostpath` pins a workspace to the node its disk is on.
 
@@ -108,11 +107,11 @@ coder create calagopus --template rust --parameter cpu=8 --parameter memory=16 -
 
 #### Commit signing
 
-Workspaces from the language templates sign commits and tags with `0E25059A4B2DC098`, a **sign-only subkey** of GPG key `D6D4607B96A401CA` (Eric Watkins <eric@ewatkins.dev>), whose full secret key stays in the homelab home volume (`~/.gnupg`).
+Workspaces from the language templates sign commits and tags with `0E25059A4B2DC098`, a **sign-only subkey** of GPG key `D6D4607B96A401CA` (Eric Watkins <eric@ewatkins.dev>), whose full secret key is only in the `talos` workspace's home volume (`~/.gnupg`).
 
 - The Bitwarden item `coder-gpg-signing` holds an `--export-secret-subkeys` export: the primary is a stub (`sec#`), so a workspace can sign but can't certify or make keys. The `coder-gpg-signing` ExternalSecret mounts it at `/var/run/secrets/gpg`, and the startup script imports it and sets `user.signingkey` and `commit.gpgsign`.
 - GitHub and Forgejo hold the public key **with** this subkey; after any subkey change, re-upload `gpg --armor --export D6D4607B96A401CA` to both (GitHub can't update a key: delete it and add it again).
-- **If a workspace is compromised:** in the homelab workspace, `gpg --edit-key D6D4607B96A401CA`, `key` the subkey, `revkey`, `save`; re-upload the public key to GitHub and Forgejo; delete the Bitwarden item. Commits it signed before stay verified.
+- **If a workspace is compromised:** in the `talos` workspace, `gpg --edit-key D6D4607B96A401CA`, `key` the subkey, `revkey`, `save`; re-upload the public key to GitHub and Forgejo; delete the Bitwarden item. Commits it signed before stay verified.
 - `data-annotation` workspaces don't get the key: task work isn't signed as you.
 
 ### `kubernetes`
@@ -135,25 +134,10 @@ Built from `kubernetes`; everything talos-cluster-specific lives in its home vol
 - Tools from the repo itself: `mise use -g task kubecolor`, then `task workstation:generic-linux` (talosctl, flux, sops, age, topf, ...) into `~/.local/bin`. Re-run it to update them.
 - The default config paths are links to the checkout's files, so every shell (terminals, Claude Code, scripts) uses them with no env vars: `~/.talos/config` → `talosconfig`, `~/.config/sops/age/keys.txt` → `~/.secure/age.key`.
 - Cluster access is **Cluster admin**: plain `kubectl` runs as `coder-cluster-admin` (pod token, no `~/.kube/config`). `task` does too: the root Taskfile sees the pod's token and leaves `KUBECONFIG` empty. The Talos admin `./kubeconfig` stays for `task talos:kubeconfig` and as the fallback if RBAC is broken (`task <name> KUBE_AUTH=kubeconfig`, or `KUBECONFIG=./kubeconfig kubectl ...`). (The `~/.talos/config` carried over from the old home still pointed at the pre-migration `10.40.1.x` addresses.)
-- Home carried over from the old homelab `talos-cluster` workspace: GPG (full key), SSH key and config, Claude Code history and memory (paths rewritten `/home/ewatkins` → `/home/coder`), `.kube`, `.talos`, `.aws`, `.secure`, CLI configs.
+- Home carried over from the old homelab `talos-cluster` workspace (retired): GPG (full key), SSH key and config, Claude Code history and memory (paths rewritten `/home/ewatkins` → `/home/coder`), `.kube`, `.talos`, `.aws`, `.secure`, CLI configs.
 - The disk is `openebs-hostpath`, on one node's local disk with no backup, unlike the old NFS home on caspian. Keep keys and tokens backed up elsewhere.
 
 Workspace renames are off: the module names the PVC after the workspace, so a rename would switch to an empty disk.
-
-### `homelab` (being retired)
-
-Only the old `talos-cluster` workspace (the old code-server home) uses it, until anything left on that disk is moved; then delete the workspace, this template, the `coder-homelab` ServiceAccount, the identity ConfigMap and the age-key ExternalSecret.
-
-
-The cluster workstation: the old code-server pod as a Coder workspace. Keep it to `talos-cluster` (and other cluster work); personal projects go in `node`, `rust` or `java` workspaces, so their code doesn't run next to cluster-admin and the age key. Its disk metric shows the whole `kubernetes-fast` NFS share on caspian: NFS has no per-volume quota, so the PVC's 50Gi isn't enforced or measurable from inside.
-
-- Mounts the **same PVC** (`code-server-config`, `/home/ewatkins`), so projects, dotfiles, `~/.claude`, brew and the toolchain carry over unchanged.
-- ServiceAccount `coder-homelab` (cluster-admin, `app/rbac.yaml`) and the SOPS age key at `/var/run/secrets/sops/age.key` (`coder-homelab-secret`, from the `sops-age` Bitwarden item).
-- uid 1000 is `ewatkins` via `coder-homelab-identity` (`app/configmap.yaml`, copied from code-server's).
-- The startup script runs the ports of code-server's init containers (`templates/homelab/scripts/`): pinned toolchain into `~/.local/bin`, build-essential/clang from the `.deb` cache, `git pull` of every clone plus Claude Code trust. code-server starts on `:13337` with the old flags and shows as the VS Code app; headless Chrome is still a sidecar on `127.0.0.1:9222`.
-- Replaced pieces: Coder's auth instead of oauth2-proxy, and `coder ssh` / `coder config-ssh` instead of the openssh sidecar (VS Code Remote-SSH works through `coder config-ssh`).
-- **Create only one**, and only after the code-server pod is gone: the PVC is ReadWriteOnce, and two writers would share one home.
-- The toolchain versions in `scripts/toolchain.sh` and the image tag in `main.tf` are **not** tracked by Renovate. Bump them by hand and re-push.
 
 ## Bootstrap
 
@@ -163,15 +147,9 @@ The cluster workstation: the old code-server pod as a Coder workspace. Keep it t
 4. Sign-ups through OIDC are closed, so switch that owner to Keycloak: *Account → Security → Login type → OIDC*. Other Keycloak accounts can't sign in until an owner creates a Coder user for them.
 5. Push the templates (above).
 
-## Retiring code-server
+## code-server's old home
 
-`code-server/app/pvc.yaml` carries `kustomize.toolkit.fluxcd.io/prune: disabled`, and its PV reclaim policy is `Delete`. The annotation is what keeps the home directory alive when code-server's Kustomization is removed. Make sure it is live before removing anything:
-
-```bash
-kubectl -n development get pvc code-server-config -o jsonpath='{.metadata.annotations}'
-```
-
-Then, in one commit: move `pvc.yaml` into `coder/app/`, remove `code-server/` and its entry in `development/kustomization.yaml`, and drop the Web IDE link from homepage. Once the code-server pod is gone, create the `homelab` workspace. The Bitwarden item `code-server-secret` and the Keycloak `code-server` client can be deleted afterwards.
+code-server and the `homelab` workspace that took over its PVC are retired (the `talos` workspace replaced both). The PVC `code-server-config` (NFS on caspian, reclaim **Delete**) is kept for now as a fallback, outside any Kustomization. When nothing more is needed from it: `kubectl -n development delete pvc code-server-config`, which deletes the data.
 
 ## Health Monitoring
 

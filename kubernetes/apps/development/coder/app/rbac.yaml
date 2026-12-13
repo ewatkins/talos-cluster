@@ -1,26 +1,4 @@
 ---
-# Identity for `homelab` workspaces only (coder/templates/homelab), which
-# replace the code-server pod: kubectl and flux run on in-cluster config. The
-# data-annotation template runs its pods with no ServiceAccount token at all.
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: coder-homelab
-  namespace: development
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: coder-homelab
-subjects:
-  - kind: ServiceAccount
-    name: coder-homelab
-    namespace: development
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: cluster-admin
----
 # Identities for `kubernetes` workspaces (coder/templates/kubernetes), picked
 # by its Cluster access parameter. Only Coder template admins can change which
 # ServiceAccount a template uses; any workspace owner can pick either here.
