@@ -24,4 +24,5 @@ spec:
     substitute:
       APP: *app
       # Unauthenticated, no redirect; answers 200 once coderd is serving.
+      GATUS_SUBDOMAIN: code
       GATUS_PATH: /healthz

@@ -1,6 +1,6 @@
 # [Coder](https://github.com/coder/coder)
 
-Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server. A template is a kind of machine and a workspace is one project or task:
+Self-hosted workspaces at `https://code.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server. A template is a kind of machine and a workspace is one project or task:
 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Self-hosted workspaces at `https://coder.ewatkins.dev`. Each workspace is a pod 
 | Setting | Value | Notes |
 | --- | --- | --- |
 | Chart | `coder` from `https://helm.coder.com/v2` | Version managed by Renovate |
-| URL | `https://coder.ewatkins.dev` | Internal gateway (`httproute.yaml`); no wildcard host, so workspace apps are path-based |
+| URL | `https://code.ewatkins.dev` | Internal gateway (`httproute.yaml`); no wildcard host, so workspace apps are path-based. The old `coder.ewatkins.dev` 301-redirects here |
 | Database | `coder` user/db on `crunchy-postgres-17` | Primary, not pgbouncer: coderd's pubsub needs LISTEN/NOTIFY |
 | Auth | Keycloak OIDC (`master` realm), sign-ups closed | See [Bootstrap](#bootstrap) |
 | Provisioners | In-process (3, the default) | coderd's ServiceAccount has the chart's `coder-workspace-perms` Role: pods, PVCs and deployments in `development` |
@@ -29,20 +29,20 @@ The login page has a single button, **Sign in with Keycloak**:
 
 - **No password login** (`CODER_DISABLE_PASSWORD_AUTH=true`), the owner included. The default GitHub login and GitHub git auth are off too.
 - **Signing out** ends only the Coder session. Your Keycloak session is still live, so the button signs you straight back in. To really sign out, also sign out of Keycloak.
-- **Breakglass while Keycloak is down:** `kubectl -n development set env deploy/coder CODER_DISABLE_PASSWORD_AUTH=false` (Flux reverts it on the next reconcile; set it in `app/helmrelease.yaml` instead if you need longer), then sign in at `https://coder.ewatkins.dev/login` as the password-only owner `admin@ewatkins.dev`.
+- **Breakglass while Keycloak is down:** `kubectl -n development set env deploy/coder CODER_DISABLE_PASSWORD_AUTH=false` (Flux reverts it on the next reconcile; set it in `app/helmrelease.yaml` instead if you need longer), then sign in at `https://code.ewatkins.dev/login` as the password-only owner `admin@ewatkins.dev`.
 
 ## Templates
 
 Template sources live in `templates/`, which Flux doesn't read. Push one with:
 
 ```bash
-coder login https://coder.ewatkins.dev   # once
+coder login https://code.ewatkins.dev   # once
 task coder:push template=node  # or rust, java, python, go, kubernetes, data-annotation, or task coder:push-all
 ```
 
 Each template's display name, description and icon live in its `coder.yaml`; `task coder:push` applies them after pushing the version, since they aren't part of a template version. Coder uploads only the template's own directory, so the task stages it in a temp dir with `templates/_modules` copied in as `./modules`.
 
-Coder plans the template on push, so a broken template fails there instead of on the next workspace build. Get the CLI with `brew install coder`, or download the version that matches the server from `https://coder.ewatkins.dev/bin/coder-linux-amd64`.
+Coder plans the template on push, so a broken template fails there instead of on the next workspace build. Get the CLI with `brew install coder`, or download the version that matches the server from `https://code.ewatkins.dev/bin/coder-linux-amd64`.
 
 ### `data-annotation`
 
@@ -141,9 +141,9 @@ Workspace renames are off: the module names the PVC after the workspace, so a re
 
 ## Bootstrap
 
-1. **Keycloak client** in the `master` realm: client ID `coder`, client authentication on, valid redirect URI `https://coder.ewatkins.dev/api/v2/users/oidc/callback`.
+1. **Keycloak client** in the `master` realm: client ID `coder`, client authentication on, valid redirect URI `https://code.ewatkins.dev/api/v2/users/oidc/callback`.
 2. **Bitwarden item** `coder-secret` with field `CODER_OIDC_CLIENT_SECRET`.
-3. Open `https://coder.ewatkins.dev/setup` and create the owner with username `ewatkins` and email `eric@ewatkins.dev`.
+3. Open `https://code.ewatkins.dev/setup` and create the owner with username `ewatkins` and email `eric@ewatkins.dev`.
 4. Sign-ups through OIDC are closed, so switch that owner to Keycloak: *Account → Security → Login type → OIDC*. Other Keycloak accounts can't sign in until an owner creates a Coder user for them.
 5. Push the templates (above).
 
@@ -153,4 +153,4 @@ code-server and the `homelab` workspace that took over its PVC are retired (the 
 
 ## Health Monitoring
 
-Gatus checks `https://coder.ewatkins.dev/healthz` (internal).
+Gatus checks `https://code.ewatkins.dev/healthz` (internal).

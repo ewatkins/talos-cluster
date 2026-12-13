@@ -170,7 +170,7 @@ data:
               password: "{{HOMEPAGE_VAR_PBS_PASS}}"
     - Workspace:
         - Coder:
-            href: https://coder.ewatkins.dev
+            href: https://code.ewatkins.dev
             icon: coder
             namespace: development
             app: coder
