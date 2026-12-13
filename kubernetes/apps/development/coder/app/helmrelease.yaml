@@ -52,6 +52,13 @@ spec:
           value: Sign in with Keycloak
         - name: CODER_OIDC_ICON_URL
           value: /icon/keycloak.svg
+        # Keycloak is the only sign-in. Coder enables its own default GitHub
+        # app for login (and for workspace git auth) unless told not to; git
+        # in workspaces uses the Coder SSH key instead.
+        - name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE
+          value: "false"
+        - name: CODER_EXTERNAL_AUTH_GITHUB_DEFAULT_PROVIDER_ENABLE
+          value: "false"
         - name: CODER_TELEMETRY_ENABLE
           value: "false"
         # Renovate owns the chart version; the in-app banner is noise.
