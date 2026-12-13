@@ -1,4 +1,4 @@
 # Template metadata, applied by `task coder:push` (coder templates edit).
 display_name: Rust
 description: Rust development environment.
-icon: https://cdn.jsdelivr.net/gh/selfhst/icons/svg/rust-light.svg
+icon: https://cdn.simpleicons.org/rust/ffffff
