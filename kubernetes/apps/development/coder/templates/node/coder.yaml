@@ -1,0 +1,4 @@
+# Template metadata, applied by `task coder:push` (coder templates edit).
+display_name: Node.js
+description: JavaScript and TypeScript projects, with Node LTS and pnpm.
+icon: /icon/nodejs.svg

@@ -1,0 +1,4 @@
+# Template metadata, applied by `task coder:push` (coder templates edit).
+display_name: Rust
+description: Rust projects, with stable Rust, clang, and Node LTS and pnpm for frontends.
+icon: /icon/rust.svg

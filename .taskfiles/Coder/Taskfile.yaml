@@ -21,12 +21,18 @@ tasks:
         msg: "Not logged in: run `coder login https://coder.ewatkins.dev` first"
     # Coder plans the template on push, so a broken template fails here
     # instead of on the next workspace build.
+    # Coder uploads only the template's own directory, so it's staged in a
+    # temp dir with the shared modules (templates/_modules) copied in as
+    # ./modules. Templates that don't use them just carry an unused copy.
     cmds:
-      - >-
-        coder templates push {{.template}}
-        --directory "{{.CODER_TEMPLATES_DIR}}/{{.template}}"
-        --message "git {{.GIT_SHA}}"
-        --yes
+      - |
+        set -eu
+        STAGE=$(mktemp -d)
+        trap 'rm -rf "$STAGE"' EXIT
+        cp -r "{{.CODER_TEMPLATES_DIR}}/{{.template}}/." "$STAGE/"
+        rm -rf "$STAGE/.terraform" "$STAGE/.terraform.lock.hcl"
+        cp -r "{{.CODER_TEMPLATES_DIR}}/_modules" "$STAGE/modules"
+        coder templates push {{.template}} --directory "$STAGE" --message "git {{.GIT_SHA}}" --yes
       # Display name, description and icon aren't part of a template version;
       # they live in coder.yaml next to main.tf.
       - >-
@@ -47,5 +53,6 @@ tasks:
         vars:
           template: "{{.ITEM}}"
     vars:
+      # Every directory except _modules (shared Terraform, not a template).
       TEMPLATES:
-        sh: ls -1 "{{.CODER_TEMPLATES_DIR}}"
+        sh: ls -1 "{{.CODER_TEMPLATES_DIR}}" | grep -v '^_'
