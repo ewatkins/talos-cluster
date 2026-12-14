@@ -24,7 +24,7 @@ variable "template" {
 }
 
 variable "mise_tools" {
-  description = "mise tools installed globally on start, e.g. [\"node@lts\"]."
+  description = "mise tools installed globally on start, e.g. [\"node@lts\"]. gh is always added."
   type        = list(string)
 }
 
@@ -224,7 +224,9 @@ resource "coder_agent" "main" {
       curl -fsSL https://mise.run | sh || echo "mise install failed" >&2
     fi
     grep -q 'mise activate' ~/.bashrc 2>/dev/null || echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
-    MISE_YES=1 ~/.local/bin/mise use --global ${join(" ", var.mise_tools)} || echo "mise toolchain install failed" >&2
+    # gh comes with every template, so PRs and Actions work out of the box
+    # (`gh auth login` once; the token is kept in the home volume).
+    MISE_YES=1 ~/.local/bin/mise use --global gh@latest ${join(" ", var.mise_tools)} || echo "mise toolchain install failed" >&2
     ~/.local/bin/mise reshim >/dev/null 2>&1
 
     # VS Code in the browser, and Claude Code (~/.local/bin, self-updates).
