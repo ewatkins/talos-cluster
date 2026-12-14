@@ -4,7 +4,7 @@ version: "3"
 
 vars:
   # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
-  PROMETHEUS_OPERATOR_VERSION: v0.95.2
+  PROMETHEUS_OPERATOR_VERSION: v0.96.0
   BOOTSTRAP_DIR: "{{.KUBERNETES_DIR}}/bootstrap/flux"
   AGE_KEY_SOPS_FILE: "{{.BOOTSTRAP_DIR}}/age-key.secret.sops.yaml"
   GITHUB_DEPLOY_KEY_FILE: "{{.BOOTSTRAP_DIR}}/github-deploy-key.secret.sops.yaml"
