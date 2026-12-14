@@ -1,4 +1,4 @@
-# Shared body of the language templates (node, rust, java): one pod plus a
+# Shared body of the language templates (node, rust, java): a one-replica Deployment plus a
 # home PVC per workspace, the workspace's repos cloned into ~/projects, and
 # one language toolchain installed with mise into the home volume. Each
 # template is a thin main.tf that only names its toolchain.
@@ -285,8 +285,10 @@ resource "coder_agent" "main" {
 resource "coder_app" "code_server" {
   agent_id     = coder_agent.main.id
   slug         = "code-server"
-  display_name = "VS Code"
+  display_name = "VS Code (Browser)"
   icon         = "/icon/code.svg"
+  # A normal browser tab, not Coder's default pop-up "slim window".
+  open_in      = "tab"
   url          = "http://localhost:13337/?folder=${local.workdir}"
   subdomain    = false
   share        = "owner"
@@ -319,8 +321,11 @@ resource "kubernetes_persistent_volume_claim_v1" "home" {
   }
 }
 
-resource "kubernetes_pod_v1" "main" {
+resource "kubernetes_deployment_v1" "main" {
   count = data.coder_workspace.me.start_count
+  # The build finishes once the Deployment exists; the agent connecting is
+  # what says the workspace is up (same as Coder's kubernetes example).
+  wait_for_rollout = false
 
   metadata {
     name      = local.name
@@ -329,144 +334,163 @@ resource "kubernetes_pod_v1" "main" {
   }
 
   spec {
-    hostname                         = lower(data.coder_workspace.me.name)
-    # No Kubernetes API access unless the template passes a ServiceAccount.
-    service_account_name            = var.service_account != "" ? var.service_account : null
-    automount_service_account_token = var.service_account != ""
-    enable_service_links             = false
-    termination_grace_period_seconds = 10
-
-    security_context {
-      run_as_user            = 1000
-      run_as_group           = 1000
-      fs_group               = 1000
-      fs_group_change_policy = "OnRootMismatch"
-    }
-
-    container {
-      name              = "dev"
-      image             = local.image
-      image_pull_policy = "Always"
-      command           = ["sh", "-c", coder_agent.main.init_script]
-
-      env {
-        name  = "CODER_AGENT_TOKEN"
-        value = coder_agent.main.token
-      }
-      # mise shims first, so the toolchain works in non-login shells too.
-      env {
-        name  = "PATH"
-        value = "/home/coder/.local/share/mise/shims:/home/coder/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-      }
-      dynamic "env" {
-        for_each = local.docker ? [1] : []
-        content {
-          name  = "DOCKER_HOST"
-          value = "unix:///run/dind/docker.sock"
-        }
-      }
-
-      security_context {
-        run_as_user = 1000
-      }
-
-      resources {
-        requests = {
-          cpu    = "250m"
-          memory = "512Mi"
-        }
-        limits = {
-          cpu    = data.coder_parameter.cpu.value
-          memory = "${data.coder_parameter.memory.value}Gi"
-        }
-      }
-
-      volume_mount {
-        name       = "home"
-        mount_path = "/home/coder"
-      }
-      # Outside $HOME: a mount inside the PVC makes kubelet create root-owned
-      # parent directories there.
-      volume_mount {
-        name       = "gpg"
-        mount_path = "/var/run/secrets/gpg"
-        read_only  = true
-      }
-      dynamic "volume_mount" {
-        for_each = local.docker ? [1] : []
-        content {
-          name       = "dind-socket"
-          mount_path = "/run/dind"
-        }
+    replicas = 1
+    selector {
+      match_labels = {
+        "app.kubernetes.io/instance" = local.name
       }
     }
+    # The home PVC is ReadWriteOnce: the old pod goes before the new one starts.
+    strategy {
+      type = "Recreate"
+    }
 
-    # Same Docker sidecar as data-annotation: socket over an emptyDir, never a
-    # TCP port. Privileged, so root on the node.
-    dynamic "container" {
-      for_each = local.docker ? [1] : []
-      content {
-        name    = "dind"
-        image   = "docker.io/library/docker:29-dind"
-        command = ["dind", "dockerd", "--host=unix:///run/dind/docker.sock", "--group=1000"]
+    template {
+      metadata {
+        labels = local.labels
+      }
+
+      spec {
+        hostname                         = lower(data.coder_workspace.me.name)
+        # No Kubernetes API access unless the template passes a ServiceAccount.
+        service_account_name            = var.service_account != "" ? var.service_account : null
+        automount_service_account_token = var.service_account != ""
+        enable_service_links             = false
+        termination_grace_period_seconds = 10
 
         security_context {
-          privileged  = true
-          run_as_user = 0
+          run_as_user            = 1000
+          run_as_group           = 1000
+          fs_group               = 1000
+          fs_group_change_policy = "OnRootMismatch"
         }
 
-        resources {
-          requests = {
-            cpu    = "50m"
-            memory = "256Mi"
+        container {
+          name              = "dev"
+          image             = local.image
+          image_pull_policy = "Always"
+          command           = ["sh", "-c", coder_agent.main.init_script]
+
+          env {
+            name  = "CODER_AGENT_TOKEN"
+            value = coder_agent.main.token
           }
-          limits = {
-            memory = "${data.coder_parameter.memory.value}Gi"
+          # mise shims first, so the toolchain works in non-login shells too.
+          env {
+            name  = "PATH"
+            value = "/home/coder/.local/share/mise/shims:/home/coder/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          }
+          dynamic "env" {
+            for_each = local.docker ? [1] : []
+            content {
+              name  = "DOCKER_HOST"
+              value = "unix:///run/dind/docker.sock"
+            }
+          }
+
+          security_context {
+            run_as_user = 1000
+          }
+
+          resources {
+            requests = {
+              cpu    = "250m"
+              memory = "512Mi"
+            }
+            limits = {
+              cpu    = data.coder_parameter.cpu.value
+              memory = "${data.coder_parameter.memory.value}Gi"
+            }
+          }
+
+          volume_mount {
+            name       = "home"
+            mount_path = "/home/coder"
+          }
+          # Outside $HOME: a mount inside the PVC makes kubelet create root-owned
+          # parent directories there.
+          volume_mount {
+            name       = "gpg"
+            mount_path = "/var/run/secrets/gpg"
+            read_only  = true
+          }
+          dynamic "volume_mount" {
+            for_each = local.docker ? [1] : []
+            content {
+              name       = "dind-socket"
+              mount_path = "/run/dind"
+            }
           }
         }
 
-        volume_mount {
-          name       = "dind-socket"
-          mount_path = "/run/dind"
-        }
-        # Docker's overlay2 can't run on NFS, so its data is node-local
-        # scratch: images and containers are gone after a stop.
-        volume_mount {
-          name       = "docker-data"
-          mount_path = "/var/lib/docker"
-        }
-      }
-    }
+        # Same Docker sidecar as data-annotation: socket over an emptyDir, never a
+        # TCP port. Privileged, so root on the node.
+        dynamic "container" {
+          for_each = local.docker ? [1] : []
+          content {
+            name    = "dind"
+            image   = "docker.io/library/docker:29-dind"
+            command = ["dind", "dockerd", "--host=unix:///run/dind/docker.sock", "--group=1000"]
 
-    volume {
-      name = "home"
-      persistent_volume_claim {
-        claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
-      }
-    }
-    volume {
-      name = "gpg"
-      secret {
-        secret_name = "coder-gpg-signing"
-        # The pod's fsGroup (1000) owns the files, so group-read is enough.
-        default_mode = "0440"
-        # A workspace still starts if the secret is missing; it just
-        # doesn't sign.
-        optional = true
-      }
-    }
-    dynamic "volume" {
-      for_each = local.docker ? [1] : []
-      content {
-        name = "dind-socket"
-        empty_dir {}
-      }
-    }
-    dynamic "volume" {
-      for_each = local.docker ? [1] : []
-      content {
-        name = "docker-data"
-        empty_dir {}
+            security_context {
+              privileged  = true
+              run_as_user = 0
+            }
+
+            resources {
+              requests = {
+                cpu    = "50m"
+                memory = "256Mi"
+              }
+              limits = {
+                memory = "${data.coder_parameter.memory.value}Gi"
+              }
+            }
+
+            volume_mount {
+              name       = "dind-socket"
+              mount_path = "/run/dind"
+            }
+            # Docker's overlay2 can't run on NFS, so its data is node-local
+            # scratch: images and containers are gone after a stop.
+            volume_mount {
+              name       = "docker-data"
+              mount_path = "/var/lib/docker"
+            }
+          }
+        }
+
+        volume {
+          name = "home"
+          persistent_volume_claim {
+            claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
+          }
+        }
+        volume {
+          name = "gpg"
+          secret {
+            secret_name = "coder-gpg-signing"
+            # The pod's fsGroup (1000) owns the files, so group-read is enough.
+            default_mode = "0440"
+            # A workspace still starts if the secret is missing; it just
+            # doesn't sign.
+            optional = true
+          }
+        }
+        dynamic "volume" {
+          for_each = local.docker ? [1] : []
+          content {
+            name = "dind-socket"
+            empty_dir {}
+          }
+        }
+        dynamic "volume" {
+          for_each = local.docker ? [1] : []
+          content {
+            name = "docker-data"
+            empty_dir {}
+          }
+        }
       }
     }
   }
