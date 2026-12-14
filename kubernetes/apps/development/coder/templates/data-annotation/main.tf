@@ -1,4 +1,4 @@
-# One throwaway Linux box per DataAnnotation task: a pod plus a home PVC in
+# One throwaway Linux box per DataAnnotation task: a one-replica Deployment plus a home PVC in
 # the development namespace. Terminal-first (Coder web terminal, `coder ssh`),
 # with VS Code in the browser available as an app.
 #
@@ -180,8 +180,10 @@ resource "coder_agent" "main" {
 resource "coder_app" "code_server" {
   agent_id     = coder_agent.main.id
   slug         = "code-server"
-  display_name = "VS Code"
+  display_name = "VS Code (Browser)"
   icon         = "/icon/code.svg"
+  # A normal browser tab, not Coder's default pop-up "slim window".
+  open_in      = "tab"
   url          = "http://localhost:13337/?folder=/home/coder"
   # Path-based: there is no wildcard hostname (see httproute.yaml).
   subdomain = false
@@ -218,8 +220,11 @@ resource "kubernetes_persistent_volume_claim_v1" "home" {
 
 # Exists only while the workspace runs (count = start_count), so a stopped
 # workspace frees its CPU and memory and keeps only its disk.
-resource "kubernetes_pod_v1" "main" {
+resource "kubernetes_deployment_v1" "main" {
   count = data.coder_workspace.me.start_count
+  # The build finishes once the Deployment exists; the agent connecting is
+  # what says the workspace is up (same as Coder's kubernetes example).
+  wait_for_rollout = false
 
   metadata {
     name      = local.name
@@ -228,126 +233,145 @@ resource "kubernetes_pod_v1" "main" {
   }
 
   spec {
-    hostname                         = lower(data.coder_workspace.me.name)
-    automount_service_account_token  = false
-    enable_service_links             = false
-    termination_grace_period_seconds = 10
-
-    security_context {
-      run_as_user  = 1000
-      run_as_group = 1000
-      fs_group     = 1000
-      # Only fix ownership when the volume root is wrong (first start). The
-      # default walks the whole PVC every start, Docker's image layers included.
-      fs_group_change_policy = "OnRootMismatch"
-    }
-
-    container {
-      name              = "dev"
-      image             = local.image
-      image_pull_policy = "Always"
-      command           = ["sh", "-c", coder_agent.main.init_script]
-
-      env {
-        name  = "CODER_AGENT_TOKEN"
-        value = coder_agent.main.token
-      }
-      dynamic "env" {
-        for_each = local.docker ? [1] : []
-        content {
-          name  = "DOCKER_HOST"
-          value = "unix:///run/dind/docker.sock"
-        }
-      }
-
-      security_context {
-        run_as_user = 1000
-      }
-
-      resources {
-        requests = {
-          cpu    = "250m"
-          memory = "512Mi"
-        }
-        limits = {
-          cpu    = data.coder_parameter.cpu.value
-          memory = "${data.coder_parameter.memory.value}Gi"
-        }
-      }
-
-      volume_mount {
-        name       = "home"
-        mount_path = "/home/coder"
-      }
-      dynamic "volume_mount" {
-        for_each = local.docker ? [1] : []
-        content {
-          name       = "dind-socket"
-          mount_path = "/run/dind"
-        }
+    replicas = 1
+    selector {
+      match_labels = {
+        "app.kubernetes.io/instance" = local.name
       }
     }
+    # The home PVC is ReadWriteOnce: the old pod goes before the new one starts.
+    strategy {
+      type = "Recreate"
+    }
 
-    # Docker daemon for coding tasks. The socket is shared through an emptyDir
-    # rather than TCP, so nothing listens on the pod IP: an unauthenticated
-    # Docker port is root on the node for anything in the cluster that can
-    # reach it. --group=1000 makes the socket usable by the `coder` user.
-    # Containers' published ports bind in the pod's network namespace, so
-    # `docker run -p 8000:8000` is reachable at localhost:8000 from the shell.
-    dynamic "container" {
-      for_each = local.docker ? [1] : []
-      content {
-        name    = "dind"
-        image   = "docker.io/library/docker:29-dind"
-        command = ["dind", "dockerd", "--host=unix:///run/dind/docker.sock", "--group=1000"]
+    template {
+      metadata {
+        labels = local.labels
+      }
+
+      spec {
+        hostname                         = lower(data.coder_workspace.me.name)
+        automount_service_account_token  = false
+        enable_service_links             = false
+        termination_grace_period_seconds = 10
 
         security_context {
-          privileged  = true
-          run_as_user = 0
+          run_as_user  = 1000
+          run_as_group = 1000
+          fs_group     = 1000
+          # Only fix ownership when the volume root is wrong (first start). The
+          # default walks the whole PVC every start, Docker's image layers included.
+          fs_group_change_policy = "OnRootMismatch"
         }
 
-        resources {
-          requests = {
-            cpu    = "50m"
-            memory = "256Mi"
+        container {
+          name              = "dev"
+          image             = local.image
+          image_pull_policy = "Always"
+          command           = ["sh", "-c", coder_agent.main.init_script]
+
+          env {
+            name  = "CODER_AGENT_TOKEN"
+            value = coder_agent.main.token
           }
-          limits = {
-            memory = "${data.coder_parameter.memory.value}Gi"
+          dynamic "env" {
+            for_each = local.docker ? [1] : []
+            content {
+              name  = "DOCKER_HOST"
+              value = "unix:///run/dind/docker.sock"
+            }
+          }
+
+          security_context {
+            run_as_user = 1000
+          }
+
+          resources {
+            requests = {
+              cpu    = "250m"
+              memory = "512Mi"
+            }
+            limits = {
+              cpu    = data.coder_parameter.cpu.value
+              memory = "${data.coder_parameter.memory.value}Gi"
+            }
+          }
+
+          volume_mount {
+            name       = "home"
+            mount_path = "/home/coder"
+          }
+          dynamic "volume_mount" {
+            for_each = local.docker ? [1] : []
+            content {
+              name       = "dind-socket"
+              mount_path = "/run/dind"
+            }
           }
         }
 
-        volume_mount {
-          name       = "dind-socket"
-          mount_path = "/run/dind"
-        }
-        # Docker's overlay2 can't run on NFS, so its data is node-local
-        # scratch: images and containers are gone after a stop.
-        volume_mount {
-          name       = "docker-data"
-          mount_path = "/var/lib/docker"
-        }
-      }
-    }
+        # Docker daemon for coding tasks. The socket is shared through an emptyDir
+        # rather than TCP, so nothing listens on the pod IP: an unauthenticated
+        # Docker port is root on the node for anything in the cluster that can
+        # reach it. --group=1000 makes the socket usable by the `coder` user.
+        # Containers' published ports bind in the pod's network namespace, so
+        # `docker run -p 8000:8000` is reachable at localhost:8000 from the shell.
+        dynamic "container" {
+          for_each = local.docker ? [1] : []
+          content {
+            name    = "dind"
+            image   = "docker.io/library/docker:29-dind"
+            command = ["dind", "dockerd", "--host=unix:///run/dind/docker.sock", "--group=1000"]
 
-    volume {
-      name = "home"
-      persistent_volume_claim {
-        claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
-        read_only  = false
-      }
-    }
-    dynamic "volume" {
-      for_each = local.docker ? [1] : []
-      content {
-        name = "dind-socket"
-        empty_dir {}
-      }
-    }
-    dynamic "volume" {
-      for_each = local.docker ? [1] : []
-      content {
-        name = "docker-data"
-        empty_dir {}
+            security_context {
+              privileged  = true
+              run_as_user = 0
+            }
+
+            resources {
+              requests = {
+                cpu    = "50m"
+                memory = "256Mi"
+              }
+              limits = {
+                memory = "${data.coder_parameter.memory.value}Gi"
+              }
+            }
+
+            volume_mount {
+              name       = "dind-socket"
+              mount_path = "/run/dind"
+            }
+            # Docker's overlay2 can't run on NFS, so its data is node-local
+            # scratch: images and containers are gone after a stop.
+            volume_mount {
+              name       = "docker-data"
+              mount_path = "/var/lib/docker"
+            }
+          }
+        }
+
+        volume {
+          name = "home"
+          persistent_volume_claim {
+            claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
+            read_only  = false
+          }
+        }
+        dynamic "volume" {
+          for_each = local.docker ? [1] : []
+          content {
+            name = "dind-socket"
+            empty_dir {}
+          }
+        }
+        dynamic "volume" {
+          for_each = local.docker ? [1] : []
+          content {
+            name = "docker-data"
+            empty_dir {}
+          }
+        }
       }
     }
   }

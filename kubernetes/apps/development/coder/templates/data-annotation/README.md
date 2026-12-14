@@ -20,7 +20,10 @@ coder create da-1234 --template data-annotation
 ## What you get
 
 - Image `codercom/enterprise-base:ubuntu`: git, Python, build-essential, the Docker CLI and compose, and passwordless `sudo` as `coder` (uid 1000).
-- VS Code in the browser (code-server) and Claude Code, installed into the home volume on first start.
+- Two VS Code buttons on the workspace page:
+  - **VS Code (Browser)** is code-server running inside the workspace, in a browser tab. It uses the template's flags and the settings and extensions your dotfiles install.
+  - **VS Code Desktop** is Coder's built-in button: it opens the VS Code app on your computer over SSH (needs the Coder extension), with your local settings and extensions.
+- code-server and Claude Code install into the home volume on first start.
 - **Coding** tasks get a `docker:29-dind` sidecar. Its socket is shared through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. Published container ports are reachable at `localhost`. The sidecar is **privileged** (root on the node): fine for task code, not for code you don't trust.
 
 ## Isolation

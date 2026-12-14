@@ -30,8 +30,11 @@ coder create <name> --template go \
 ## What you get
 
 - Image `codercom/enterprise-base:ubuntu` as user `coder` (uid 1000), with passwordless `sudo`.
-- VS Code in the browser (code-server) and Claude Code, installed into the home volume on first start.
-- Repos cloned into `~/projects/<repo>`; with a single repo, VS Code opens straight into it.
+- Two VS Code buttons on the workspace page:
+  - **VS Code (Browser)** is code-server running inside the workspace, in a browser tab. It uses the template's flags and the settings and extensions your dotfiles install.
+  - **VS Code Desktop** is Coder's built-in button: it opens the VS Code app on your computer over SSH (needs the Coder extension), with your local settings and extensions.
+- code-server and Claude Code install into the home volume on first start.
+- Repos cloned into `~/projects/<repo>`; with a single repo, VS Code (Browser) opens straight into it.
 - Commits and tags signed with the Coder GPG subkey, so GitHub and Forgejo show them as Verified.
 - Git over SSH authenticates with your Coder SSH key (`coder publickey`).
 

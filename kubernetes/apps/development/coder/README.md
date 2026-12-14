@@ -1,6 +1,6 @@
 # [Coder](https://github.com/coder/coder)
 
-Self-hosted workspaces at `https://code.ewatkins.dev`. Each workspace is a pod in the `development` namespace, created on demand from a Terraform template. Coder replaces code-server. A template is a kind of machine and a workspace is one project or task:
+Self-hosted workspaces at `https://code.ewatkins.dev`. Each workspace is a one-replica Deployment in the `development` namespace, created on demand from a Terraform template. It is a Deployment rather than a bare pod so that a node drain (a tuppr Talos upgrade, for example) reschedules the workspace instead of leaving Coder pointing at a pod that no longer exists. Coder replaces code-server. A template is a kind of machine and a workspace is one project or task:
 
 | Template | Display name | Use it for | Cluster access |
 | --- | --- | --- | --- |
