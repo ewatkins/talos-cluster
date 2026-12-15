@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: docker.io/netboxlabs/netbox-mcp-server
-              tag: 1.5.1@sha256:d15c4ff9dcbcad2c62e87ddffe20c3c3d8b1cd3af7853c24337b82117e158518
+              tag: 1.6.0@sha256:67dea701e641d2d8dae521d36fe341a63cce654fbdd4573e31eb3b1817a133a0
             env:
               TZ: America/Chicago
               HOME: /tmp
