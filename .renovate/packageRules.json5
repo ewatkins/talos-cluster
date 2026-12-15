@@ -14,6 +14,33 @@
       "schedule": ["* 21 * * 6"]
     },
     {
+      "description": ["Source repos for packages whose image/chart metadata has none or the wrong one, so release notes get fetched"],
+      "matchPackageNames": ["quay.io/keycloak/keycloak"],
+      "sourceUrl": "https://github.com/keycloak/keycloak"
+    },
+    {
+      "matchPackageNames": ["docker.io/rcourtman/pulse"],
+      "sourceUrl": "https://github.com/rcourtman/Pulse"
+    },
+    {
+      "matchPackageNames": ["redis/redisinsight"],
+      "sourceUrl": "https://github.com/redis/RedisInsight"
+    },
+    {
+      "matchPackageNames": ["spegel"],
+      "matchDatasources": ["helm", "docker"],
+      "sourceUrl": "https://github.com/spegel-org/spegel"
+    },
+    {
+      "matchPackageNames": ["registry.developers.crunchydata.com/crunchydata/pgo"],
+      "sourceUrl": "https://github.com/CrunchyData/postgres-operator"
+    },
+    {
+      "description": ["Monorepo tagged network/vX.Y.Z: gives a source link, release notes may still not match"],
+      "matchPackageNames": ["ghcr.io/sirkirby/unifi-network-mcp"],
+      "sourceUrl": "https://github.com/sirkirby/unifi-network-mcp"
+    },
+    {
       "description": ["Custom schedule for kube-prometheus-stack"],
       "matchDatasources": ["docker", "helm"],
       "matchPackagePatterns": ["kube-prometheus-stack"],
