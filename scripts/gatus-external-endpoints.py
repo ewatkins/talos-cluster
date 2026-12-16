@@ -74,7 +74,7 @@ DISPLAY = {
 }
 
 # Must match RELAY_KEY in the gatus-push script.
-RELAY = {"group": "Cluster", "name": "Status Relay", "heartbeat": "2m"}
+RELAY = {"group": "Network", "name": "Status Relay", "heartbeat": "2m"}
 MIN_HEARTBEAT = 5
 
 

@@ -27,7 +27,7 @@ SKIP_SECONDS = 600
 # Cloudflare's bot rules reject Python-urllib's default User-Agent.
 UA = {"User-Agent": "gatus-push/1.0"}
 # Must match RELAY in scripts/gatus-external-endpoints.py.
-RELAY_KEY = "cluster_status-relay"
+RELAY_KEY = "network_status-relay"
 
 
 def log(msg):
