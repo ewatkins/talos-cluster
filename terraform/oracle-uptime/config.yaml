@@ -11,7 +11,7 @@ storage:
 ui:
   title: "Status | Talos Cluster"
   header: "Status"
-  dashboard-subheading: "Live status of the homelab, checked from inside and out"
+  dashboard-subheading: "What's up, what's down"
   logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
   link: https://github.com/ewatkins/talos-cluster
   # One slim line per check: name on the left, history on the right. Targets
@@ -36,9 +36,9 @@ ui:
        are this VM's own checks. */
     .endpoint.endpoint { --reach: #3b82f6; border-left: 4px solid var(--reach); background: color-mix(in srgb, var(--reach) 7%, transparent); }
     .endpoint.endpoint:has([title="External"], [title="Home"], [title="Services"], [title="Websites"], [title="Java"], [title="Bedrock"], [title="Bedrock NetherNet"]) { --reach: #a855f7; }
-    /* The Keycloak login's forest photo, heavily darkened. Dark mode only. */
+    /* Starry mountains (Unsplash), darkened. Dark mode only. */
     .dark body { background: #020817; }
-    .dark body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(2 8 23 / 0.85), rgb(2 8 23 / 0.85)), url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1920&q=70&fit=crop") center / cover no-repeat; }
+    .dark body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(2 8 23 / 0.7), rgb(2 8 23 / 0.7)), url("https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=70&fit=crop") center / cover no-repeat; }
     .dark #app, .dark #app > .bg-background, .dark .dashboard-container.bg-background { background: transparent; }
     .dark .endpoint.endpoint { background: color-mix(in srgb, var(--reach) 8%, rgb(2 8 23 / 0.7)); }
     /* "Name" only keeps the server's order (group, then name). The sort
