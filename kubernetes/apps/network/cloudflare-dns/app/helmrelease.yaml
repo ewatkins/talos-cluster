@@ -60,6 +60,9 @@ spec:
       - --managed-record-types=AAAA
       - --managed-record-types=CNAME
       - --zone-id-filter=$(CF_ZONE_ID)
+      # The uptime VM's tunnel owns this name (terraform/oracle-uptime). A
+      # leftover k8s.status TXT says it's ours, so sync would delete its CNAME.
+      - --exclude-domains=status.ewatkins.dev
     triggerLoopOnEvent: true
     policy: sync
     sources: ["crd"]
