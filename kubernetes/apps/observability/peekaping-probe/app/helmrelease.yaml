@@ -10,10 +10,15 @@ spec:
     kind: OCIRepository
     name: app-template
     namespace: flux-system
+  # The probe is Ready only once it has reached the server outside, so Helm
+  # mustn't wait for it: an install would time out and be uninstalled while
+  # the server is unreachable.
   install:
+    disableWait: true
     remediation:
       retries: 3
   upgrade:
+    disableWait: true
     cleanupOnFail: true
     remediation:
       retries: 3
