@@ -28,7 +28,7 @@ spec:
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 # Relays this Gatus's results to the external one on the uptime VM
-# (terraform/oracle-uptime), so uptime.ewatkins.dev shows the internal checks
+# (terraform/oracle-uptime), so status.ewatkins.dev shows the internal checks
 # too. Outbound only, through the VM's tunnel; nothing comes in.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

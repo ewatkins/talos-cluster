@@ -8,5 +8,6 @@ metadata:
 spec:
   staticConfigs:
     - targets:
-        - status.ewatkins.dev
+        # The cluster Gatus; status.ewatkins.dev is now the VM's.
+        - gatus.observability.svc.cluster.local:80
   metricsPath: /metrics

@@ -1,4 +1,4 @@
-# The external Gatus (https://uptime.ewatkins.dev), on the uptime VM in
+# The public status page (https://status.ewatkins.dev), on the uptime VM in
 # Oracle (main.tf). It checks home and the public services from outside
 # the house. The VM pulls this file from main every 5 minutes and Gatus
 # reloads it, so a merge here is the deploy. ${...} values come from
@@ -9,9 +9,9 @@ storage:
   path: /data/data.db
 
 ui:
-  title: "Status | External"
-  header: "Status | External"
-  # One check per row, as on status.ewatkins.dev (kubernetes/apps/
+  title: "Status"
+  header: "Status"
+  # One check per row, as on the cluster Gatus (kubernetes/apps/
   # observability/gatus/app/resources/config.yaml has the reasoning). Targets
   # v5.38's endpoint grids; recheck after a Gatus redesign.
   custom-css: |
@@ -47,15 +47,6 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
       - "[RESPONSE_TIME] < 3000"
-    alerts:
-      - type: pushover
-
-  - name: Home Status Page
-    group: Services
-    url: "https://status.ewatkins.dev/"
-    interval: 2m
-    conditions:
-      - "[STATUS] == 200"
     alerts:
       - type: pushover
 

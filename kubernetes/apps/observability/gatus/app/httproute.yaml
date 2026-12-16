@@ -1,19 +1,21 @@
 ---
+# Internal only: the public status page is the external Gatus on the uptime
+# VM (status.ewatkins.dev, terraform/oracle-uptime), which shows these checks
+# through gatus-push. This one keeps the error details the public page hides.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: gatus
   namespace: observability
   annotations:
-    external-dns.kubernetes.io/cloudflare: "true"
-    external-dns.kubernetes.io/target: "${SECRET_CLOUDFLARE_TUNNEL_ID}.cfargotunnel.com"
+    external-dns.kubernetes.io/target: "internal.ewatkins.dev"
 spec:
   parentRefs:
-    - name: external
+    - name: internal
       namespace: network
       sectionName: https
   hostnames:
-    - "status.ewatkins.dev"
+    - "gatus.ewatkins.dev"
   rules:
     - matches:
         - path:

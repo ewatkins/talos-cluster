@@ -4,7 +4,7 @@
 Every POLL seconds: read the latest results from the local Gatus, push each
 one not pushed before to the matching external endpoint (same key), then push
 the relay's own heartbeat. Only success and duration go out, never the error
-text or hostname, so the public page shows no more than status.ewatkins.dev.
+text or hostname, so the public page (status.ewatkins.dev) shows no targets or errors.
 Keys the VM doesn't declare (404) are skipped for a while;
 scripts/gatus-external-endpoints.py writes the VM's list.
 """
@@ -18,6 +18,7 @@ import urllib.request
 from datetime import datetime
 
 LOCAL = os.environ.get("LOCAL_URL", "http://gatus.observability.svc.cluster.local").rstrip("/")
+# uptime. is the VM too; the LAN resolves it (a UniFi static record).
 REMOTE = os.environ.get("REMOTE_URL", "https://uptime.ewatkins.dev").rstrip("/")
 TOKEN = os.environ["GATUS_PUSH_TOKEN"]
 POLL = int(os.environ.get("POLL_SECONDS", "30"))
