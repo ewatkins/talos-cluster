@@ -11,6 +11,11 @@ same key. This lists the cluster's endpoints through the API server proxy and
 rewrites the block between the markers in terraform/oracle-uptime/config.yaml.
 Rerun it after adding or removing a cluster check.
 
+Cluster checks are named by their app (lowercase, hyphenated); here they get
+display names (DISPLAY, else Title Case per hyphen). Gatus keys ignore case
+and turn spaces into hyphens, so "Caspian NFS" still has the cluster key
+storage_caspian-nfs; the script refuses a name whose key would differ.
+
 Each heartbeat is three of the check's intervals (at least 5 minutes), with
 the interval read off the spacing of its recent results. Those endpoints have
 no alerts: the cluster Gatus already alerts on its own checks. The relay's own
@@ -33,6 +38,29 @@ PROXY = "/api/v1/namespaces/observability/services/gatus:http/proxy"
 # reaching out, so it means nothing on another page.
 EXCLUDE = {"network_internet"}
 
+# Names whose Title Case isn't how the product writes itself.
+DISPLAY = {
+    "awx": "AWX",
+    "bookorbit": "BookOrbit",
+    "caspian-iscsi": "Caspian iSCSI",
+    "caspian-nfs": "Caspian NFS",
+    "caspian-smb": "Caspian SMB",
+    "crunchy-pgo": "Crunchy PGO",
+    "crunchy-pgo-17": "Crunchy PGO 17",
+    "crunchy-pgo-backups": "Crunchy PGO Backups",
+    "crunchy-pgo-vector": "Crunchy PGO Vector",
+    "crunchy-pgo-wal-archiving": "Crunchy PGO WAL Archiving",
+    "mariadb": "MariaDB",
+    "myspeed": "MySpeed",
+    "netbox": "NetBox",
+    "patchmon": "PatchMon",
+    "pbs": "PBS",
+    "pve01": "PVE01",
+    "pve02": "PVE02",
+    "pve03": "PVE03",
+    "s3": "S3",
+}
+
 # Must match RELAY_KEY in the gatus-push script.
 RELAY = {"group": "Cluster", "name": "Status Relay", "heartbeat": "2m"}
 MIN_HEARTBEAT = 5
@@ -44,6 +72,21 @@ def interval_minutes(results):
     if not gaps:
         return 1
     return max(1, round(statistics.median(gaps) / 60))
+
+
+def sanitize(value):
+    # Gatus's key rules (key.ConvertGroupAndNameToKey).
+    value = value.strip().lower()
+    for ch in "/_,.# +&":
+        value = value.replace(ch, "-")
+    return value
+
+
+def display(name):
+    pretty = DISPLAY.get(name) or " ".join(w[:1].upper() + w[1:] for w in name.split("-"))
+    if sanitize(pretty) != sanitize(name):
+        sys.exit(f"display name {pretty!r} would change the key of {name!r}")
+    return pretty
 
 
 def q(value):
@@ -78,7 +121,7 @@ def main():
             continue
         heartbeat = max(MIN_HEARTBEAT, 3 * interval_minutes(s.get("results") or []))
         lines += [
-            f"  - name: {q(s['name'])}\n",
+            f"  - name: {q(display(s['name']))}\n",
             f"    group: {q(s['group'])}\n",
             '    token: "${GATUS_PUSH_TOKEN}"\n',
             "    heartbeat:\n",

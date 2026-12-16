@@ -11,6 +11,11 @@ storage:
 ui:
   title: "Status | External"
   header: "Status | External"
+  # One check per row, as on status.ewatkins.dev (kubernetes/apps/
+  # observability/gatus/app/resources/config.yaml has the reasoning). Targets
+  # v5.38's endpoint grids; recheck after a Gatus redesign.
+  custom-css: |
+    .grid.gap-3.sm\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
 
 alerting:
   pushover:
@@ -134,292 +139,292 @@ external-endpoints:
     alerts:
       - type: pushover
         description: The cluster stopped pushing its status here
-  - name: "alexandrie"
+  - name: "Alexandrie"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "calagopus"
+  - name: "Calagopus"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "coder"
+  - name: "Coder"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "netbox"
+  - name: "NetBox"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "paperless"
+  - name: "Paperless"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "bazarr"
+  - name: "Bazarr"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "notifiarr"
+  - name: "Notifiarr"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "profilarr"
+  - name: "Profilarr"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "prowlarr"
+  - name: "Prowlarr"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "radarr"
+  - name: "Radarr"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "sonarr"
+  - name: "Sonarr"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "unmanic"
+  - name: "Unmanic"
     group: "Arr"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "crunchy-pgo"
+  - name: "Crunchy PGO"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "crunchy-pgo-17"
+  - name: "Crunchy PGO 17"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "crunchy-pgo-backups"
+  - name: "Crunchy PGO Backups"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 15m
-  - name: "crunchy-pgo-vector"
+  - name: "Crunchy PGO Vector"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "crunchy-pgo-wal-archiving"
+  - name: "Crunchy PGO WAL Archiving"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 15m
-  - name: "mariadb"
+  - name: "MariaDB"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "valkey"
+  - name: "Valkey"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "awx"
+  - name: "AWX"
     group: "Dev"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "forgejo"
+  - name: "Forgejo"
     group: "Dev"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "renovate-operator"
+  - name: "Renovate Operator"
     group: "Dev"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "flux-webhook"
+  - name: "Flux Webhook"
     group: "External"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "gatus"
+  - name: "Gatus"
     group: "External"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "keycloak"
+  - name: "Keycloak"
     group: "External"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "kromgo"
+  - name: "Kromgo"
     group: "External"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "bookorbit"
+  - name: "BookOrbit"
     group: "Media"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "dispatcharr"
+  - name: "Dispatcharr"
     group: "Media"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "immich"
+  - name: "Immich"
     group: "Media"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "jellyfin"
+  - name: "Jellyfin"
     group: "Media"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "recommendarr"
+  - name: "Recommendarr"
     group: "Media"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "seerr"
+  - name: "Seerr"
     group: "Media"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "atlas"
+  - name: "Atlas"
     group: "Minecraft"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "homestead"
+  - name: "Homestead"
     group: "Minecraft"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "iridium"
+  - name: "Iridium"
     group: "Minecraft"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "lobby"
+  - name: "Lobby"
     group: "Minecraft"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "velocity"
+  - name: "Velocity"
     group: "Minecraft"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "velocity-bedrock"
+  - name: "Velocity Bedrock"
     group: "Minecraft"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "goldilocks"
+  - name: "Goldilocks"
     group: "Monitoring"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "grafana"
+  - name: "Grafana"
     group: "Monitoring"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "myspeed"
+  - name: "MySpeed"
     group: "Monitoring"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "patchmon"
+  - name: "PatchMon"
     group: "Monitoring"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "pulse"
+  - name: "Pulse"
     group: "Monitoring"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "scrutiny"
+  - name: "Scrutiny"
     group: "Monitoring"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "tailscale"
+  - name: "Tailscale"
     group: "Network"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "tailscale-warnings"
+  - name: "Tailscale Warnings"
     group: "Network"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 15m
-  - name: "pbs"
+  - name: "PBS"
     group: "Proxmox"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "pve01"
+  - name: "PVE01"
     group: "Proxmox"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "pve02"
+  - name: "PVE02"
     group: "Proxmox"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "pve03"
+  - name: "PVE03"
     group: "Proxmox"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "caspian-iscsi"
+  - name: "Caspian iSCSI"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "caspian-nfs"
+  - name: "Caspian NFS"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "caspian-smb"
+  - name: "Caspian SMB"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "garage-0"
+  - name: "Garage 0"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "garage-1"
+  - name: "Garage 1"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "garage-2"
+  - name: "Garage 2"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "garage-health"
+  - name: "Garage Health"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
       interval: 5m
-  - name: "s3"
+  - name: "S3"
     group: "Storage"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
