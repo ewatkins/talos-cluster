@@ -15,6 +15,9 @@ Cluster checks are named by their app (lowercase, hyphenated); here they get
 display names (DISPLAY, else Title Case per hyphen). Gatus keys ignore case
 and turn spaces into hyphens, so "Caspian NFS" still has the cluster key
 storage_caspian-nfs; the script refuses a name whose key would differ.
+Gatus keeps the name it first stored for a key, so renaming an existing one
+also needs endpoints.endpoint_name updated in the VM's /opt/gatus/data/data.db
+(with Gatus stopped).
 
 Each heartbeat is three of the check's intervals (at least 5 minutes), with
 the interval read off the spacing of its recent results. Those endpoints have
