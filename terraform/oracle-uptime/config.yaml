@@ -36,9 +36,9 @@ ui:
        are this VM's own checks. */
     .endpoint.endpoint { --reach: #3b82f6; border-left: 4px solid var(--reach); background: color-mix(in srgb, var(--reach) 7%, transparent); }
     .endpoint.endpoint:has([title="External"], [title="Home"], [title="Services"], [title="Websites"], [title="Java"], [title="Bedrock"], [title="Bedrock NetherNet"]) { --reach: #a855f7; }
-    /* Starry mountains (Unsplash), darkened. Dark mode only. */
+    /* Server cables (Unsplash), darkened. Dark mode only. */
     .dark body { background: #020817; }
-    .dark body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(2 8 23 / 0.7), rgb(2 8 23 / 0.7)), url("https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=70&fit=crop") center / cover no-repeat; }
+    .dark body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(2 8 23 / 0.7), rgb(2 8 23 / 0.7)), url("https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1920&q=70&fit=crop") center / cover no-repeat; }
     .dark #app, .dark #app > .bg-background, .dark .dashboard-container.bg-background { background: transparent; }
     .dark .endpoint.endpoint { background: color-mix(in srgb, var(--reach) 8%, rgb(2 8 23 / 0.7)); }
     /* "Name" only keeps the server's order (group, then name). The sort
