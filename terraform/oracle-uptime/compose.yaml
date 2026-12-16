@@ -35,6 +35,10 @@ services:
       TZ: America/Chicago
       CLIENT_URL: https://peekaping.ewatkins.dev
       SIGNUP_MODE: invite
+      # Usage ping and Sentry error reports are on until an admin opts out;
+      # these force both off whatever the setting in the UI says.
+      TELEMETRY: "off"
+      ERROR_REPORTING: "off"
     volumes:
       - ./peekaping:/app/data
 
