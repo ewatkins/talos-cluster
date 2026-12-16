@@ -107,12 +107,13 @@ ui:
     .endpoint:has([title="Seerr"]):has([title="Media"]) { --pos: 58; --host: "• requests.ewatkins.dev"; }
     .endpoint:has([title="Sonarr"]):has([title="Arr"]) { --pos: 59; --host: "• sonarr.ewatkins.dev"; }
     .endpoint:has([title="Status Relay"]):has([title="Network"]) { --pos: 60; }
-    .endpoint:has([title="Tailscale"]):has([title="Network"]) { --pos: 61; }
-    .endpoint:has([title="Tailscale Warnings"]):has([title="Network"]) { --pos: 62; }
-    .endpoint:has([title="Unmanic"]):has([title="Media"]) { --pos: 63; --host: "• unmanic.ewatkins.dev"; }
-    .endpoint:has([title="Valkey"]):has([title="Databases"]) { --pos: 64; }
-    .endpoint:has([title="Velocity"]):has([title="Minecraft"]) { --pos: 65; }
-    .endpoint:has([title="Velocity Bedrock"]):has([title="Minecraft"]) { --pos: 66; }
+    .endpoint:has([title="Sync Test"]):has([title="Apps"]) { --pos: 61; }
+    .endpoint:has([title="Tailscale"]):has([title="Network"]) { --pos: 62; }
+    .endpoint:has([title="Tailscale Warnings"]):has([title="Network"]) { --pos: 63; }
+    .endpoint:has([title="Unmanic"]):has([title="Media"]) { --pos: 64; --host: "• unmanic.ewatkins.dev"; }
+    .endpoint:has([title="Valkey"]):has([title="Databases"]) { --pos: 65; }
+    .endpoint:has([title="Velocity"]):has([title="Minecraft"]) { --pos: 66; }
+    .endpoint:has([title="Velocity Bedrock"]):has([title="Minecraft"]) { --pos: 67; }
     /* END per-check rules */
 
 alerting:
@@ -239,6 +240,11 @@ external-endpoints:
     heartbeat:
       interval: 5m
   - name: "Paperless"
+    group: "Apps"
+    token: "${GATUS_PUSH_TOKEN}"
+    heartbeat:
+      interval: 5m
+  - name: "Sync Test"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
