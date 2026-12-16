@@ -11,6 +11,7 @@ storage:
 ui:
   title: "Status | Talos Cluster"
   header: "Status"
+  dashboard-subheading: "Live status of the homelab, checked from inside and out"
   logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
   link: https://github.com/ewatkins/talos-cluster
   # One slim line per check: name on the left, history on the right. Targets
