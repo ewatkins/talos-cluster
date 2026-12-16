@@ -5,8 +5,8 @@ Every POLL seconds: read the latest results from the local Gatus, push each
 one not pushed before to the matching external endpoint (same key), then push
 the relay's own heartbeat. Only success and duration go out, never the error
 text or hostname, so the public page shows no more than status.ewatkins.dev.
-Keys the VM doesn't declare are skipped; scripts/gatus-external-endpoints.py
-writes the VM's list.
+Keys the VM doesn't declare (404) are skipped for a while;
+scripts/gatus-external-endpoints.py writes the VM's list.
 """
 import json
 import os
@@ -21,7 +21,10 @@ LOCAL = os.environ.get("LOCAL_URL", "http://gatus.observability.svc.cluster.loca
 REMOTE = os.environ.get("REMOTE_URL", "https://uptime.ewatkins.dev").rstrip("/")
 TOKEN = os.environ["GATUS_PUSH_TOKEN"]
 POLL = int(os.environ.get("POLL_SECONDS", "30"))
-KEYS_EVERY = 600
+# How long a key the VM answered 404 for is left alone.
+SKIP_SECONDS = 600
+# Cloudflare's bot rules reject Python-urllib's default User-Agent.
+UA = {"User-Agent": "gatus-push/1.0"}
 # Must match RELAY in scripts/gatus-external-endpoints.py.
 RELAY_KEY = "cluster_status-relay"
 
@@ -31,7 +34,7 @@ def log(msg):
 
 
 def get_json(url):
-    with urllib.request.urlopen(url, timeout=20) as resp:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as resp:
         return json.load(resp)
 
 
@@ -41,35 +44,24 @@ def push(key, success, duration_ms=None):
         query["duration"] = f"{duration_ms}ms"
     req = urllib.request.Request(
         f"{REMOTE}/api/v1/endpoints/{urllib.parse.quote(key)}/external?{urllib.parse.urlencode(query)}",
-        method="POST", headers={"Authorization": f"Bearer {TOKEN}"},
+        method="POST", headers={"Authorization": f"Bearer {TOKEN}", **UA},
     )
     with urllib.request.urlopen(req, timeout=20):
         pass
 
 
-def remote_keys():
-    # The external endpoints are in the public statuses list.
-    return {s["key"] for s in get_json(f"{REMOTE}/api/v1/endpoints/statuses?page=1&pageSize=1")}
-
-
 def main():
     last = {}  # key -> timestamp of the newest result pushed
-    keys, keys_at = set(), 0.0
-    missing_logged = set()
+    skipped = {}  # key -> when the VM last answered 404
     first = True
     while True:
         started = time.monotonic()
         try:
-            if started - keys_at > KEYS_EVERY or not keys:
-                keys, keys_at = remote_keys(), started
             statuses = get_json(f"{LOCAL}/api/v1/endpoints/statuses?page=1&pageSize=10")
             pushed = 0
             for s in statuses:
                 key = s["key"]
-                if key not in keys:
-                    if key not in missing_logged:
-                        log(f"{key}: not on the external Gatus, skipped (rerun the generator?)")
-                        missing_logged.add(key)
+                if started - skipped.get(key, -SKIP_SECONDS) < SKIP_SECONDS:
                     continue
                 results = sorted(s.get("results") or [], key=lambda r: datetime.fromisoformat(r["timestamp"]))
                 if not results:
@@ -79,9 +71,16 @@ def main():
                 fresh = results[-1:] if key not in last else [
                     r for r in results if datetime.fromisoformat(r["timestamp"]) > datetime.fromisoformat(last[key])
                 ]
-                for r in fresh:
-                    push(key, bool(r.get("success")), int(r.get("duration") or 0) // 1_000_000)
-                    pushed += 1
+                try:
+                    for r in fresh:
+                        push(key, bool(r.get("success")), int(r.get("duration") or 0) // 1_000_000)
+                        pushed += 1
+                except urllib.error.HTTPError as exc:
+                    if exc.code != 404:
+                        raise
+                    if key not in skipped:
+                        log(f"{key}: not on the external Gatus, skipped (rerun the generator?)")
+                    skipped[key] = started
                 last[key] = newest
             push(RELAY_KEY, True)
             if first:
