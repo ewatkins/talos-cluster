@@ -1,0 +1,58 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: "Gatus Sync"
+
+# Keeps the public status page's list of checks in step with the cluster Gatus.
+# Runs in the cluster because that Gatus is internal. This runner has cluster
+# access, so never trigger this from pull requests.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,37 * * * *" # Every 30 minutes, off the busy top of the hour
+
+permissions: {}
+
+concurrency:
+  group: gatus-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Gatus Sync
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: talos-runner
+    timeout-minutes: 10
+    steps:
+      - name: Generate Token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: "${{ secrets.BOT_APP_ID }}"
+          private-key: "${{ secrets.BOT_APP_PRIVATE_KEY }}"
+          permission-contents: write
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          token: "${{ steps.app-token.outputs.token }}"
+
+      - name: Update Checks
+        env:
+          GATUS_URL: http://gatus.observability.svc.cluster.local
+        run: python3 scripts/gatus-external-endpoints.py
+
+      - name: Commit Changes
+        env:
+          BOT: "${{ steps.app-token.outputs.app-slug }}[bot]"
+        run: |
+          if git diff --quiet -- terraform/oracle-uptime/config.yaml; then
+            echo "No changes"
+            exit 0
+          fi
+          git diff --stat
+          git config user.name "${BOT}"
+          git config user.email "${BOT}@users.noreply.github.com"
+          git commit -m "chore(gatus-external): sync checks from the cluster" -- terraform/oracle-uptime/config.yaml
+          git pull --rebase origin main
+          git push origin HEAD:main

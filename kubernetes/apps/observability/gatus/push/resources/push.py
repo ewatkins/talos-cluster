@@ -23,7 +23,7 @@ REMOTE = os.environ.get("REMOTE_URL", "https://uptime.ewatkins.dev").rstrip("/")
 TOKEN = os.environ["GATUS_PUSH_TOKEN"]
 POLL = int(os.environ.get("POLL_SECONDS", "30"))
 # How long a key the VM answered 404 for is left alone.
-SKIP_SECONDS = 600
+SKIP_SECONDS = 120
 # Cloudflare's bot rules reject Python-urllib's default User-Agent.
 UA = {"User-Agent": "gatus-push/1.0"}
 # Must match RELAY in scripts/gatus-external-endpoints.py.
@@ -80,7 +80,7 @@ def main():
                     if exc.code != 404:
                         raise
                     if key not in skipped:
-                        log(f"{key}: not on the external Gatus, skipped (rerun the generator?)")
+                        log(f"{key}: not on the external Gatus, skipped (gatus-sync adds new checks within the hour)")
                     skipped[key] = started
                 last[key] = newest
             push(RELAY_KEY, True)

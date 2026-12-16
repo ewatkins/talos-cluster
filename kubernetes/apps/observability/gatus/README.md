@@ -40,6 +40,10 @@ data:
           - type: pushover
 ```
 
+## Public page
+
+status.ewatkins.dev runs on the Oracle VM ([config](../../../../terraform/oracle-uptime/config.yaml)) and shows this Gatus's results, relayed by [gatus-push](push/). Every 30 minutes the [gatus-sync workflow](../../../../.github/workflows/gatus-sync.yaml) updates its list of checks, so a new check here appears there by itself, usually within the hour. Only its name, group, status, response time and any `*.ewatkins.dev` hostname become public. To keep a check off the page, add its key to `EXCLUDE` in [gatus-external-endpoints.py](../../../../scripts/gatus-external-endpoints.py).
+
 ## Alerting
 
 ### Groups
