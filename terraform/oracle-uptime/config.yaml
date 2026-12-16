@@ -35,7 +35,7 @@ ui:
        checks are internal unless in the External group; the rest listed here
        are this VM's own checks. */
     .endpoint.endpoint { --reach: #3b82f6; border-left: 4px solid var(--reach); background: color-mix(in srgb, var(--reach) 7%, transparent); }
-    .endpoint.endpoint:has([title="External"], [title="Home"], [title="Services"], [title="Websites"], [title="Java"], [title="Bedrock"], [title="Bedrock NetherNet"]) { --reach: #a855f7; }
+    .endpoint.endpoint:has([title="External"], [title="ImOn Fiber"], [title="Services"], [title="Websites"], [title="Java"], [title="Bedrock"], [title="Bedrock NetherNet"]) { --reach: #a855f7; }
     /* Open water (Unsplash), darkened. Dark mode only. */
     .dark body { background: #020817; }
     .dark body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(2 8 23 / 0.7), rgb(2 8 23 / 0.7)), url("https://images.unsplash.com/photo-1439405326854-014607f694d7?w=1920&q=70&fit=crop") center / cover no-repeat; }
@@ -77,7 +77,7 @@ ui:
     .endpoint:has([title="Helm Charts"]):has([title="Websites"]) { --pos: 28; }
     .endpoint:has([title="Homestead"]):has([title="Minecraft"]) { --pos: 29; }
     .endpoint:has([title="Immich"]):has([title="Media"]) { --pos: 30; --host: "• photos.ewatkins.dev"; }
-    .endpoint:has([title="ImOn Fiber"]):has([title="Home"]) { --pos: 31; }
+    .endpoint:has([title="ImOn Fiber"]):has([title="Network"]) { --pos: 31; }
     .endpoint:has([title="Iridium"]):has([title="Minecraft"]) { --pos: 32; }
     .endpoint:has([title="Java"]):has([title="Minecraft"]) { --pos: 33; }
     .endpoint:has([title="Jellyfin"]):has([title="Media"]) { --pos: 34; --host: "• jellyfin.ewatkins.dev"; }
@@ -127,7 +127,7 @@ alerting:
 
 endpoints:
   - name: ImOn Fiber
-    group: Home
+    group: Network
     url: "icmp://${HOME_WAN_IP}"
     ui:
       hide-url: true
