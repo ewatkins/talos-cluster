@@ -1,7 +1,8 @@
-# The external Gatus and the Cloudflare Tunnel that publishes it as
-# uptime.ewatkins.dev. The VM pulls this file from main with config.yaml
-# (gatus-sync.timer in cloud-init.yaml) and runs `docker compose up -d` when
-# it changes, so Renovate's image bumps deploy on merge.
+# The external Gatus and Peekaping, and the Cloudflare Tunnel that publishes
+# them as uptime.ewatkins.dev and peekaping.ewatkins.dev. The VM pulls this
+# file from main with config.yaml (gatus-sync.timer in cloud-init.yaml) and
+# runs `docker compose up -d` when it changes, so Renovate's image bumps
+# deploy on merge.
 services:
   gatus:
     image: ghcr.io/twin/gatus:v5.38.0
@@ -16,8 +17,30 @@ services:
       - ./config:/config:ro
       - ./data:/data
 
+  # Peekaping in single mode (SQLite in ./peekaping). It checks the public
+  # endpoints from here (its local probe); the internal ones run on the
+  # peekaping-probe in the cluster (kubernetes/apps/observability/peekaping-probe),
+  # which dials out to this server through the tunnel. Its monitors live in
+  # its database, not in Git. Signup is invite-only after the first account.
+  peekaping:
+    image: docker.io/0xfurai/peekaping:0.2.0@sha256:b439cfd87098fe6c098253dd3374c1b9d7bf8da8e3a33b767cb6381b63ff033d
+    container_name: peekaping
+    restart: unless-stopped
+    # Up to 30s to shut down cleanly.
+    stop_grace_period: 35s
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8383:8383"
+    environment:
+      TZ: America/Chicago
+      CLIENT_URL: https://peekaping.ewatkins.dev
+      SIGNUP_MODE: invite
+    volumes:
+      - ./peekaping:/app/data
+
   # The tunnel's ingress (set in the Cloudflare dashboard) sends
-  # uptime.ewatkins.dev to http://gatus:8080, so the service keeps that name.
+  # uptime.ewatkins.dev to http://gatus:8080 and peekaping.ewatkins.dev to
+  # http://peekaping:8383, so the services keep those names.
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0
     container_name: cloudflared
@@ -26,3 +49,4 @@ services:
     env_file: ./cloudflared.env
     depends_on:
       - gatus
+      - peekaping
