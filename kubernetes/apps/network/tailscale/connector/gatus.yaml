@@ -32,7 +32,7 @@ data:
       - name: tailscale-warnings
         group: Network
         url: http://${TAILSCALE_ROUTER}:9002/metrics
-        interval: 5m
+        interval: 1m
         conditions:
           - "[STATUS] == 200"
           - '[BODY] == pat(*tailscaled_health_messages{type="warning"} 0*)'
@@ -42,5 +42,4 @@ data:
           dont-resolve-failed-conditions: true
         alerts:
           - type: pushover
-            failure-threshold: 3
             minimum-reminder-interval: 4h

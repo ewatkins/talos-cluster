@@ -141,7 +141,7 @@ endpoints:
   - name: Keycloak
     group: Services
     url: "https://keycloak.ewatkins.dev/realms/master/.well-known/openid-configuration"
-    interval: 2m
+    interval: 1m
     conditions:
       - "[STATUS] == 200"
       - "[RESPONSE_TIME] < 3000"
@@ -151,7 +151,7 @@ endpoints:
   - name: Kromgo
     group: Services
     url: "https://kromgo.ewatkins.dev/"
-    interval: 5m
+    interval: 1m
     conditions:
       - "[STATUS] == 200"
     alerts:
@@ -160,7 +160,7 @@ endpoints:
   - name: Privacy Policy
     group: Websites
     url: "https://privacy.ewatkins.dev/"
-    interval: 10m
+    interval: 1m
     conditions:
       - "[STATUS] == 200"
       - "[CERTIFICATE_EXPIRATION] > 168h"
@@ -170,7 +170,7 @@ endpoints:
   - name: Helm Charts
     group: Websites
     url: "https://helm.ewatkins.dev/index.yaml"
-    interval: 10m
+    interval: 1m
     conditions:
       - "[STATUS] == 200"
     alerts:
@@ -208,7 +208,7 @@ endpoints:
   - name: Bedrock NetherNet
     group: Minecraft
     url: "http://mc.ewatkins.dev:19132/v1/join"
-    interval: 2m
+    interval: 1m
     conditions:
       - "[STATUS] == 200"
       - "[BODY].version != \"\""
@@ -224,7 +224,7 @@ external-endpoints:
     group: "Network"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
-      interval: 2m
+      interval: 1m
     alerts:
       - type: pushover
         description: The cluster stopped pushing its status here
@@ -292,7 +292,7 @@ external-endpoints:
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
-      interval: 15m
+      interval: 5m
   - name: "Crunchy PGO Vector"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
@@ -302,7 +302,7 @@ external-endpoints:
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
-      interval: 15m
+      interval: 5m
   - name: "MariaDB"
     group: "Databases"
     token: "${GATUS_PUSH_TOKEN}"
@@ -452,7 +452,7 @@ external-endpoints:
     group: "Network"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
-      interval: 15m
+      interval: 5m
   - name: "PBS"
     group: "Proxmox"
     token: "${GATUS_PUSH_TOKEN}"

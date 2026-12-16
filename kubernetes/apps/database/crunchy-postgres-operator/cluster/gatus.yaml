@@ -58,7 +58,7 @@ data:
       - name: crunchy-pgo-wal-archiving
         group: Databases
         url: "http://prometheus-operated.observability.svc.cluster.local:9090/api/v1/query?query=max%28increase%28ccp_archive_command_status_failed_count%5B10m%5D%29%29%20or%20on%28%29%20vector%280%29"
-        interval: 5m
+        interval: 1m
         conditions:
           - "[STATUS] == 200"
           - "[BODY].data.result[0].value[1] == 0"
@@ -67,8 +67,6 @@ data:
           hide-hostname: true
         alerts:
           - type: pushover
-            # 5m interval: alert after 10 minutes, not the default 25.
-            failure-threshold: 2
             minimum-reminder-interval: 4h
             provider-override:
               priority: 1
@@ -76,7 +74,7 @@ data:
       - name: crunchy-pgo-backups
         group: Databases
         url: "http://prometheus-operated.observability.svc.cluster.local:9090/api/v1/query?query=max%28ccp_backrest_last_info_backup_error%29%20or%20on%28%29%20vector%280%29"
-        interval: 5m
+        interval: 1m
         conditions:
           - "[STATUS] == 200"
           - "[BODY].data.result[0].value[1] == 0"
@@ -85,8 +83,6 @@ data:
           hide-hostname: true
         alerts:
           - type: pushover
-            # 5m interval: alert after 10 minutes, not the default 25.
-            failure-threshold: 2
             minimum-reminder-interval: 4h
             provider-override:
               priority: 1

@@ -33,8 +33,9 @@ alerting:
     sound: gamelan
     default-alert:
       description: health check failed
-      # Five 1m failures in a row, so a single dropped request never pages.
-      failure-threshold: 5
+      # The standard everywhere, the external Gatus included: check every 1m,
+      # alert after three failures in a row.
+      failure-threshold: 3
       success-threshold: 2
       send-on-resolved: true
       minimum-reminder-interval: 12h

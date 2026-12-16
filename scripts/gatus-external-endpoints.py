@@ -25,18 +25,16 @@ It also writes a CSS rule per check, between the markers in ui.custom-css:
 - its A-Z position. Gatus's "Name" sort keeps the server's group-then-name
   order. This covers the VM's own checks too, so rerun after changing those.
 
-Each heartbeat is three of the check's intervals (at least 5 minutes), with
-the interval read off the spacing of its recent results. Those endpoints have
-no alerts: the cluster Gatus already alerts on its own checks. The relay's own
-heartbeat does, so a cluster that stops reporting still pages.
+Every check runs each minute, so a cluster check shows as down here after 5
+minutes without a result. Those endpoints have no alerts: the cluster Gatus
+already alerts on its own checks. The relay's own 1m heartbeat does, so a
+cluster that stops reporting still pages.
 """
 import json
 import pathlib
 import re
-import statistics
 import subprocess
 import sys
-from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "terraform/oracle-uptime/config.yaml"
@@ -74,16 +72,8 @@ DISPLAY = {
 }
 
 # Must match RELAY_KEY in the gatus-push script.
-RELAY = {"group": "Network", "name": "Status Relay", "heartbeat": "2m"}
-MIN_HEARTBEAT = 5
-
-
-def interval_minutes(results):
-    times = sorted(datetime.fromisoformat(r["timestamp"]) for r in results)
-    gaps = [(b - a).total_seconds() for a, b in zip(times, times[1:])]
-    if not gaps:
-        return 1
-    return max(1, round(statistics.median(gaps) / 60))
+RELAY = {"group": "Network", "name": "Status Relay", "heartbeat": "1m"}
+HEARTBEAT = "5m"
 
 
 def sanitize(value):
@@ -143,13 +133,12 @@ def main():
     for s in statuses:
         if s["key"] in EXCLUDE:
             continue
-        heartbeat = max(MIN_HEARTBEAT, 3 * interval_minutes(s.get("results") or []))
         lines += [
             f"  - name: {q(display(s['name']))}\n",
             f"    group: {q(s['group'])}\n",
             '    token: "${GATUS_PUSH_TOKEN}"\n',
             "    heartbeat:\n",
-            f"      interval: {heartbeat}m\n",
+            f"      interval: {HEARTBEAT}\n",
         ]
         host = (s.get("results") or [{}])[-1].get("hostname") or ""
         checks.append((display(s["name"]), s["group"], host))
