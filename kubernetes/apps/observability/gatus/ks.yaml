@@ -25,3 +25,27 @@ spec:
     substitute:
       APP: *app
       GATUS_SUBDOMAIN: status
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Relays this Gatus's results to the external one on the uptime VM
+# (terraform/oracle-uptime), so uptime.ewatkins.dev shows the internal checks
+# too. Outbound only, through the VM's tunnel; nothing comes in.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app gatus-push
+  namespace: flux-system
+spec:
+  targetNamespace: observability
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  path: ./kubernetes/apps/observability/gatus/push
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: talos-cluster
+  wait: false
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m

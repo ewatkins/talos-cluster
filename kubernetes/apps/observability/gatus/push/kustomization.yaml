@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./deployment.yaml
+configMapGenerator:
+  - name: gatus-push
+    files:
+      - ./resources/push.py
+generatorOptions:
+  # Restart the pod when the script changes.
+  disableNameSuffixHash: false
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

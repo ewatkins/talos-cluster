@@ -32,6 +32,7 @@ scripts/*
 !scripts/kubeconform.sh
 !scripts/grafana-alert-rules.py
 !scripts/grafana-alert-rules.sh
+!scripts/gatus-external-endpoints.py
 # Claude Code
 .claude/
 # Database dumps

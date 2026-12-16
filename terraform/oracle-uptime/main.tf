@@ -158,6 +158,7 @@ resource "oci_core_instance" "uptime" {
       pushover_user_key = var.pushover_user_key
       home_wan_ip       = trimsuffix(var.ssh_source_cidr, "/32")
       tunnel_token      = var.tunnel_token
+      gatus_push_token  = var.gatus_push_token
     }))
   }
 

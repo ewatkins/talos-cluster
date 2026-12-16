@@ -62,3 +62,11 @@ variable "availability_domain" {
   type        = number
   default     = 1
 }
+
+variable "gatus_push_token" {
+  description = "Bearer token the cluster's gatus-push uses for the VM Gatus's external-endpoints (GATUS_PUSH_TOKEN in the oci-uptime Bitwarden item)."
+  type        = string
+  sensitive   = true
+  # Empty only so plans work before Bitwarden has it; config.yaml needs it.
+  default = ""
+}

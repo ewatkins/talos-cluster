@@ -27,6 +27,7 @@ write_files:
       PUSHOVER_APP_TOKEN=${pushover_token}
       PUSHOVER_USER_KEY=${pushover_user_key}
       HOME_WAN_IP=${home_wan_ip}
+      GATUS_PUSH_TOKEN=${gatus_push_token}
   - path: /opt/gatus/cloudflared.env
     permissions: "0600"
     content: |
