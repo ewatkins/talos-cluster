@@ -1,0 +1,88 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app peekaping
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      peekaping:
+        # openebs-hostpath is RWO/node-local
+        strategy: Recreate
+        pod:
+          # Peekaping takes up to 30s to shut down cleanly.
+          terminationGracePeriodSeconds: 35
+        containers:
+          app:
+            # Single mode: web app, API and websocket in one process on 8383,
+            # SQLite at /app/data/peekaping.db. Started as non-root, the
+            # startup script skips its PUID/PGID setup.
+            image:
+              repository: docker.io/0xfurai/peekaping
+              tag: 0.2.0@sha256:b439cfd87098fe6c098253dd3374c1b9d7bf8da8e3a33b767cb6381b63ff033d
+            env:
+              TZ: America/Chicago
+              CLIENT_URL: https://peekaping.ewatkins.dev
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: 8383
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: 8383
+                  periodSeconds: 2
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: peekaping
+        ports:
+          http:
+            port: 8383
+    persistence:
+      data:
+        existingClaim: peekaping-data
+        globalMounts:
+          - path: /app/data
