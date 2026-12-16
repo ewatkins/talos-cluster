@@ -12,17 +12,17 @@ ui:
   header: Status
   logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
   link: https://github.com/ewatkins/talos-cluster
-  # Content spans 96% of the window (the UI caps it at 1280px), with four
-  # checks per row on wide screens (the UI stops at three). Targets v5.38's
-  # Tailwind classes (max-w-7xl, the endpoint grids); recheck after a redesign.
-  # custom.css loads before Gatus's own app.css, so each rule needs two
-  # classes to outrank the single-class rules it overrides (.container sets
-  # a fixed max-width per breakpoint).
+  # Content spans 96% of the window (the UI caps it at 1280px), with one
+  # check per row at every width (the UI shows up to three). Targets v5.38's
+  # Tailwind classes (max-w-7xl, the endpoint grids, which are the only ones
+  # with gap-3 and sm:grid-cols-2); recheck after a redesign. custom.css loads
+  # before Gatus's own app.css, so each rule needs more classes than the
+  # single-class rules it overrides (.container sets a fixed max-width per
+  # breakpoint; sm:/lg:grid-cols-* sit in media queries, which don't add
+  # specificity).
   custom-css: |
     .container.max-w-7xl { max-width: 96vw; }
-    @media (min-width: 1280px) {
-      .grid.lg\:grid-cols-3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
+    .grid.gap-3.sm\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
 # Pushover alerting. Endpoints opt in with `alerts: [{type: pushover}]`, and
 # default-alert fills in the rest. Severity is per endpoint via
 # provider-override: groups others depend on (External, Proxmox, Network,
