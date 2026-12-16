@@ -30,6 +30,7 @@ jobs:
           app-id: "${{ secrets.BOT_APP_ID }}"
           private-key: "${{ secrets.BOT_APP_PRIVATE_KEY }}"
           permission-contents: write
+          permission-pull-requests: write
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,17 +43,33 @@ jobs:
           GATUS_URL: http://gatus.observability.svc.cluster.local
         run: python3 scripts/gatus-external-endpoints.py
 
-      - name: Commit Changes
+      # main only takes pull requests, so open one and merge it right away.
+      - name: Merge Changes
         env:
           BOT: "${{ steps.app-token.outputs.app-slug }}[bot]"
+          BRANCH: gatus-sync
+          GH_TOKEN: "${{ steps.app-token.outputs.token }}"
+          TITLE: "chore(gatus-external): sync checks from the cluster"
         run: |
           if git diff --quiet -- terraform/oracle-uptime/config.yaml; then
             echo "No changes"
             exit 0
           fi
-          git diff --stat
           git config user.name "${BOT}"
           git config user.email "${BOT}@users.noreply.github.com"
-          git commit -m "chore(gatus-external): sync checks from the cluster" -- terraform/oracle-uptime/config.yaml
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git switch -c "${BRANCH}"
+          git commit -m "${TITLE}" -- terraform/oracle-uptime/config.yaml
+          git push --force origin "${BRANCH}"
+          # A run that failed to merge leaves its PR open; reuse it.
+          if [ -z "$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "${BRANCH}" --title "${TITLE}" \
+              --body "The cluster Gatus's checks changed. Opened and merged by the Gatus Sync workflow."
+          fi
+          # GitHub needs a moment to work out whether a new PR can merge.
+          for attempt in 1 2 3 4 5; do
+            sleep 5
+            if gh pr merge "${BRANCH}" --squash --delete-branch; then
+              exit 0
+            fi
+          done
+          exit 1
