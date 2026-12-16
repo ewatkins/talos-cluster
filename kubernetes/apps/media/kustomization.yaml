@@ -21,6 +21,5 @@ resources:
   - ./profilarr/ks.yaml
   - ./prowlarr/ks.yaml
   - ./radarr/ks.yaml
-  - ./recommendarr/ks.yaml
   - ./sonarr/ks.yaml
   - ./unmanic/ks.yaml

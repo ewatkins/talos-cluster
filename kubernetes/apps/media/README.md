@@ -18,7 +18,6 @@ The namespace has VolSync privileged movers enabled and Goldilocks VPA recommend
 | [profilarr](profilarr/README.md) | `profilarr.ewatkins.dev` | Manages Sonarr and Radarr quality profiles and custom formats from the TRaSH-Guides database, synced hourly |
 | [prowlarr](prowlarr/README.md) | `prowlarr.ewatkins.dev` | Centralized indexer manager and proxy serving Sonarr and Radarr |
 | [radarr](radarr/README.md) | `radarr.ewatkins.dev` | Movie collection manager handling automated acquisition, sorting, and renaming |
-| [recommendarr](recommendarr/README.md) | `recommend.ewatkins.dev` | AI-powered recommendation engine suggesting new media based on existing library content |
 | [sonarr](sonarr/README.md) | `sonarr.ewatkins.dev` | TV series collection manager handling automated acquisition, sorting, and renaming |
 
 ## Shared Infrastructure
