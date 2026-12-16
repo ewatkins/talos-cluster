@@ -30,6 +30,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      GATUS_GROUP: Minecraft
       GATUS_SUBDOMAIN: mcpanel
 ---
 # yaml-language-server: $schema=https://lds-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
