@@ -22,6 +22,9 @@ ui:
     .container.max-w-7xl { max-width: 72rem; }
     .grid.gap-3.sm\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
     .endpoint.endpoint:hover { transform: none; }
+    /* Gatus hides its tooltip where it last was, which stretches the shorter
+       pages opened from far down the dashboard. Fixed boxes don't. */
+    #tooltip.invisible { position: fixed; }
     .endpoint-header .text-muted-foreground.text-muted-foreground { white-space: nowrap; }
     .endpoint-header .text-muted-foreground::after { content: var(--host, none); overflow: hidden; text-overflow: ellipsis; }
     @media (min-width: 640px) {

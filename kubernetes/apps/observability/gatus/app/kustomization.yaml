@@ -16,6 +16,9 @@ configMapGenerator:
       # Picked up by the config-sync sidecar like every other endpoint ConfigMap.
       labels:
         gatus.io/enabled: "true"
+  - name: gatus-reload-script
+    files:
+      - ./resources/reload.sh
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

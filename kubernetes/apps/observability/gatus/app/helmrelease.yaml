@@ -80,6 +80,8 @@ spec:
           - { name: RESOURCE, value: both }
           - { name: UNIQUE_FILENAMES, value: "true" }
           - { name: METHOD, value: WATCH }
+          # Makes Gatus notice deleted checks too.
+          - { name: SCRIPT, value: /scripts/reload.sh }
           # Default 8080 collides with Gatus's WEB_PORT in the shared pod network.
           - { name: HEALTH_PORT, value: "8081" }
         # A native sidecar counts as started once its process runs, so without
@@ -106,10 +108,20 @@ spec:
         volumeMounts:
           - name: gatus-data
             mountPath: /data
+          - name: reload-script
+            mountPath: /scripts
+            readOnly: true
     persistence:
       enabled: true
       existingClaim: gatus
       mountPath: /data
+    # The chart only defines volumes by mounting them in Gatus; config-sync is
+    # what uses this one.
+    extraVolumeMounts:
+      - name: reload-script
+        mountPath: /scripts
+        readOnly: true
+        existingConfigMap: gatus-reload-script
     serviceMonitor:
       enabled: true
     # Unused: the real config comes from gatus-configmap via the sidecar. Gatus
