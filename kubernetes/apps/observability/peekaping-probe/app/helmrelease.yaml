@@ -1,0 +1,71 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app peekaping-probe
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      peekaping-probe:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/0xfurai/peekaping-probe
+              tag: 0.2.0@sha256:8359b8d9ee98b86982f2f81087639b578c72df286131a541b1d9a47993d41d7b
+            env:
+              TZ: America/Chicago
+              PEEKAPING_URL: https://peekaping.ewatkins.dev
+              # /ready on all interfaces so the kubelet can probe it.
+              PROBE_READY_ADDR: 0.0.0.0:8081
+            envFrom:
+              # PROBE_TOKEN, from Peekaping's Probes page.
+              - secretRef:
+                  name: peekaping-probe-secret
+            # /ready answers 200 once the server has sent the first assignment
+            # and stays 200 while the server is unreachable, so it gates
+            # readiness only; a liveness check on it would restart a probe
+            # that hasn't been assigned anything yet.
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ready
+                    port: 8081
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
