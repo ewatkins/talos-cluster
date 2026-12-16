@@ -33,7 +33,7 @@ ui:
     /* Blue = home network only, purple = reachable from the internet. Relayed
        checks are internal unless in the External group; the rest listed here
        are this VM's own checks. */
-    .endpoint.endpoint { --reach: #3b82f6; border-left: 4px solid var(--reach); }
+    .endpoint.endpoint { --reach: #3b82f6; border-left: 4px solid var(--reach); background: color-mix(in srgb, var(--reach) 7%, transparent); }
     .endpoint.endpoint:has([title="External"], [title="Home"], [title="Services"], [title="Websites"], [title="Java"], [title="Bedrock"], [title="Bedrock NetherNet"]) { --reach: #a855f7; }
     /* "Name" only keeps the server's order (group, then name). The sort
        button's label is the only sign of the mode; Health and Group sort
