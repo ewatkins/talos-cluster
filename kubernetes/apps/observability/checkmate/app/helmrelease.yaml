@@ -91,7 +91,7 @@ spec:
             # Standalone, no auth: only Checkmate in this namespace reaches it.
             image:
               repository: docker.io/library/mongo
-              tag: 8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+              tag: 9.0.9@sha256:798193aa1672bb8afd04afd2d1cca5db88e9f2f4a269215e984fbb9ecebcdee5
             args: ["--quiet", "--bind_ip_all"]
             probes:
               liveness: &mongoprobe
