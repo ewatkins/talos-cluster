@@ -9,8 +9,10 @@ storage:
   path: /data/data.db
 
 ui:
-  title: "Status"
+  title: "Status | Talos Cluster"
   header: "Status"
+  logo: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo_with_border.svg
+  link: https://github.com/ewatkins/talos-cluster
   # One check per row, as on the cluster Gatus (kubernetes/apps/
   # observability/gatus/app/resources/config.yaml has the reasoning). Targets
   # v5.38's endpoint grids; recheck after a Gatus redesign.
