@@ -1,20 +1,50 @@
 ---
-# On both gateways. Public DNS (DNSEndpoint, cloudflare-dns) sends internet
-# visitors through the Cloudflare tunnel to the external gateway; the UniFi
-# record (unifi-dns, from the target below) sends the LAN and the tailnet to
-# the internal one. /admin is split off in ./httproute-admin.yaml.
+# Keycloak on both gateways, one route each. Public DNS (DNSEndpoint,
+# cloudflare-dns) sends internet visitors through the Cloudflare tunnel to the
+# external gateway; the LAN and the tailnet get the internal gateway from the
+# UniFi record unifi-dns makes from keycloak-internal. The external routes opt
+# out of unifi-dns (controller annotation), or LAN devices would get both
+# gateways. /admin is split off in ./httproute-admin.yaml.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: keycloak
   namespace: security
   annotations:
-    external-dns.alpha.kubernetes.io/target: "internal.ewatkins.dev"
+    external-dns.alpha.kubernetes.io/controller: none
 spec:
   parentRefs:
     - name: external
       namespace: network
       sectionName: https
+  hostnames:
+    - "keycloak.ewatkins.dev"
+    - "auth.ewatkins.dev"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: Strict-Transport-Security
+                value: "max-age=31449600; includeSubDomains"
+            set:
+              - name: Alt-Svc
+                value: "none"
+      backendRefs:
+        - name: keycloak
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: keycloak-internal
+  namespace: security
+spec:
+  parentRefs:
     - name: internal
       namespace: network
       sectionName: https
