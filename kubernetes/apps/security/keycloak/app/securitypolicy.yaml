@@ -1,9 +1,7 @@
 ---
-# Only the Management VLAN reaches /admin. Internet requests come through
-# the Cloudflare tunnel, so the gateway sees a cloudflared pod as the client
-# (external-client-policy sets no clientIPDetection, so X-Forwarded-For is
-# not trusted) and they are refused with 403. LAN devices connect to the
-# gateway directly, from their own address. kcadm.sh in the pod still works.
+# /admin from the internet: always refused. Internet requests reach the
+# external gateway through the Cloudflare tunnel; the LAN and the tailnet
+# resolve keycloak./auth. to the internal gateway instead.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -16,9 +14,33 @@ spec:
       name: keycloak-admin
   authorization:
     defaultAction: Deny
+---
+# /admin on the internal gateway, which the internet can't reach. The client
+# is the connection's source (internal-client-policy sets no
+# clientIPDetection, so X-Forwarded-For is not trusted).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: keycloak-admin-internal
+  namespace: security
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: keycloak-admin-internal
+  authorization:
+    defaultAction: Deny
     rules:
       - name: management-vlan
         action: Allow
         principal:
           clientCIDRs:
             - 192.168.70.0/24
+      # The tailnet: the Tailscale subnet router SNATs to its pod address,
+      # which changes on restart. Pods can already reach Keycloak's service
+      # directly, so the pod range adds no new access.
+      - name: tailnet-via-subnet-router
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 10.69.0.0/16
