@@ -162,3 +162,9 @@ endpoints:
         minimum-reminder-interval: 4h
         provider-override:
           priority: 1
+  - name: push-test
+    group: Apps
+    url: tcp://gatus.observability.svc.cluster.local:80
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
