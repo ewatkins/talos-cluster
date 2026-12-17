@@ -52,7 +52,7 @@ variable "pushover_user_key" {
 }
 
 variable "tunnel_token" {
-  description = "Token of the Cloudflare Tunnel that serves status.ewatkins.dev and uptime.ewatkins.dev."
+  description = "Token of the Cloudflare Tunnel that serves status.ewatkins.dev."
   type        = string
   sensitive   = true
 }

@@ -1,4 +1,4 @@
-# The external Gatus (status.ewatkins.dev, also uptime.ewatkins.dev), moved here from a GCP VM: one
+# The external Gatus (status.ewatkins.dev), moved here from a GCP VM: one
 # small VM in its own compartment (uptime) and VCN, apart from the
 # Minecraft relay's (terraform/oracle-relay). It takes no inbound traffic but
 # SSH; a Cloudflare Tunnel publishes Gatus. The checks and the compose file sit beside this

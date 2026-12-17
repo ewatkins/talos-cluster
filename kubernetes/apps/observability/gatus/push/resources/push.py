@@ -18,8 +18,8 @@ import urllib.request
 from datetime import datetime
 
 LOCAL = os.environ.get("LOCAL_URL", "http://gatus.observability.svc.cluster.local").rstrip("/")
-# uptime. is the VM too; the LAN resolves it (a UniFi static record).
-REMOTE = os.environ.get("REMOTE_URL", "https://uptime.ewatkins.dev").rstrip("/")
+# The LAN resolves it through a UniFi forward-domain (NS) record to 1.1.1.1.
+REMOTE = os.environ.get("REMOTE_URL", "https://status.ewatkins.dev").rstrip("/")
 TOKEN = os.environ["GATUS_PUSH_TOKEN"]
 POLL = int(os.environ.get("POLL_SECONDS", "30"))
 # How long a key the VM answered 404 for is left alone.
