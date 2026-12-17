@@ -121,6 +121,17 @@ def q(value):
 
 
 def read_statuses():
+    # Gatus stops answering for a moment each time its checks change.
+    for _ in range(11):
+        try:
+            return fetch_statuses()
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f"Gatus didn't answer, trying again: {exc}", file=sys.stderr)
+            time.sleep(15)
+    return fetch_statuses()
+
+
+def fetch_statuses():
     path = "/api/v1/endpoints/statuses?page=1&pageSize=10"
     if url := os.environ.get("GATUS_URL"):
         with urllib.request.urlopen(url.rstrip("/") + path, timeout=20) as resp:
