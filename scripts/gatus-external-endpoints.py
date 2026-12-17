@@ -57,9 +57,15 @@ PROXY = "/api/v1/namespaces/observability/services/gatus:http/proxy"
 MAX_REMOVALS = 5
 RECHECK_SECONDS = 120
 
-# The healthchecks.io dead-man's switch: its whole point is the cluster
-# reaching out, so it means nothing on another page.
-EXCLUDE = {"network_internet"}
+# Cluster checks kept off the public page.
+EXCLUDE = {
+    # The healthchecks.io dead-man's switch: its whole point is the cluster
+    # reaching out, so it means nothing on another page.
+    "network_internet",
+    # The VM checks these itself, from outside the house.
+    "external_keycloak",
+    "external_kromgo",
+}
 
 # Names whose Title Case isn't how the product writes itself.
 DISPLAY = {
