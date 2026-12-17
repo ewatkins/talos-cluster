@@ -9,7 +9,7 @@ metadata:
   name: keycloak
   namespace: security
   annotations:
-    external-dns.kubernetes.io/target: "internal.ewatkins.dev"
+    external-dns.alpha.kubernetes.io/target: "internal.ewatkins.dev"
 spec:
   parentRefs:
     - name: external
