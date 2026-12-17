@@ -29,6 +29,7 @@ The login page has a single button, **Sign in with Keycloak**:
 
 - **No password login** (`CODER_DISABLE_PASSWORD_AUTH=true`), the owner included. The default GitHub login and GitHub git auth are off too.
 - **Signing out** ends only the Coder session. Your Keycloak session is still live, so the button signs you straight back in. To really sign out, also sign out of Keycloak.
+- **Token refresh:** Coder asks for `offline_access`, so its refresh token outlives the browser's Keycloak session (offline idle, 30 days by default). The `coder` client needs `offline_access` as a client scope. If a page shows "Could not refresh expired OpenID Connect token", open `https://code.ewatkins.dev/logout` and sign in again.
 - **Breakglass while Keycloak is down:** `kubectl -n development set env deploy/coder CODER_DISABLE_PASSWORD_AUTH=false` (Flux reverts it on the next reconcile; set it in `app/helmrelease.yaml` instead if you need longer), then sign in at `https://code.ewatkins.dev/login` as the password-only owner `admin@ewatkins.dev`.
 
 ## Templates

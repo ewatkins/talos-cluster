@@ -52,6 +52,13 @@ spec:
           value: Sign in with Keycloak
         - name: CODER_OIDC_ICON_URL
           value: /icon/keycloak.svg
+        # offline_access gets an offline refresh token, not tied to the
+        # browser's Keycloak SSO session. Without it the refresh token dies
+        # with that session (idle 30m / max 10h) while Coder's own session
+        # lives on, and every request fails with "Could not refresh expired
+        # OpenID Connect token ... invalid_grant: Token is not active".
+        - name: CODER_OIDC_SCOPES
+          value: openid,profile,email,offline_access
         # No password form or password login at all, the owner included.
         # Breakglass while Keycloak is down: set this to "false" and sign in
         # as the password-only owner, admin@ewatkins.dev. See README.md.
