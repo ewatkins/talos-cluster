@@ -17,4 +17,5 @@ spec:
       name: garage-secret
       namespace: storage
     redirectURL: "https://garage.ewatkins.dev/oauth2/callback"
-    scopes: ["openid", "profile", "email"]
+    # offline_access: the refresh token outlives the browser's Keycloak SSO session (idle 30m / max 10h)
+    scopes: ["openid", "profile", "email", "offline_access"]

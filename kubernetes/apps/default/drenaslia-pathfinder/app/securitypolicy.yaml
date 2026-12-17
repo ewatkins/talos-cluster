@@ -23,4 +23,5 @@ spec:
     # and refresh it when it expires, so saves keep working through a long session
     forwardAccessToken: true
     refreshToken: true
-    scopes: ["openid", "profile", "email"]
+    # offline_access: the refresh token outlives the browser's Keycloak SSO session (idle 30m / max 10h)
+    scopes: ["openid", "profile", "email", "offline_access"]
