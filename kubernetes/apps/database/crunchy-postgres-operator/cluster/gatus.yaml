@@ -65,11 +65,7 @@ data:
         ui:
           hide-url: true
           hide-hostname: true
-        alerts:
-          - type: pushover
-            minimum-reminder-interval: 4h
-            provider-override:
-              priority: 1
+        # No alert: Grafana's CrunchyPGWALArchiveFailing watches the same metric.
 
       - name: crunchy-pgo-backups
         group: Databases
@@ -81,8 +77,4 @@ data:
         ui:
           hide-url: true
           hide-hostname: true
-        alerts:
-          - type: pushover
-            minimum-reminder-interval: 4h
-            provider-override:
-              priority: 1
+        # No alert: Grafana's CrunchyPGBackupError watches the same metric.

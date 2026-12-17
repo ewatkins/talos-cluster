@@ -125,5 +125,5 @@ data:
           - "[CONNECTED] == true"
           - "[BODY] == pat(*MCPE;*)"
         ui: { dont-resolve-failed-conditions: true }
-        alerts:
-          - type: pushover
+        # No alert: the external Gatus's Bedrock check pings the same Geyser,
+        # through the relay.
