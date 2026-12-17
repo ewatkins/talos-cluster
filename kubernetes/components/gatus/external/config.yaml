@@ -9,6 +9,7 @@ endpoints:
       - "[STATUS] == ${GATUS_STATUS:=200}"
     alerts:
       - type: pushover
+        enabled: ${GATUS_ALERTS:=true}
         minimum-reminder-interval: 4h
         provider-override:
           priority: 1

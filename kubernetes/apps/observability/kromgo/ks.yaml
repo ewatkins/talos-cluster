@@ -25,3 +25,5 @@ spec:
     substitute:
       APP: *app
       GATUS_PATH: /-/ready
+      # The external Gatus alerts on this one; two would page twice.
+      GATUS_ALERTS: "false"

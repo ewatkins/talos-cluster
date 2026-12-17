@@ -161,6 +161,9 @@ endpoints:
       - "[RESPONSE_TIME] < 3000"
     alerts:
       - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
 
   - name: Kromgo
     group: Services
@@ -170,6 +173,9 @@ endpoints:
       - "[STATUS] == 200"
     alerts:
       - type: pushover
+        minimum-reminder-interval: 4h
+        provider-override:
+          priority: 1
 
   - name: Privacy Policy
     group: Websites
