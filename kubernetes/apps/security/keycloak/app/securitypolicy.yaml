@@ -1,0 +1,24 @@
+---
+# Only the Management VLAN reaches /admin. Internet requests come through
+# the Cloudflare tunnel, so the gateway sees a cloudflared pod as the client
+# (external-client-policy sets no clientIPDetection, so X-Forwarded-For is
+# not trusted) and they are refused with 403. LAN devices connect to the
+# gateway directly, from their own address. kcadm.sh in the pod still works.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: keycloak-admin
+  namespace: security
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: keycloak-admin
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: management-vlan
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.70.0/24
