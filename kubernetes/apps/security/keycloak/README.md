@@ -6,12 +6,12 @@ Keycloak is the central identity provider for this cluster. It provides Single S
 
 | Setting | Value | Notes |
 | --- | --- | --- |
-| Image | `quay.io/keycloak/keycloak:26.5.5` | Official Keycloak image |
+| Image | `quay.io/keycloak/keycloak` | Tag in `app/helmrelease.yaml` | Official Keycloak image |
 | Chart | `app-template 4.6.2` via `oci://ghcr.io/bjw-s-labs/helm/app-template` | |
 | Replicas | 2 | Rolling update with max 1 unavailable |
 | Hostname | `https://keycloak.ewatkins.dev` | Also accessible at `auth.ewatkins.dev` |
 | DNS | CNAME to Cloudflare Tunnel (`cfargotunnel.com`) | Publicly accessible via Cloudflare Tunnel |
-| Routing | External gateway HTTPRoute | HSTS header set (`max-age=31449600; includeSubDomains`) |
+| Routing | Both gateways, one HTTPRoute each | See [Access](#access); HSTS header set (`max-age=31449600; includeSubDomains`) |
 | Database | PostgreSQL | JDBC URI sourced from `keycloak-db-secret` (crunchy-postgres user `keycloak-admin`) |
 | Admin credentials | `keycloak-admin-secret` | Sourced from Bitwarden Secrets Manager |
 | Proxy headers | `xforwarded` | Required behind Envoy Gateway; trusted pod CIDR `10.69.0.0/16` |
@@ -20,6 +20,36 @@ Keycloak is the central identity provider for this cluster. It provides Single S
 | Login theme | `ewatkins` (custom) | Mounted from `keycloak-theme` ConfigMap into `/opt/keycloak/themes/ewatkins/login` |
 | Theme caching | Disabled | `KC_SPI_THEME_CACHE_THEMES=false`, `KC_SPI_THEME_STATIC_MAX_AGE=-1` |
 | Resources | requests: 100m CPU, 666Mi memory; limits: 2048Mi memory | |
+
+## Access
+
+`keycloak.ewatkins.dev` and `auth.ewatkins.dev` are served by both gateways,
+and which one a client reaches depends on its DNS:
+
+| Client | DNS answer | Gateway | `/admin` |
+| --- | --- | --- | --- |
+| Internet | Cloudflare (DNSEndpoint, `cloudflare-dns`) | external, via the Cloudflare tunnel | Refused for everyone |
+| LAN, tailnet | `192.168.40.40` (UniFi, `unifi-dns`) | internal | Management VLAN (`192.168.70.0/24`) and the pod range |
+
+- The pod range is there for the tailnet: the Tailscale subnet router SNATs to
+  its pod address, which changes on restart. Pods can already reach the
+  `keycloak` Service directly, so it adds no access. The internet can't reach
+  the internal gateway: the tunnel only forwards to the external one.
+- The client address is the connection's source; neither gateway trusts
+  `X-Forwarded-For` (no `clientIPDetection` in their ClientTrafficPolicies).
+- The external routes (`keycloak`, `keycloak-admin`) carry
+  `external-dns.kubernetes.io/controller: none`, so `unifi-dns` only publishes
+  the internal gateway's address. In external-dns v0.24 the route-level
+  `target` annotation is ignored (it is read from Gateways only), and the
+  `external-dns.alpha.kubernetes.io/` prefix is legacy and not read.
+- Tailnet devices must resolve `ewatkins.dev` through the LAN DNS; through
+  public DNS they reach the external gateway and get 403 on `/admin`.
+- Fallback when the console is unreachable: `kcadm.sh` in a Keycloak pod, as
+  the breakglass admin (see the comment in `app/helmrelease.yaml`).
+
+Realm settings live in Keycloak's database, not Git: brute-force detection is
+on (10 failures, lockout 1 min growing to 15 min, no permanent lockout) and the
+password policy is `length(14) and notUsername and notEmail` (set 2026-12-17).
 
 ## Secrets
 
