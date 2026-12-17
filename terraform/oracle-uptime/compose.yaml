@@ -21,7 +21,7 @@ services:
   # status.ewatkins.dev to http://gatus:8080, so the
   # service keeps that name.
   cloudflared:
-    image: cloudflare/cloudflared:2026.12.1
+    image: cloudflare/cloudflared:2026.12.2
     container_name: cloudflared
     restart: unless-stopped
     command: tunnel --no-autoupdate run
