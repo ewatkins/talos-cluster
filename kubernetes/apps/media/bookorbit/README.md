@@ -110,8 +110,13 @@ are no OIDC env vars beyond `OIDC_ALLOW_LOCAL_ISSUERS=true`, needed because
 `keycloak.ewatkins.dev` resolves to a private address.
 
 Keycloak client `bookorbit` in the `master` realm: client authentication **on**,
-standard flow, valid redirect URI `https://books.ewatkins.dev/oauth2-callback`,
-web origin `https://books.ewatkins.dev`. Issuer
+standard flow, web origin `https://books.ewatkins.dev`, and two valid redirect URIs:
+
+- `https://books.ewatkins.dev/oauth2-callback` for the web UI
+- `bookorbit://oauth2-callback` for the Android app; without it, app logins fail
+  with `invalid_redirect_uri`
+
+Issuer
 `https://keycloak.ewatkins.dev/realms/master`. Local login stays enabled as the
 recovery path (`DISABLE_LOCAL_AUTH` unset).
 
