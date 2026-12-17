@@ -113,22 +113,23 @@ ui:
     .endpoint:has([title="Profilarr"]):has([title="Arr"]) { --pos: 48; --host: "• profilarr.ewatkins.dev"; }
     .endpoint:has([title="Prowlarr"]):has([title="Arr"]) { --pos: 49; --host: "• prowlarr.ewatkins.dev"; }
     .endpoint:has([title="Pulse"]):has([title="Monitoring"]) { --pos: 50; --host: "• pulse.ewatkins.dev"; }
-    .endpoint:has([title="PVE01"]):has([title="Proxmox"]) { --pos: 51; --host: "• pve01.ewatkins.dev"; }
-    .endpoint:has([title="PVE02"]):has([title="Proxmox"]) { --pos: 52; --host: "• pve02.ewatkins.dev"; }
-    .endpoint:has([title="PVE03"]):has([title="Proxmox"]) { --pos: 53; --host: "• pve03.ewatkins.dev"; }
-    .endpoint:has([title="Radarr"]):has([title="Arr"]) { --pos: 54; --host: "• radarr.ewatkins.dev"; }
-    .endpoint:has([title="Renovate Operator"]):has([title="Development"]) { --pos: 55; --host: "• renovate.ewatkins.dev"; }
-    .endpoint:has([title="S3"]):has([title="Storage"]) { --pos: 56; --host: "• s3-garage.ewatkins.dev"; }
-    .endpoint:has([title="Scrutiny"]):has([title="Monitoring"]) { --pos: 57; --host: "• scrutiny.ewatkins.dev"; }
-    .endpoint:has([title="Seerr"]):has([title="Media"]) { --pos: 58; --host: "• requests.ewatkins.dev"; }
-    .endpoint:has([title="Sonarr"]):has([title="Arr"]) { --pos: 59; --host: "• sonarr.ewatkins.dev"; }
-    .endpoint:has([title="Status Relay"]):has([title="Network"]) { --pos: 60; }
-    .endpoint:has([title="Tailscale"]):has([title="Network"]) { --pos: 61; }
-    .endpoint:has([title="Tailscale Warnings"]):has([title="Network"]) { --pos: 62; }
-    .endpoint:has([title="Unmanic"]):has([title="Media"]) { --pos: 63; --host: "• unmanic.ewatkins.dev"; }
-    .endpoint:has([title="Valkey"]):has([title="Databases"]) { --pos: 64; }
-    .endpoint:has([title="Velocity"]):has([title="Minecraft"]) { --pos: 65; }
-    .endpoint:has([title="Velocity Bedrock"]):has([title="Minecraft"]) { --pos: 66; }
+    .endpoint:has([title="Push Test Two"]):has([title="Apps"]) { --pos: 51; }
+    .endpoint:has([title="PVE01"]):has([title="Proxmox"]) { --pos: 52; --host: "• pve01.ewatkins.dev"; }
+    .endpoint:has([title="PVE02"]):has([title="Proxmox"]) { --pos: 53; --host: "• pve02.ewatkins.dev"; }
+    .endpoint:has([title="PVE03"]):has([title="Proxmox"]) { --pos: 54; --host: "• pve03.ewatkins.dev"; }
+    .endpoint:has([title="Radarr"]):has([title="Arr"]) { --pos: 55; --host: "• radarr.ewatkins.dev"; }
+    .endpoint:has([title="Renovate Operator"]):has([title="Development"]) { --pos: 56; --host: "• renovate.ewatkins.dev"; }
+    .endpoint:has([title="S3"]):has([title="Storage"]) { --pos: 57; --host: "• s3-garage.ewatkins.dev"; }
+    .endpoint:has([title="Scrutiny"]):has([title="Monitoring"]) { --pos: 58; --host: "• scrutiny.ewatkins.dev"; }
+    .endpoint:has([title="Seerr"]):has([title="Media"]) { --pos: 59; --host: "• requests.ewatkins.dev"; }
+    .endpoint:has([title="Sonarr"]):has([title="Arr"]) { --pos: 60; --host: "• sonarr.ewatkins.dev"; }
+    .endpoint:has([title="Status Relay"]):has([title="Network"]) { --pos: 61; }
+    .endpoint:has([title="Tailscale"]):has([title="Network"]) { --pos: 62; }
+    .endpoint:has([title="Tailscale Warnings"]):has([title="Network"]) { --pos: 63; }
+    .endpoint:has([title="Unmanic"]):has([title="Media"]) { --pos: 64; --host: "• unmanic.ewatkins.dev"; }
+    .endpoint:has([title="Valkey"]):has([title="Databases"]) { --pos: 65; }
+    .endpoint:has([title="Velocity"]):has([title="Minecraft"]) { --pos: 66; }
+    .endpoint:has([title="Velocity Bedrock"]):has([title="Minecraft"]) { --pos: 67; }
     /* END per-check rules */
 
 alerting:
@@ -255,6 +256,11 @@ external-endpoints:
     heartbeat:
       interval: 5m
   - name: "Paperless"
+    group: "Apps"
+    token: "${GATUS_PUSH_TOKEN}"
+    heartbeat:
+      interval: 5m
+  - name: "Push Test Two"
     group: "Apps"
     token: "${GATUS_PUSH_TOKEN}"
     heartbeat:
