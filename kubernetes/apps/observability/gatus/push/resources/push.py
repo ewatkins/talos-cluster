@@ -80,7 +80,7 @@ def main():
                     if exc.code != 404:
                         raise
                     if key not in skipped:
-                        log(f"{key}: not on the external Gatus, skipped (gatus-sync adds new checks within the hour)")
+                        log(f"{key}: not on the external Gatus, skipped (gatus-sync adds new checks)")
                     skipped[key] = started
                 last[key] = newest
             push(RELAY_KEY, True)

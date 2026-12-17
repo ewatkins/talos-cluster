@@ -7,8 +7,18 @@ name: "Gatus Sync"
 # access, so never trigger this from pull requests.
 on:
   workflow_dispatch:
+  # Everywhere a check can be added, changed or removed.
+  push:
+    branches: ["main"]
+    paths:
+      - kubernetes/apps/*/kustomization.yaml
+      - kubernetes/apps/**/ks.yaml
+      - kubernetes/apps/**/gatus.yaml
+      - kubernetes/apps/observability/gatus/app/resources/config.yaml
+      - kubernetes/components/gatus/**
+  # Catches anything the push run missed. GitHub often starts these hours late.
   schedule:
-    - cron: "7,37 * * * *" # Every 30 minutes, off the busy top of the hour
+    - cron: "7,37 * * * *"
 
 permissions: {}
 
@@ -21,7 +31,7 @@ jobs:
     name: Gatus Sync
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: talos-runner
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Generate Token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -41,7 +51,28 @@ jobs:
       - name: Update Checks
         env:
           GATUS_URL: http://gatus.observability.svc.cluster.local
-        run: python3 scripts/gatus-external-endpoints.py
+          BEFORE: "${{ github.event.before }}"
+        run: |
+          config=terraform/oracle-uptime/config.yaml
+          python3 scripts/gatus-external-endpoints.py
+
+          # After a push that touches a check, give Flux up to 15 minutes to
+          # deploy it, then stop once two rounds in a row agree.
+          if [ "${GITHUB_EVENT_NAME}" != "push" ]; then exit 0; fi
+          git fetch --quiet --depth=1 origin "${BEFORE}"
+          if ! git diff "${BEFORE}" HEAD -- kubernetes | grep -qi gatus; then
+            echo "No Gatus check in this push"
+            exit 0
+          fi
+          for round in $(seq 15); do
+            last="$(sha256sum "${config}")"
+            sleep 60
+            python3 scripts/gatus-external-endpoints.py
+            if ! git diff --quiet -- "${config}" && [ "$(sha256sum "${config}")" = "${last}" ]; then
+              exit 0
+            fi
+          done
+          echo "The list of checks didn't change"
 
       # main only takes pull requests, so open one and merge it right away.
       - name: Merge Changes
