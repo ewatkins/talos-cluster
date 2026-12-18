@@ -71,7 +71,7 @@ spec:
     # app's main config included) into /data/config; Gatus reloads on change.
     extraInitContainers:
       - name: config-sync
-        image: ghcr.io/home-operations/k8s-sidecar:2.15.0@sha256:39dc5a2ddcf9bedf4ed83b90e31b756e4b5dfe38a89389242cbeca39f21faef3
+        image: ghcr.io/home-operations/k8s-sidecar:2.18.0@sha256:390b2c877441d2ea060a0ec8c3c3e830b9bf9fa64a09f27e30720c68908da475
         restartPolicy: Always
         env:
           - { name: FOLDER, value: /data/config }
