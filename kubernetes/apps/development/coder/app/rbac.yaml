@@ -39,3 +39,12 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: cluster-admin
+---
+# Identity for language workspaces that opt in to deploying to the Calagopus
+# test panel (the rust template's "Test panel deploy" parameter). It has no
+# rights here: its only Role is in calagopus-test (calagopus/test/rbac.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coder-calagopus-deploy
+  namespace: development

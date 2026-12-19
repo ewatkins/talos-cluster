@@ -1,6 +1,6 @@
 # Rust template
 
-One workspace per Rust project, such as `calagopus`. A thin wrapper over the shared module in `../_modules/workspace`: the only thing this template sets is the toolchain.
+One workspace per Rust project, such as `calagopus`. A thin wrapper over the shared module in `../_modules/workspace`: it sets the toolchain and one optional cluster identity, Test panel deploy.
 
 | Toolchain (mise) | `rust@stable` |
 | --- | --- |
@@ -26,6 +26,13 @@ coder create <name> --template rust \
 | CPU cores | 2-8 | 4 | yes, on restart |
 | Memory (GiB) | 4-16 | 8 | yes, on restart |
 | Home disk (GiB) | 10-200 | 30 | no: set at creation |
+| Test panel deploy | on / off | off | yes, on restart |
+
+### Test panel deploy
+
+Off, the workspace has no ServiceAccount token, like every language workspace. On, the pod runs as `coder-calagopus-deploy` and gets `kubectl`, for Anvil's `scripts/deploy-test-panel.sh`. That ServiceAccount can only exec into, read logs of and restart the Calagopus test panel in `calagopus-test` (the `anvil-deploy` Role in `default/calagopus/test/rbac.yaml`); it has no rights anywhere else. Exec means a shell in the test panel, so its secrets (encryption key, database login) are readable from the workspace.
+
+To turn it on for an existing workspace: `coder update <name> --parameter test_panel_deploy=true`, or the workspace's settings page, then restart.
 
 ## What you get
 
