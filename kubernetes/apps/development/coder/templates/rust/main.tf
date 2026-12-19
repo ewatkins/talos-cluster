@@ -44,11 +44,12 @@ module "workspace" {
     # which break the next fetch of a git dependency; git itself doesn't.
     CARGO_NET_GIT_FETCH_WITH_CLI = "true"
 
-    RUSTC_WRAPPER = "sccache"
+    # Runs sccache, or plain rustc while sccache isn't installed (setup_script).
+    RUSTC_WRAPPER = "/home/coder/.local/bin/rustc-sccache"
     # Garage in-cluster, path-style. Credentials (AWS_ACCESS_KEY_ID,
     # AWS_SECRET_ACCESS_KEY) come from the coder-sccache Secret.
     SCCACHE_BUCKET        = "coder-sccache"
-    SCCACHE_ENDPOINT      = "http://garage.storage.svc.cluster.local:3900"
+    SCCACHE_ENDPOINT      = "http://garage-api.storage.svc.cluster.local:3900"
     SCCACHE_REGION        = "us-east-1"
     SCCACHE_S3_USE_SSL    = "false"
     SCCACHE_S3_KEY_PREFIX = "rust"
@@ -57,4 +58,17 @@ module "workspace" {
     SCCACHE_IGNORE_SERVER_IO_ERROR = "1"
   }
   env_secret = "coder-sccache"
+
+  # cargo fails outright if RUSTC_WRAPPER can't run, so a failed sccache
+  # install must not be able to block builds.
+  setup_script = <<-EOT
+    mkdir -p ~/.local/bin
+    cat > ~/.local/bin/rustc-sccache <<'WRAPPER'
+    #!/bin/sh
+    # Written by the rust template on every start. $1 is the real rustc.
+    command -v sccache >/dev/null 2>&1 && exec sccache "$@"
+    exec "$@"
+    WRAPPER
+    chmod +x ~/.local/bin/rustc-sccache
+  EOT
 }

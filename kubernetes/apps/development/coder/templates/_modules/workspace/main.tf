@@ -46,6 +46,12 @@ variable "env_secret" {
   default     = ""
 }
 
+variable "setup_script" {
+  description = "Shell snippet run early in the startup script, before the clones and the toolchain install. Empty: none."
+  type        = string
+  default     = ""
+}
+
 variable "default_cpu" {
   type    = string
   default = "4"
@@ -192,6 +198,9 @@ resource "coder_agent" "main" {
       cp -rT /etc/skel ~ || true
       touch ~/.init_done
     fi
+
+    # Template-specific setup (var.setup_script).
+    ${var.setup_script}
 
     # Host keys for the git remotes, so the first clone doesn't stop on a prompt.
     mkdir -p ~/.ssh && chmod 700 ~/.ssh
