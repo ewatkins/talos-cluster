@@ -118,6 +118,14 @@ spec:
     - name: "coder"
       databases: ["coder"]
       password: *password
+    # Sonarr/Radarr: main + log databases, named per the Servarr defaults.
+    # Moved off SQLite-on-NFS, which stalled during the NAS's morning I/O.
+    - name: "sonarr"
+      databases: ["sonarr-main", "sonarr-log"]
+      password: *password
+    - name: "radarr"
+      databases: ["radarr-main", "radarr-log"]
+      password: *password
 
   backups:
     pgbackrest:

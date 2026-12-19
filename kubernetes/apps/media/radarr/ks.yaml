@@ -12,6 +12,9 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/gatus/media
+  dependsOn:
+    - name: crunchy-postgres-17
+    - name: crunchy-postgres-operator-secretstore
   wait: false
   path: ./kubernetes/apps/media/radarr/app
   prune: true
