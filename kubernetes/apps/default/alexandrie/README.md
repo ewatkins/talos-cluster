@@ -255,6 +255,12 @@ restarts the pod when either changes.
 > response body and cannot rewrite a compressed one; without it the injection silently does
 > nothing. The gateway still compresses on the way to the browser.
 
+**Dark mode is the default** by the same route. `colorMode.preference` is hardcoded to
+`'light'` in upstream's `nuxt.config.ts` and baked into the image, but the color-mode head
+script reads `localStorage['nuxt-color-mode']` first. A second `sub_filter` puts an inline
+script at the top of `<head>`, ahead of that one, which writes `dark` there only if the key
+is empty — so a browser that has used the toggle keeps its choice.
+
 Three things the CSS itself depends on:
 
 - **Every declaration needs `!important`**, custom properties included. The app's own styles
