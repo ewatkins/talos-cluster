@@ -62,6 +62,13 @@ in Git.
 Upload the `.c7s.zip` in **Admin > Extensions**. The panel rebuilds itself
 (about a minute) and restarts onto the new binary.
 
+From a Coder `rust` workspace with **Test panel deploy** on, Anvil's
+`scripts/deploy-test-panel.sh` does the same from a working tree: it copies
+the zip into the pod, restarts the Deployment and waits for the build. It
+runs as `development/coder-calagopus-deploy`, whose only rights are the
+`anvil-deploy` Role here ([rbac.yaml](./rbac.yaml)): read pods and their logs,
+exec into them, and get, watch and restart `deploy/calagopus-test`.
+
 ## Resetting
 
 - **Panel only:** delete the namespace; Flux recreates it and the seed Job

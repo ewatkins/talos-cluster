@@ -1,9 +1,11 @@
 # Rust template
 
-One workspace per Rust project, such as `calagopus`. A thin wrapper over the shared module in `../_modules/workspace`: the only thing this template sets is the toolchain.
+One workspace per Rust project, such as `calagopus`. A thin wrapper over the shared module in `../_modules/workspace`: it sets the toolchain, a shared compiler cache, and one optional cluster identity, Test panel deploy.
 
-| Toolchain (mise) | `rust@stable` |
+| Toolchain (mise) | `rust@stable`, `sccache` |
 | --- | --- |
+| Build output | `CARGO_TARGET_DIR=/tmp/cargo-target` (off the NFS home) |
+| Compiler cache | sccache in the `coder-sccache` Garage bucket |
 
 Everything project-specific (repos, Docker, size, extra tools) is per workspace.
 
@@ -26,6 +28,23 @@ coder create <name> --template rust \
 | CPU cores | 2-8 | 4 | yes, on restart |
 | Memory (GiB) | 4-16 | 8 | yes, on restart |
 | Home disk (GiB) | 10-200 | 30 | no: set at creation |
+| Test panel deploy | on / off | off | yes, on restart |
+
+## Build cache
+
+`/tmp` is lost whenever the pod is replaced (stop, start, update, node drain), so the first build after a restart starts with an empty target dir. `RUSTC_WRAPPER` (`~/.local/bin/rustc-sccache`, a small script around sccache) makes it fetch compiled dependencies from the `coder-sccache` bucket in Garage instead of compiling them: a few minutes instead of a full cold build. Every rust workspace shares the bucket (prefix `rust/`).
+
+- sccache can't cache everything: build scripts still run, and proc-macro crates, binaries and incremental (workspace) crates are still compiled and linked.
+- Without the `coder-sccache` Secret, or with Garage down, `SCCACHE_IGNORE_SERVER_IO_ERROR=1` makes builds compile locally rather than fail.
+- If sccache itself isn't installed (the mise install failed or is still running), the wrapper runs plain `rustc`.
+- `CARGO_NET_GIT_FETCH_WITH_CLI=true`: libgit2 leaves `.fuse_hidden` files in `~/.cargo/git` on the NFS home, which break the next fetch of a git dependency.
+- `sccache --show-stats` shows hits and misses since the sccache server started.
+
+## Test panel deploy
+
+Off, the workspace has no ServiceAccount token, like every language workspace. On, the pod runs as `coder-calagopus-deploy` and gets `kubectl`, for Anvil's `scripts/deploy-test-panel.sh`. That ServiceAccount can only exec into, read logs of and restart the Calagopus test panel in `calagopus-test` (the `anvil-deploy` Role in `default/calagopus/test/rbac.yaml`); it has no rights anywhere else. Exec means a shell in the test panel, so its secrets (encryption key, database login) are readable from the workspace.
+
+To turn it on for an existing workspace: `coder update <name> --parameter test_panel_deploy=true`, or the workspace's settings page, then restart.
 
 ## What you get
 
