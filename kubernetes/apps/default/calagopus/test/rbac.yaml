@@ -1,0 +1,41 @@
+---
+# What Anvil's scripts/deploy-test-panel.sh needs, for the Coder workspaces
+# that opt in (ServiceAccount development/coder-calagopus-deploy, see
+# coder/app/rbac.yaml): copy the extension into the panel pod, restart the
+# Deployment, and read the build state and logs. pods/exec is a shell in the
+# test panel, so this namespace's secrets are readable from it; nothing
+# outside calagopus-test is.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: anvil-deploy
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["calagopus-test"]
+    verbs: ["get", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: anvil-deploy
+subjects:
+  - kind: ServiceAccount
+    name: coder-calagopus-deploy
+    namespace: development
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: anvil-deploy

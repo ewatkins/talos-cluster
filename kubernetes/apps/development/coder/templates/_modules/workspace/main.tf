@@ -34,6 +34,24 @@ variable "service_account" {
   default     = ""
 }
 
+variable "env" {
+  description = "Extra environment variables for the workspace container, e.g. a toolchain's cache settings."
+  type        = map(string)
+  default     = {}
+}
+
+variable "env_secret" {
+  description = "Secret in the development namespace loaded as environment variables (envFrom). Optional: a workspace still starts without it. Empty: none."
+  type        = string
+  default     = ""
+}
+
+variable "setup_script" {
+  description = "Shell snippet run early in the startup script, before the clones and the toolchain install. Empty: none."
+  type        = string
+  default     = ""
+}
+
 variable "default_cpu" {
   type    = string
   default = "4"
@@ -180,6 +198,9 @@ resource "coder_agent" "main" {
       cp -rT /etc/skel ~ || true
       touch ~/.init_done
     fi
+
+    # Template-specific setup (var.setup_script).
+    ${var.setup_script}
 
     # Host keys for the git remotes, so the first clone doesn't stop on a prompt.
     mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -387,6 +408,22 @@ resource "kubernetes_deployment_v1" "main" {
             content {
               name  = "DOCKER_HOST"
               value = "unix:///run/dind/docker.sock"
+            }
+          }
+          dynamic "env" {
+            for_each = var.env
+            content {
+              name  = env.key
+              value = env.value
+            }
+          }
+          dynamic "env_from" {
+            for_each = var.env_secret != "" ? [var.env_secret] : []
+            content {
+              secret_ref {
+                name     = env_from.value
+                optional = true
+              }
             }
           }
 
