@@ -23,6 +23,8 @@ spec:
   values:
     controllers:
       bazarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
@@ -30,6 +32,11 @@ spec:
               tag: 1.6.3@sha256:5afbb62d26aab61e98f0e238176d0d0e06618c17f48e02a7c201262de2bfe1a9
             env:
               TZ: America/Chicago
+              # Host/port/user/password/database come from bazarr-db-secret (Crunchy PG17).
+              POSTGRES_ENABLED: "true"
+            envFrom:
+              - secretRef:
+                  name: bazarr-db-secret
             probes:
               liveness: &probes
                 enabled: true

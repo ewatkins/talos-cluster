@@ -126,6 +126,9 @@ spec:
     - name: "radarr"
       databases: ["radarr-main", "radarr-log"]
       password: *password
+    - name: "bazarr"
+      databases: ["bazarr"]
+      password: *password
 
   backups:
     pgbackrest:
