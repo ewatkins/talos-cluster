@@ -1,9 +1,11 @@
 # Rust template
 
-One workspace per Rust project, such as `calagopus`. A thin wrapper over the shared module in `../_modules/workspace`: it sets the toolchain and one optional cluster identity, Test panel deploy.
+One workspace per Rust project, such as `calagopus`. A thin wrapper over the shared module in `../_modules/workspace`: it sets the toolchain, a shared compiler cache, and one optional cluster identity, Test panel deploy.
 
-| Toolchain (mise) | `rust@stable` |
+| Toolchain (mise) | `rust@stable`, `sccache` |
 | --- | --- |
+| Build output | `CARGO_TARGET_DIR=/tmp/cargo-target` (off the NFS home) |
+| Compiler cache | sccache in the `coder-sccache` Garage bucket |
 
 Everything project-specific (repos, Docker, size, extra tools) is per workspace.
 
@@ -27,6 +29,15 @@ coder create <name> --template rust \
 | Memory (GiB) | 4-16 | 8 | yes, on restart |
 | Home disk (GiB) | 10-200 | 30 | no: set at creation |
 | Test panel deploy | on / off | off | yes, on restart |
+
+## Build cache
+
+`/tmp` is lost whenever the pod is replaced (stop, start, update, node drain), so the first build after a restart starts with an empty target dir. `RUSTC_WRAPPER=sccache` makes it fetch compiled dependencies from the `coder-sccache` bucket in Garage instead of compiling them: a few minutes instead of a full cold build. Every rust workspace shares the bucket (prefix `rust/`).
+
+- sccache can't cache everything: build scripts still run, and proc-macro crates, binaries and incremental (workspace) crates are still compiled and linked.
+- Without the `coder-sccache` Secret, or with Garage down, `SCCACHE_IGNORE_SERVER_IO_ERROR=1` makes builds compile locally rather than fail.
+- `CARGO_NET_GIT_FETCH_WITH_CLI=true`: libgit2 leaves `.fuse_hidden` files in `~/.cargo/git` on the NFS home, which break the next fetch of a git dependency.
+- `sccache --show-stats` shows hits and misses since the sccache server started.
 
 ### Test panel deploy
 

@@ -56,7 +56,7 @@ One workspace per task: `coder create da-1234 --template data-annotation`, then 
 | Home disk | 10-200 GiB, default 30 | `nfs-fast`; the size isn't enforced on NFS |
 
 - Image `codercom/enterprise-base:ubuntu`: git, Python, build-essential, the Docker CLI and compose, and passwordless sudo as `coder` (uid 1000). The startup script adds code-server (VS Code app) and Claude Code to the home volume on first start.
-- **Isolation:** no ServiceAccount token and no cluster secrets in the pod. A workspace can't reach the Kubernetes API or the age key, unlike `talos`. The one opt-in exception is the `rust` template's **Test panel deploy**, which mounts `coder-calagopus-deploy`: it can only exec into and restart the Calagopus test panel (see the [rust template README](./templates/rust/README.md)).
+- **Isolation:** no ServiceAccount token and no cluster secrets in the pod. A workspace can't reach the Kubernetes API or the age key, unlike `talos`. Exceptions: `rust` workspaces get a read-write key for the `coder-sccache` Garage bucket (their shared compiler cache, see [Build cache](#build-cache)), and the `rust` template's opt-in **Test panel deploy**, which mounts `coder-calagopus-deploy`: it can only exec into and restart the Calagopus test panel (see the [rust template README](./templates/rust/README.md)).
 - **Docker (coding only):** a `docker:29-dind` sidecar, sharing its socket through an emptyDir (`DOCKER_HOST=unix:///run/dind/docker.sock`), so no Docker port listens on the pod IP. The sidecar is **privileged**, which means root on the node: fine for your own task code, not for code you don't trust. Published container ports are reachable at `localhost` from the workspace shell.
 - Stopping a workspace deletes the pod and keeps the home PVC. Docker's data (`/var/lib/docker`) is an emptyDir on the node, since overlay2 can't run on NFS, so images and containers are gone after a stop. Deleting the workspace deletes the home PVC too.
 - **Storage:** homes are on `nfs-fast` (the `kubernetes-fast` share on caspian's mirrored SSD pool), so a workspace starts on any node. That share is exported without `all_squash`, so files keep uid 1000; `nfs-slow` (`kubernetes`) maps every user to 99:100, which breaks git ("dubious ownership") and ssh (`~/.ssh/config` "Bad owner"). A caspian outage (see the shfs crash) takes every running workspace's home with it.
@@ -140,6 +140,18 @@ Built from `kubernetes`; everything talos-cluster-specific lives in its home vol
 - The home is on `nfs-fast` like every workspace, so it goes down with caspian: keep a way to reach the cluster (this repo's `kubeconfig`/`talosconfig` and the age key) on another machine too.
 
 Workspace renames are off: the module names the PVC after the workspace, so a rename would switch to an empty disk.
+
+## Build cache
+
+Rust workspaces share a compiler cache, sccache in the `coder-sccache` bucket in Garage (see the [rust template README](./templates/rust/README.md#build-cache)). The key reaches them as the `coder-sccache` Secret (ExternalSecret in `app/externalsecret.yaml`, Bitwarden item `coder-sccache`). One-time setup, run by hand so the secret stays out of Git and transcripts:
+
+```bash
+kubectl -n storage exec -it garage-0 -- /garage bucket create coder-sccache
+kubectl -n storage exec -it garage-0 -- /garage key create coder-sccache-key
+kubectl -n storage exec -it garage-0 -- /garage bucket allow --read --write coder-sccache --key coder-sccache-key
+```
+
+Store the key's ID and secret in a Bitwarden item `coder-sccache` as `garage-access-key-id` and `garage-secret-access-key`. Any rust workspace can read and write the whole bucket, so one could poison another's cache: fine with one owner, not on a shared Coder. To reclaim space, empty the bucket; the next builds refill it.
 
 ## Bootstrap
 
