@@ -2,28 +2,6 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: jellyfin-config
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 5Gi
-  storageClassName: nfs-slow
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: jellyfin-data
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 5Gi
-  storageClassName: nfs-slow
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
   name: jellyfin-cache
 spec:
   accessModes: ["ReadWriteOnce"]
@@ -32,10 +10,8 @@ spec:
       storage: 5Gi
   storageClassName: nfs-fast
 ---
-# nfs-fast replacements for jellyfin-config/jellyfin-data. On nfs-slow a
-# per-file lookup took ~10ms vs ~0.1ms here, and the 30k-file metadata tree
-# made library pages crawl. The nfs-slow claims above are kept until the move
-# is confirmed good, then removed (prune deletes them and their data).
+# Config and data live on nfs-fast: on nfs-slow a per-file lookup took ~10ms
+# vs ~0.1ms here, and the 30k-file metadata tree made library pages crawl.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
