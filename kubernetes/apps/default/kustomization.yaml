@@ -14,3 +14,4 @@ resources:
   - ./netbox/ks.yaml
   - ./patchmon/ks.yaml
   - ./trek/ks.yaml
+  - ./vote-reminder/ks.yaml
