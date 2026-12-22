@@ -1,0 +1,82 @@
+---
+# Daily Pushover reminder to vote for RainyDay by hand. Votes are cast manually:
+# the listing sites ban automated voting. Tapping the notification opens
+# rainyday.gg/vote, and each listing site is linked in the message body.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vote-reminder
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  notify.py: |
+    import os, urllib.parse, urllib.request
+
+    SITES = [
+        ("minecraftservers.org", "https://minecraftservers.org/vote/663069"),
+        ("minecraft.menu", "https://minecraft.menu/server-rainyday.4174/vote"),
+        ("minecraft.buzz", "https://minecraft.buzz/vote/rainyday"),
+        ("minecraft-server-list.com", "https://minecraft-server-list.com/server/504918/vote/"),
+    ]
+    links = "\n".join(f'<a href="{url}">{name}</a>' for name, url in SITES)
+    message = "<b>Turn Wi-Fi off and use 5G first.</b>\n\n" + links
+    data = urllib.parse.urlencode({
+        "token": os.environ["PUSHOVER_TOKEN"],
+        "user": os.environ["PUSHOVER_USER_KEY"],
+        "title": "Vote for RainyDay",
+        "message": message,
+        "html": 1,
+        "url": "https://rainyday.gg/vote",
+        "url_title": "Open all vote links",
+    }).encode()
+    with urllib.request.urlopen("https://api.pushover.net/1/messages.json", data, timeout=20) as r:
+        print(r.status, r.read().decode())
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vote-reminder
+spec:
+  schedule: "0 9 * * *" # daily at 09:00
+  timeZone: America/Chicago
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: notify
+              image: docker.io/library/python:3.15-alpine
+              command: ["python3", "-I", "/config/notify.py"]
+              envFrom:
+                - secretRef:
+                    name: vote-reminder-secret
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - { name: config, mountPath: /config, readOnly: true }
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+          volumes:
+            - name: config
+              configMap:
+                name: vote-reminder
