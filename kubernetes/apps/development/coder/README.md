@@ -163,7 +163,7 @@ Store the key's ID and secret in a Bitwarden item `coder-sccache` as `garage-acc
 
 ## code-server's old home
 
-code-server and the `homelab` workspace that took over its PVC are retired (the `talos` workspace replaced both). The PVC `code-server-config` (NFS on caspian, reclaim **Delete**) is kept for now as a fallback, outside any Kustomization. When nothing more is needed from it: `kubectl -n development delete pvc code-server-config`, which deletes the data.
+code-server and the `homelab` workspace that took over its PVC are retired (the `talos` workspace replaced both). Their PVC `code-server-config` was deleted on 2026-12-21.
 
 ## Health Monitoring
 
