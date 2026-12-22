@@ -17,6 +17,21 @@ Forgejo is the self-hosted Git service for this cluster. It provides repository 
 | Email | SMTP configured | Sends notifications for issues, PRs, and CI results |
 | Metrics | Prometheus ServiceMonitor | Exposes Forgejo application metrics |
 
+## Backup
+
+The git repositories live only on `forgejo-config-pvc`, a node-local `openebs-hostpath` volume on ontario. The `forgejo-backup` CronJob snapshots its `/data` with restic to iDrive e2 every night at 02:15 (America/Chicago). It keeps 7 daily, 4 weekly and 6 monthly snapshots, and runs `restic check` after each prune. The database (Postgres pgBackRest) and LFS, attachments and avatars (Garage) are backed up separately.
+
+Credentials come from the Bitwarden item `forgejo-backup` (fields listed in `app/backup-externalsecret.yaml`). Keep a copy of `restic_password` outside the cluster: without it the snapshots cannot be read.
+
+Run a backup now, or restore:
+
+```bash
+kubectl -n development create job --from=cronjob/forgejo-backup forgejo-backup-manual
+# List snapshots / restore into a scratch dir (needs the same env as the Job):
+restic snapshots --host forgejo
+restic restore latest --host forgejo --target ./restore
+```
+
 ## Runners
 
 Forgejo Actions runners execute CI/CD workflows triggered by repository events. Two runner pods run as a StatefulSet (`forgejo-runner-0`, `forgejo-runner-1`) and start in parallel.

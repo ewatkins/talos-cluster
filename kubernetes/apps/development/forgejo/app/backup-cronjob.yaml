@@ -1,0 +1,88 @@
+---
+# Nightly off-site backup of Forgejo's git repositories.
+#
+# forgejo-config-pvc is openebs-hostpath: one copy, on whichever node the PV
+# was created on (ontario). The repositories (/data/git, ~5.4 GB) exist
+# nowhere else; the database is in Postgres and LFS/attachments are in Garage,
+# both backed up separately. This snapshots the whole /data with restic to
+# iDrive e2.
+#
+# The PV's node affinity places the Job on the same node as Forgejo, and RWO
+# allows a second pod on that node, so the volume is mounted read-only beside
+# the running app. Git's object store is append-only, so a snapshot taken
+# during a push is at worst missing that push's ref update.
+#
+# A failed run trips the KubeJobFailed rule in Grafana alerting.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-backup
+spec:
+  schedule: "15 2 * * *" # daily, 02:15
+  timeZone: America/Chicago
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7200
+      ttlSecondsAfterFinished: 604800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: restic
+              image: docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  # First run: create the repository.
+                  restic cat config >/dev/null 2>&1 || restic init
+                  restic backup /data --host forgejo --tag forgejo --exclude-caches
+                  restic forget --host forgejo --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+                  restic check
+              env:
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+                - name: TZ
+                  value: America/Chicago
+              envFrom:
+                - secretRef:
+                    name: forgejo-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: cache
+                  mountPath: /cache
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: forgejo-config-pvc
+                readOnly: true
+            - name: cache
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
