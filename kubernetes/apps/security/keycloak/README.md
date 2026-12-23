@@ -76,6 +76,7 @@ The theme inherits from the default `keycloak` parent, hides the username/passwo
 | --- | --- | --- |
 | [Alexandrie](../../default/alexandrie/README.md) | OIDC | Client ID `alexandrie`, redirect `https://notes.ewatkins.dev/login/oidc/callback`; configured via indexed `OIDC_1_*` env vars |
 | [Paperless-ngx](../../media/paperless/README.md) | OIDC | `allauth.socialaccount.providers.openid_connect` |
+| [Profilarr](../../media/profilarr/README.md) | OIDC | Client ID `profilarr`, redirect `https://profilarr.ewatkins.dev/auth/oidc/callback`; no allowlist in the app, so access is restricted on the client |
 | [Forgejo](../../development/forgejo/README.md) | OIDC | External authentication only |
 | [Homelable](../../default/homelable/README.md) | OIDC | Client ID `homelable`, redirect `https://homelab.ewatkins.dev/api/v1/auth/oidc/callback`; exclusive — replaces local login |
 | [Calagopus](../../default/calagopus/README.md#single-sign-on-keycloak) | OIDC | Client ID `calagopus`, redirect `https://mcpanel.ewatkins.dev/api/auth/oauth/<provider UUID>`; provider set up in the panel's admin area, login only |
