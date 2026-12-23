@@ -23,6 +23,8 @@ spec:
   values:
     controllers:
       profilarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
         strategy: Recreate
         containers:
           app:
@@ -36,6 +38,14 @@ spec:
               # Parser sidecar in the same pod (custom format / quality profile testing)
               PARSER_HOST: localhost
               PARSER_PORT: &parserPort 5000
+              # Keycloak login, next to the local account. Profilarr lets in anyone
+              # Keycloak authenticates for this client, so access is limited there.
+              # OIDC_CLIENT_SECRET comes from profilarr-secret (Bitwarden).
+              OIDC_DISCOVERY_URL: https://keycloak.ewatkins.dev/realms/master/.well-known/openid-configuration
+              OIDC_CLIENT_ID: profilarr
+            envFrom:
+              - secretRef:
+                  name: profilarr-secret
             probes:
               liveness: &probe
                 enabled: true
