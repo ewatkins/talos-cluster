@@ -9,3 +9,5 @@ resources:
   - ./pvc.yaml
   - ./httproute.yaml
   - ./tcproute.yaml
+  - ./backup-externalsecret.yaml
+  - ./backup-cronjob.yaml
