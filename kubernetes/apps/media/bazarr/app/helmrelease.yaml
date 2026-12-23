@@ -34,9 +34,18 @@ spec:
               TZ: America/Chicago
               # Host/port/user/password/database come from bazarr-db-secret (Crunchy PG17).
               POSTGRES_ENABLED: "true"
+              # Keycloak login. Bazarr reads its settings with Dynaconf, so
+              # DYNACONF_<SECTION>__<KEY> overrides config.yaml. The client secret
+              # and allowed users come from bazarr-secret (Bitwarden).
+              DYNACONF_AUTH__TYPE: oidc
+              DYNACONF_AUTH__OIDC_ISSUER: https://keycloak.ewatkins.dev/realms/master
+              DYNACONF_AUTH__OIDC_CLIENT_ID: bazarr
+              DYNACONF_AUTH__OIDC_REDIRECT_URI: https://bazarr.ewatkins.dev/auth/oidc/callback
             envFrom:
               - secretRef:
                   name: bazarr-db-secret
+              - secretRef:
+                  name: bazarr-secret
             probes:
               liveness: &probes
                 enabled: true
