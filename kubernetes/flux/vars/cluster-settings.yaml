@@ -39,6 +39,9 @@ data:
   # GARAGE
   GARAGE: "192.168.40.140"
 
+  # SYNCTHING: sync protocol, TCP+UDP 22000
+  SYNCTHING: "192.168.40.155"
+
   # TAILSCALE: fixed ClusterIP (in-cluster only) for the subnet router's
   # health/metrics port, from the static band 10.96.0.0-10.96.0.255
   TAILSCALE_ROUTER: "10.96.0.20"

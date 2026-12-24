@@ -1,0 +1,100 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app syncthing
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      syncthing:
+        # One instance owns the index database; never run two.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: docker.io/syncthing/syncthing
+              tag: 2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
+            env:
+              TZ: America/Chicago
+              STGUIADDRESS: 0.0.0.0:8384
+              # No ~/Sync default folder: it would land outside the volumes.
+              STNODEFAULTFOLDER: "true"
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /rest/noauth/health
+                    port: &port 8384
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+      # Sync protocol on its own LAN address, so LAN devices connect directly
+      # (tcp://${SYNCTHING}:22000) instead of through a relay.
+      sync:
+        controller: *app
+        type: LoadBalancer
+        annotations:
+          io.cilium/lb-ipam-ips: "${SYNCTHING}"
+        ports:
+          sync-tcp:
+            port: 22000
+            protocol: TCP
+          sync-udp:
+            port: 22000
+            protocol: UDP
+    persistence:
+      config:
+        existingClaim: syncthing-config
+        globalMounts:
+          - path: /var/syncthing/config
+      data:
+        existingClaim: syncthing-data
+        globalMounts:
+          - path: /var/syncthing/data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

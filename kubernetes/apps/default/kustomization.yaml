@@ -13,5 +13,6 @@ resources:
   - ./homepage/ks.yaml
   - ./netbox/ks.yaml
   - ./patchmon/ks.yaml
+  - ./syncthing/ks.yaml
   - ./trek/ks.yaml
   - ./vote-reminder/ks.yaml
