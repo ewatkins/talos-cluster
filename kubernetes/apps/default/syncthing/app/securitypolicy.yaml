@@ -1,0 +1,20 @@
+---
+# Keycloak login at the gateway. Syncthing's own GUI login is left unset:
+# the GUI is only reachable through this route.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: syncthing-oidc
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: syncthing
+  oidc:
+    provider:
+      issuer: https://keycloak.ewatkins.dev/realms/master
+    clientID: syncthing
+    clientSecret:
+      name: syncthing-oidc
+    redirectURL: "https://syncthing.ewatkins.dev/oauth2/callback"
+    logoutPath: /oauth2/sign_out
