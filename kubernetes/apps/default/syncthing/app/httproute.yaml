@@ -24,7 +24,7 @@ spec:
               - name: Strict-Transport-Security
                 value: "max-age=31449600; includeSubDomains"
       backendRefs:
-        - name: syncthing
+        - name: syncthing-app
           port: 8384
 ---
 # Syncthing's unauthenticated health endpoint, outside the Keycloak login, for
@@ -49,5 +49,5 @@ spec:
             type: Exact
             value: /rest/noauth/health
       backendRefs:
-        - name: syncthing
+        - name: syncthing-app
           port: 8384
