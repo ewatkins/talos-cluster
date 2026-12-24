@@ -23,9 +23,26 @@ spec:
             add:
               - name: Strict-Transport-Security
                 value: "max-age=31449600; includeSubDomains"
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: syncthing-gui-credential
       backendRefs:
         - name: syncthing-app
           port: 8384
+---
+# Logs the gateway in to Syncthing's GUI (see externalsecret.yaml).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: syncthing-gui-credential
+spec:
+  credentialInjection:
+    overwrite: true
+    credential:
+      valueRef:
+        name: syncthing-gui-credential
 ---
 # Syncthing's unauthenticated health endpoint, outside the Keycloak login, for
 # Gatus. The SecurityPolicy targets the route above, so this exact path is the
