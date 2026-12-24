@@ -34,6 +34,8 @@ spec:
               STGUIADDRESS: 0.0.0.0:8384
               # No ~/Sync default folder: it would land outside the volumes.
               STNODEFAULTFOLDER: "true"
+              # No desktop in the container to open a browser on.
+              STNOBROWSER: "true"
             probes:
               liveness: &probe
                 enabled: true
