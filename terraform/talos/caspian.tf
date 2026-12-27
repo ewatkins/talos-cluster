@@ -18,9 +18,9 @@ locals {
 
   # caspian has two sockets, split by parity (even CPUs = socket 0, odd =
   # socket 1), and CPU N's hyperthread is N+28. The PBS VM has socket 0 cores
-  # 1-5; this takes the same cores on socket 1.
-  vcpu_pins     = ["3", "31", "5", "33", "7", "35", "9", "37"]
-  emulator_pins = "11,39"
+  # 1-5; this takes cores 1-7 on socket 1 (the last for the emulator).
+  vcpu_pins     = ["3", "31", "5", "33", "7", "35", "9", "37", "11", "39", "13", "41"]
+  emulator_pins = "15,43"
   numa_node     = "1"
 }
 
