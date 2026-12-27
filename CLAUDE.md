@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-A GitOps-managed Kubernetes home lab running on **Talos Linux** (6 nodes primarily named after the Great Lakes: superior, huron, michigan, erie, ontario, tahoe) on a Proxmox hypervisor. Flux CD watches `kubernetes/apps/` and reconciles cluster state from Git. Renovate Bot auto-creates PRs for dependency updates.
+A GitOps-managed Kubernetes home lab running on **Talos Linux** (7 nodes named after lakes, the Great Lakes first: superior, huron, michigan, erie, ontario, tahoe, champlain) on a Proxmox hypervisor, except champlain, a VM on caspian (Unraid). Flux CD watches `kubernetes/apps/` and reconciles cluster state from Git. Renovate Bot auto-creates PRs for dependency updates.
 
 ## Common Commands
 
@@ -49,6 +49,9 @@ talos/
 ├── schematics/            # Image Factory schematics (control plane, iGPU workers)
 ├── clusterconfig/         # Rendered node configs, git-ignored (do not hand-edit)
 └── secrets.sops.yaml      # Encrypted Talos secrets bundle
+terraform/
+├── talos/                 # The Talos VMs themselves (Proxmox + caspian); run by hand for now, see its README
+└── ...                    # Applied by tofu-controller on merge
 .taskfiles/        # Task module definitions (one per concern)
 .renovate/         # Renovate bot configuration modules
 ```
@@ -100,7 +103,7 @@ Use `${VARIABLE_NAME}` syntax in manifests; variables are defined in those two f
 ## Talos Cluster Details
 
 - Cluster name: `great-lakes`
-- Node IPs: superior=192.168.40.11, huron=192.168.40.12, michigan=192.168.40.13, erie=192.168.40.14, ontario=192.168.40.15, tahoe=192.168.40.16
+- Node IPs: superior=192.168.40.11, huron=192.168.40.12, michigan=192.168.40.13, erie=192.168.40.14, ontario=192.168.40.15, tahoe=192.168.40.16, champlain=192.168.40.17
 - Node subnet: `192.168.40.0/24` (VLAN 40, gateway `192.168.40.1`); migrated off `10.40.0.0/16` on 2026-08-20
 - Pod CIDR: `10.69.0.0/16` | Service CIDR: `10.96.0.0/16`
 - Machine configs are built by [topf](https://github.com/postfinance/topf) from `talos/topf.yaml` + patches (talhelper is archived). Patches use the Talos 1.14 documents (KubeAPIServerConfig, ResolverConfig, ...); declaring a setting in both v1alpha1 and its document is rejected, and `topf render` doesn't validate, so use `task talos:render`. kubelet deliberately stays v1alpha1 (extraMounts has no 1.14 equivalent)

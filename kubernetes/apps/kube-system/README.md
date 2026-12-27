@@ -10,7 +10,7 @@ Core Kubernetes infrastructure for the `great-lakes` cluster. This namespace con
 | [coredns](coredns/README.md) | 1.45.2 | Cluster DNS server pinned to control-plane nodes, resolving `cluster.local` and forwarding external queries |
 | [descheduler](descheduler/README.md) | 0.35.1 | Evicts pods that violate scheduling constraints after initial placement to allow rescheduling |
 | [intel-gpu-resource-driver](intel-gpu-resource-driver/README.md) | 0.9.1 | DRA driver exposing Intel GPUs for hardware-accelerated workloads via the Kubernetes DRA API |
-| [kubelet-csr-approver](kubelet-csr-approver/README.md) | 1.2.13 | Automatically approves kubelet CSRs for the five cluster nodes plus `tahoe` |
+| [kubelet-csr-approver](kubelet-csr-approver/README.md) | 1.2.13 | Automatically approves kubelet CSRs for the seven cluster nodes |
 | [metrics-server](metrics-server/README.md) | 3.13.0 | Aggregates CPU and memory usage metrics for `kubectl top` and the VPA recommender |
 | [node-feature-discovery](node-feature-discovery/README.md) | 0.18.3 | Labels nodes with detected hardware features (PCI, USB, system) |
 | [reloader](reloader/README.md) | 2.2.7 | Triggers rolling restarts when referenced ConfigMaps or Secrets change |

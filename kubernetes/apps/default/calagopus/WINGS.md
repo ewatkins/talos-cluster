@@ -287,7 +287,7 @@ can't write; set them again after rebuilding Velocity's server:
   relay sends a PROXY v2 header, so Velocity sees real player addresses.
 - `plugins/Geyser-Velocity/config.yml`, under `advanced.bedrock`:
   `use-haproxy-protocol: true` and
-  `haproxy-protocol-whitelisted-ips: ["170.9.242.78", "192.168.40.8/29", "192.168.40.16"]`
+  `haproxy-protocol-whitelisted-ips: ["170.9.242.78", "192.168.40.8/29", "192.168.40.16", "192.168.40.17"]`
   (the relay and the cluster nodes, for Gatus). Under `advanced.java`:
   `use-haproxy-protocol: true` and `use-direct-connection: false`. Geyser's
   direct connection skips the PROXY header that Velocity now requires, and

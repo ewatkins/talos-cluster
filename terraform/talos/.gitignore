@@ -1,0 +1,3 @@
+# Local state (no secrets; every VM can be re-imported if it is lost)
+terraform.tfstate*
+*.tfplan
