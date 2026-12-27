@@ -12,14 +12,25 @@ where each node's name, IP, MAC, role and host come from.
 
 The Proxmox VMs were built by hand and imported on 2026-12-26.
 
-## Why not tofu-controller
+## Not on tofu-controller yet
 
-The other directories here are applied by tofu-controller on merge. This one
-isn't, because the controller runs on these VMs:
+The other directories here are applied by tofu-controller on merge. This one is
+meant to join them, but the controller runs on these VMs, so for now it is run
+by hand:
 
 - A bad plan could take down the cluster that has to fix it.
 - It would need rights over the Talos VMs, which the wings token deliberately
   lacks, and libvirt access to caspian, which amounts to root on the NAS.
+
+Before moving it:
+
+1. Prove an apply with a write token on one drained worker (see below).
+2. Keep `approvePlan` manual, unlike the wings, so a merge never changes or
+   restarts a node by itself.
+3. Give it its own namespace and runner account, a token limited to VMs
+   4001-4006, and its own SSH key for caspian.
+4. Move the state into the cluster, or let the `import` blocks rebuild it for
+   the Proxmox VMs. champlain's libvirt resources have to be imported too.
 
 ## Use
 

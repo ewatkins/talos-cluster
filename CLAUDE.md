@@ -50,7 +50,7 @@ talos/
 ├── clusterconfig/         # Rendered node configs, git-ignored (do not hand-edit)
 └── secrets.sops.yaml      # Encrypted Talos secrets bundle
 terraform/
-├── talos/                 # The Talos VMs themselves (Proxmox + caspian); run by hand, not tofu-controller
+├── talos/                 # The Talos VMs themselves (Proxmox + caspian); run by hand for now, see its README
 └── ...                    # Applied by tofu-controller on merge
 .taskfiles/        # Task module definitions (one per concern)
 .renovate/         # Renovate bot configuration modules

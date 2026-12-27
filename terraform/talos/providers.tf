@@ -1,4 +1,4 @@
-# Run from a workstation, not tofu-controller; README.md says why.
+# Run from a workstation for now, not tofu-controller; README.md says why.
 
 # PROXMOX_VE_API_TOKEN (terraform-talos@pve!tofu) comes from the environment.
 provider "proxmox" {
