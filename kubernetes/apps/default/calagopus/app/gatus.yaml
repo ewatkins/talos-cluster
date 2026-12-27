@@ -22,10 +22,9 @@
 # - The Paper backends use Velocity modern forwarding, so a direct login gets
 #   a Login Plugin Request on channel "velocity:player_info" before anything
 #   else. Paper rejects other client versions with "Outdated client/server",
-#   so each body carries the server's own protocol: 774 (1.21.11) for Atlas
-#   and Iridium, 777 (26.3) for Lobby and Homestead. When a server changes
-#   Minecraft version its check fails until the body is rebuilt for the new
-#   protocol number.
+#   so each body carries the server's own protocol: 777 (26.3) for all four.
+#   When a server changes Minecraft version its check fails until the body is
+#   rebuilt for the new protocol number.
 #
 # Each probe would leave one "gatus (/192.168.40.x:port) lost connection:
 # Disconnected" line in the backend's log, and an "[initial connection]
@@ -95,8 +94,8 @@ data:
       - name: iridium
         group: Minecraft
         url: tcp://192.168.50.30:25565
-        # protocol 774 (1.21.11) login → velocity:player_info
-        body: !!binary EACGBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
+        # protocol 777 (26.3) login → velocity:player_info
+        body: !!binary EACJBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
@@ -107,8 +106,8 @@ data:
       - name: atlas
         group: Minecraft
         url: tcp://192.168.50.10:25565
-        # protocol 774 (1.21.11) login → velocity:player_info
-        body: !!binary EACGBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
+        # protocol 777 (26.3) login → velocity:player_info
+        body: !!binary EACJBglsb2NhbGhvc3Rj3QIXAAVnYXR1cwAAAAAAAAAAAAAAAAAAAAA=
         interval: 1m
         conditions:
           - "[CONNECTED] == true"
