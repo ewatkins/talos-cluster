@@ -21,7 +21,7 @@ spec:
     remediation:
       retries: 3
   values:
-    providerRegex: ^(superior|huron|michigan|erie|ontario|tahoe)$
+    providerRegex: ^(superior|huron|michigan|erie|ontario|tahoe|champlain)$
     bypassDnsResolution: true
     metrics:
       enable: true

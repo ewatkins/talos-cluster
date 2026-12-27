@@ -15,6 +15,7 @@ secretsPath: secrets.sops.yaml
 # data.pve is the Proxmox host each VM is pinned to; it becomes the node's
 # topology.kubernetes.io/zone so spread rules keep replicas off a single host
 # (the rolling Proxmox upgrade reboots one host, i.e. two nodes, at a time).
+# champlain is a libvirt VM on caspian (Unraid), so its zone is caspian.
 #
 # Addressing is static and selected by MAC rather than interface name:
 # predictable names are not stable across nodes (tahoe enumerates its NIC as
@@ -35,7 +36,7 @@ nodes:
     ip: 192.168.40.13
     role: control-plane
     data: { mac: "bc:24:11:be:77:03", pve: pve03 }
-  # The workers are exactly the three iGPU nodes, with their own schematic.
+  # The three iGPU workers, with their own schematic.
   - host: erie
     ip: 192.168.40.14
     role: worker
@@ -51,3 +52,8 @@ nodes:
     role: worker
     schematicId: "@schematics/worker.yaml"
     data: { mac: "bc:24:11:be:77:06", pve: pve03 }
+  # No iGPU, so it uses the default schematic.
+  - host: champlain
+    ip: 192.168.40.17
+    role: worker
+    data: { mac: "bc:24:11:be:77:07", pve: caspian }

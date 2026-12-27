@@ -14,12 +14,12 @@ kubelet-csr-approver automatically approves `CertificateSigningRequest` resource
 
 | Setting | Value |
 | --- | --- |
-| `providerRegex` | `^(superior\|huron\|michigan\|erie\|ontario\|tahoe)$` |
+| `providerRegex` | `^(superior\|huron\|michigan\|erie\|ontario\|tahoe\|champlain)$` |
 | `bypassDnsResolution` | `true` |
 | Metrics | enabled |
 | ServiceMonitor | enabled |
 
-The `providerRegex` restricts automatic approval to CSRs whose common name matches one of the six listed hostnames — the five Great Lakes cluster nodes plus `tahoe`. Any CSR from an unrecognised hostname is denied.
+The `providerRegex` restricts automatic approval to CSRs whose common name matches one of the seven listed hostnames, which are the cluster's nodes (all named after lakes). Any CSR from an unrecognised hostname is denied.
 
 `bypassDnsResolution: true` is required because Talos node hostnames do not resolve through cluster DNS; the approver validates node identity via the node object instead.
 

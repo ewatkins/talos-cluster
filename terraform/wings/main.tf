@@ -122,7 +122,7 @@ locals {
       }
       velocity_firewall = {
         address = "192.168.50.100"
-        sources = ["170.9.242.78/32", "192.168.40.8/29", "192.168.40.16/32"]
+        sources = ["170.9.242.78/32", "192.168.40.8/29", "192.168.40.16/32", "192.168.40.17/32"]
       }
       # Velocity's logins and logouts to Loki, for the relay dashboard.
       ship_logs = true
