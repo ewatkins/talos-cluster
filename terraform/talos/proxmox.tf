@@ -55,8 +55,9 @@ resource "proxmox_virtual_environment_vm" "node" {
     type  = "x86-64-v3"
   }
 
+  # MiB. Control planes keep more for the API server and etcd.
   memory {
-    dedicated = 16384
+    dedicated = local.topf[each.key].role == "control-plane" ? 16384 : 8192
   }
 
   operating_system {
