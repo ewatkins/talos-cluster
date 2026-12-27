@@ -35,5 +35,5 @@ machine:
       imageGCHighThresholdPercent: 70
       imageGCLowThresholdPercent: 60
   nodeLabels:
-    # The Proxmox host (pve01/02/03); see data.pve in topf.yaml.
+    # The physical host (pve01/02/03 or caspian); see data.pve in topf.yaml.
     topology.kubernetes.io/zone: {{ .Node.Data.pve }}
