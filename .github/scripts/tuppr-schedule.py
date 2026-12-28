@@ -132,6 +132,8 @@ def email(upgrades, pr_url):
     """Build the HTML body. Tables and inline styles, as email clients need."""
     label = "font-size:12px;line-height:16px;color:#6b7280"
     value = "font-size:15px;line-height:22px;font-weight:600;color:#111827"
+    # Common fallback fonts draw the arrow low, so raise it to the middle of the digits.
+    arrow = '<span style="line-height:1;vertical-align:2px">→</span>'
     table = 'table role="presentation" cellpadding="0" cellspacing="0" border="0"'
     cards = []
     for u in upgrades:
@@ -155,7 +157,7 @@ def email(upgrades, pr_url):
             '<tr><td style="padding:18px 20px">'
             f'<{table} width="100%"><tr>'
             f'<td width="50%" style="vertical-align:top"><div style="{label}">Version</div>'
-            f'<div style="{value}">{escape(u["before"])} → {escape(u["after"])}</div></td>'
+            f'<div style="{value}">{escape(u["before"])} {arrow} {escape(u["after"])}</div></td>'
             f'<td width="50%" style="vertical-align:top;padding-left:18px"><div style="{label}">Window</div>'
             f'<div style="{value}">{escape(u["window"] or "None set")}</div></td>'
             "</tr></table></td></tr>"
