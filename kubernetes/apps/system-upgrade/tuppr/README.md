@@ -23,7 +23,7 @@ Both version fields are annotated with Renovate datasource comments so Renovate 
 
 ## Triggering an Upgrade
 
-Update the `spec.talos.version` or `spec.kubernetes.version` field in the appropriate spec file and commit to Git. Flux reconciles the change on the next interval (up to 1 hour) and tuppr performs a rolling upgrade node by node.
+Update the `spec.talos.version` or `spec.kubernetes.version` field in the appropriate spec file and commit to Git. Flux reconciles the change on the next interval (up to 1 hour) and tuppr performs a rolling upgrade node by node during its maintenance windows: 30 minutes from 01:35, 02:35, 03:35, 04:35 and 05:35 America/Chicago, between the hourly Postgres backups.
 
 ## Flux Dependencies
 
