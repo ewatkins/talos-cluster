@@ -24,7 +24,8 @@ SPECS = {
 }
 # PNG, because many email clients don't show SVG.
 ICON = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/{}.png"
-COLORS = {"Talos": "#f4511e", "Kubernetes": "#326ce5"}
+# Accent and panel background.
+COLORS = {"Talos": ("#d9480f", "#fff4ee"), "Kubernetes": ("#326ce5", "#eff4fe")}
 
 
 def load(directory, name):
@@ -111,41 +112,41 @@ def subject(upgrades):
 
 def email(upgrades, pr_url):
     """Build the HTML body. Tables and inline styles, as email clients need."""
-    label = "font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6b7280"
-    mono = "font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#111827"
+    label = "font-size:12px;line-height:16px;color:#6b7280"
+    mono = "font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:22px;color:#111827"
     table = 'table role="presentation" cellpadding="0" cellspacing="0" border="0"'
     cards = []
     for u in upgrades:
-        color = COLORS[u["label"]]
+        color, tint = COLORS[u["label"]]
         cards.append(
-            f'<{table} width="100%" style="max-width:520px;margin:0 auto 20px;background:#ffffff;'
-            f'border:1px solid #e5e7eb;border-top:4px solid {color};border-radius:10px;'
-            'border-collapse:separate">'
-            '<tr><td style="padding:24px 28px 0">'
+            f'<{table} width="100%" style="max-width:460px;margin:0 0 16px;background:#ffffff;'
+            'border:1px solid #dfe3e8;border-radius:12px;border-collapse:separate">'
+            '<tr><td style="padding:20px 20px 16px">'
             f'<{table}><tr>'
-            f'<td style="padding-right:12px"><img src="{u["icon"]}" alt="" height="32" style="display:block"></td>'
-            f'<td style="font-size:18px;font-weight:600;color:#111827">{u["label"]} upgrade scheduled</td>'
+            f'<td style="padding-right:10px"><img src="{u["icon"]}" alt="" height="28" style="display:block"></td>'
+            f'<td style="font-size:17px;font-weight:600;color:#111827">{u["label"]} upgrade scheduled</td>'
             "</tr></table></td></tr>"
-            '<tr><td style="padding:24px 28px">'
-            f'<div style="{label}">Starts</div>'
-            f'<div style="font-size:26px;line-height:34px;font-weight:700;color:#111827">{escape(u["headline"])}</div>'
-            f'<div style="font-size:18px;line-height:26px;font-weight:600;color:{color}">{escape(u["detail"])}</div>'
-            "</td></tr>"
-            '<tr><td style="padding:0 28px 24px">'
-            f'<{table} width="100%" style="border-top:1px solid #e5e7eb"><tr>'
-            f'<td width="50%" style="padding-top:18px;vertical-align:top"><div style="{label}">Version</div>'
-            f'<div style="{mono};padding-top:4px">{escape(u["before"])} → <b>{escape(u["after"])}</b></div></td>'
-            f'<td width="50%" style="padding-top:18px;vertical-align:top"><div style="{label}">Window</div>'
-            f'<div style="{mono};padding-top:4px">{escape(u["window"] or "None set")}</div></td>'
+            '<tr><td style="padding:0 20px">'
+            f'<{table} width="100%"><tr><td style="padding:16px 18px;background:{tint};border-radius:8px">'
+            f'<div style="font-size:22px;line-height:28px;font-weight:700;color:#111827">{escape(u["headline"])}</div>'
+            f'<div style="padding-top:4px;font-size:16px;line-height:22px;font-weight:600;color:{color}">'
+            f'{escape(u["detail"])}</div></td></tr></table></td></tr>'
+            '<tr><td style="padding:18px 20px">'
+            f'<{table} width="100%"><tr>'
+            f'<td width="50%" style="vertical-align:top"><div style="{label}">Version</div>'
+            f'<div style="{mono}">{escape(u["before"])} → <b>{escape(u["after"])}</b></div></td>'
+            f'<td width="50%" style="vertical-align:top;padding-left:18px"><div style="{label}">Window</div>'
+            f'<div style="{mono}">{escape(u["window"] or "None set")}</div></td>'
             "</tr></table></td></tr>"
-            '<tr><td style="padding:0 28px 28px">'
-            f'<a href="{escape(pr_url)}" style="display:inline-block;padding:10px 18px;background:{color};'
-            'border-radius:6px;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none">'
+            '<tr><td style="padding:0 20px 20px">'
+            f'<a href="{escape(pr_url)}" style="display:block;padding:11px 16px;background:{color};border-radius:8px;'
+            'color:#ffffff;font-size:14px;line-height:18px;font-weight:600;text-align:center;text-decoration:none">'
             "View pull request</a></td></tr></table>"
         )
     return (
-        '<div style="background:#f3f4f6;padding:28px 12px 8px;'
-        'font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">' + "".join(cards) + "</div>\n"
+        '<div style="padding:8px 0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">'
+        + "".join(cards)
+        + "</div>\n"
     )
 
 
