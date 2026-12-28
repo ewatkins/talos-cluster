@@ -42,7 +42,7 @@ jobs:
           if [[ -s comment.md ]]; then
             # The mention makes GitHub email the owner, which it doesn't do for
             # the bot's other comments.
-            printf '\n@%s\n' "$OWNER" >> comment.md
+            printf '\n🔔 @%s\n' "$OWNER" >> comment.md
             echo "has-comment=true" >> "$GITHUB_OUTPUT"
           fi
 

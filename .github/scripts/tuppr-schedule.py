@@ -20,10 +20,10 @@ SPECS = {
     "talosupgrade.yaml": ("Talos", "talos"),
     "kubernetesupgrade.yaml": ("Kubernetes", "kubernetes"),
 }
+ICONS = {"Talos": "🐧", "Kubernetes": "☸️"}
 NOTES = {
-    "Talos": "Nodes upgrade one at a time. If the window closes, the current node "
-    "finishes and the rest wait for the next window.",
-    "Kubernetes": "Once started, it runs to completion, even past the end of the window.",
+    "Talos": "One node at a time. Nodes not started when the window closes wait for the next one",
+    "Kubernetes": "Runs to completion, even past the end of the window",
 }
 
 
@@ -70,25 +70,27 @@ def main(old_dir, new_dir, merged_at):
             continue
         windows = (new["spec"].get("maintenance") or {}).get("windows") or []
         if not windows:
-            when = "Starts **as soon as Flux applies it**: no maintenance window is set."
+            alert, headline = "WARNING", "Starts as soon as Flux applies it"
+            window = "None set"
         else:
             start, end, is_open = next_window(windows, now)
+            window = f"{start:%H:%M}–{end:%H:%M %Z}"
             if is_open:
-                when = (
-                    f"A maintenance window is open until **{end:%H:%M %Z}**, so it can start "
-                    "**as soon as Flux applies it**, otherwise in the next window."
-                )
+                alert = "WARNING"
+                headline = "The window is open now, so it can start as soon as Flux applies it"
             else:
-                when = (
-                    f"Scheduled for **{start:%A, %B} {start.day} at {start:%H:%M %Z}** "
-                    f"(window closes {end:%H:%M})."
-                )
-        sections.append(f"### {label} `{before}` → `{after}`\n\n{when}\n\n{NOTES[label]}")
-    if sections:
+                alert = "IMPORTANT"
+                headline = f"Starts {start:%A, %B} {start.day} at {start:%H:%M %Z}"
         sections.append(
-            "<sub>Earliest start, worked out at merge time. Failing health checks or "
-            "another running upgrade can delay it.</sub>"
+            f"## {ICONS[label]} {label} upgrade scheduled\n\n"
+            f"> [!{alert}]\n> **{headline}**\n\n"
+            "| | |\n| --- | --- |\n"
+            f"| 📦 **Version** | `{before}` → `{after}` |\n"
+            f"| 🕓 **Window** | {window} |\n"
+            f"| 🔄 **Rollout** | {NOTES[label]} |\n"
+            "| 🩺 **May be delayed by** | Failing health checks or another running upgrade |"
         )
+    if sections:
         print("\n\n".join(sections))
 
 
