@@ -131,7 +131,7 @@ def subject(upgrades):
 def email(upgrades, pr_url):
     """Build the HTML body. Tables and inline styles, as email clients need."""
     label = "font-size:12px;line-height:16px;color:#6b7280"
-    mono = "font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:22px;color:#111827"
+    value = "font-size:15px;line-height:22px;font-weight:600;color:#111827"
     table = 'table role="presentation" cellpadding="0" cellspacing="0" border="0"'
     cards = []
     for u in upgrades:
@@ -155,9 +155,9 @@ def email(upgrades, pr_url):
             '<tr><td style="padding:18px 20px">'
             f'<{table} width="100%"><tr>'
             f'<td width="50%" style="vertical-align:top"><div style="{label}">Version</div>'
-            f'<div style="{mono}">{escape(u["before"])} → <b>{escape(u["after"])}</b></div></td>'
+            f'<div style="{value}">{escape(u["before"])} → {escape(u["after"])}</div></td>'
             f'<td width="50%" style="vertical-align:top;padding-left:18px"><div style="{label}">Window</div>'
-            f'<div style="{mono}">{escape(u["window"] or "None set")}</div></td>'
+            f'<div style="{value}">{escape(u["window"] or "None set")}</div></td>'
             "</tr></table></td></tr>"
             '<tr><td style="padding:0 20px 20px">'
             f'<a href="{escape(pr_url)}" style="display:block;padding:11px 16px;background:{color};border-radius:8px;'
