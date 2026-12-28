@@ -106,7 +106,7 @@ def comment(upgrades):
         window = f"`{u['window']}`" if u["window"] else "None set"
         sections.append(
             f'## <img src="{u["icon"]}" alt="" height="24" align="top"> '
-            f"{u['label']} upgrade scheduled\n\n"
+            f"{u['label']} Upgrade Scheduled\n\n"
             "| | |\n| --- | --- |\n"
             f"| 📦 **Version** | `{u['before']}` → `{u['after']}` |\n"
             f"| 🚀 **Starts** | {starts} |\n"
@@ -139,7 +139,7 @@ def email(upgrades, pr_url):
             '<tr><td style="padding:20px 20px 16px">'
             f'<{table}><tr>'
             f'<td style="padding-right:10px"><img src="{u["icon"]}" alt="" height="28" style="display:block"></td>'
-            f'<td style="font-size:17px;font-weight:600;color:#111827">{u["label"]} upgrade scheduled</td>'
+            f'<td style="font-size:17px;font-weight:600;color:#111827">{u["label"]} Upgrade Scheduled</td>'
             "</tr></table></td></tr>"
             '<tr><td style="padding:0 20px">'
             f'<{table} width="100%"><tr><td style="padding:16px 18px;background:{tint};border-radius:8px">'
@@ -167,7 +167,7 @@ def email(upgrades, pr_url):
 
 def email_text(upgrades, pr_url):
     blocks = [
-        f"{u['label']} upgrade scheduled\n\n"
+        f"{u['label']} Upgrade Scheduled\n\n"
         f"Version: {u['before']} → {u['after']}\n"
         f"Starts:  {u['starts']}\n"
         f"Window:  {u['window'] or 'None set'}\n"
