@@ -20,7 +20,11 @@ SPECS = {
     "talosupgrade.yaml": ("Talos", "talos"),
     "kubernetesupgrade.yaml": ("Kubernetes", "kubernetes"),
 }
-ICONS = {"Talos": "🐧", "Kubernetes": "☸️"}
+# PNG, because many email clients don't show SVG.
+ICON = (
+    '<img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/{}.png" '
+    'alt="" height="24" align="top">'
+)
 
 
 def load(directory, name):
@@ -75,7 +79,7 @@ def main(old_dir, new_dir, merged_at):
             else:
                 starts = f"`{start:%A, %B} {start.day} at {start:%H:%M %Z}`"
         sections.append(
-            f"## {ICONS[label]} {label} upgrade scheduled\n\n"
+            f"## {ICON.format(key)} {label} upgrade scheduled\n\n"
             "| | |\n| --- | --- |\n"
             f"| 📦 **Version** | `{before}` → `{after}` |\n"
             f"| 🚀 **Starts** | {starts} |\n"
