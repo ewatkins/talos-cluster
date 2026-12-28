@@ -140,7 +140,7 @@ def email(upgrades, pr_url):
         color, tint = COLORS[u["label"]]
         cards.append(
             # overflow:hidden clips the colored strip to the rounded corners.
-            '<div style="max-width:460px;margin:0 0 16px;background:#ffffff;border:1px solid #dfe3e8;'
+            '<div style="max-width:640px;margin:0 0 16px;background:#ffffff;border:1px solid #dfe3e8;'
             'border-radius:12px;overflow:hidden">'
             f'<{table} width="100%">'
             f'<tr><td height="6" style="height:6px;font-size:0;line-height:0;background:{color}">&nbsp;</td></tr>'
