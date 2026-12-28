@@ -21,10 +21,6 @@ SPECS = {
     "kubernetesupgrade.yaml": ("Kubernetes", "kubernetes"),
 }
 ICONS = {"Talos": "🐧", "Kubernetes": "☸️"}
-NOTES = {
-    "Talos": "One node at a time. Nodes not started when the window closes wait for the next one",
-    "Kubernetes": "Runs to completion, even past the end of the window",
-}
 
 
 def load(directory, name):
@@ -70,25 +66,20 @@ def main(old_dir, new_dir, merged_at):
             continue
         windows = (new["spec"].get("maintenance") or {}).get("windows") or []
         if not windows:
-            alert, headline = "WARNING", "Starts as soon as Flux applies it"
-            window = "None set"
+            starts, window = "As soon as Flux applies it", "None set"
         else:
             start, end, is_open = next_window(windows, now)
-            window = f"{start:%H:%M}–{end:%H:%M %Z}"
+            window = f"`{start:%H:%M}–{end:%H:%M %Z}`"
             if is_open:
-                alert = "WARNING"
-                headline = "The window is open now, so it can start as soon as Flux applies it"
+                starts = "As soon as Flux applies it (the window is open now)"
             else:
-                alert = "IMPORTANT"
-                headline = f"Starts {start:%A, %B} {start.day} at {start:%H:%M %Z}"
+                starts = f"`{start:%A, %B} {start.day} at {start:%H:%M %Z}`"
         sections.append(
             f"## {ICONS[label]} {label} upgrade scheduled\n\n"
-            f"> [!{alert}]\n> **{headline}**\n\n"
             "| | |\n| --- | --- |\n"
             f"| 📦 **Version** | `{before}` → `{after}` |\n"
-            f"| 🕓 **Window** | {window} |\n"
-            f"| 🔄 **Rollout** | {NOTES[label]} |\n"
-            "| 🩺 **May be delayed by** | Failing health checks or another running upgrade |"
+            f"| 🚀 **Starts** | {starts} |\n"
+            f"| 🕓 **Window** | {window} |"
         )
     if sections:
         print("\n\n".join(sections))
