@@ -61,6 +61,18 @@ def next_window(windows, now):
     return min(upcoming, key=lambda w: w[0])
 
 
+def clock(moment):
+    return f"{moment:%I:%M %p}".lstrip("0")
+
+
+def time_range(start, end):
+    """Format a window, giving AM or PM once when both ends share it."""
+    first = clock(start)
+    if f"{start:%p}" == f"{end:%p}":
+        first = first.split()[0]
+    return f"{first}–{clock(end)} {end:%Z}"
+
+
 def find_upgrades(old_dir, new_dir, now):
     upgrades = []
     for name, (label, key) in SPECS.items():
@@ -75,13 +87,13 @@ def find_upgrades(old_dir, new_dir, now):
             upgrade |= {"headline": "As soon as Flux applies it", "detail": "No maintenance window is set"}
         else:
             start, end, is_open = next_window(windows, now)
-            at = f"{start:%A, %B} {start.day} at {start:%H:%M %Z}"
+            at = f"{start:%A, %B} {start.day} at {clock(start)} {start:%Z}"
             upgrade |= {
                 "at": None if is_open else at,
                 "starts": "As soon as Flux applies it (the window is open now)" if is_open else at,
-                "window": f"{start:%H:%M}–{end:%H:%M %Z}",
+                "window": time_range(start, end),
                 "headline": "As soon as Flux applies it" if is_open else f"{start:%A, %B} {start.day}",
-                "detail": "The window is open now" if is_open else f"{start:%H:%M %Z}",
+                "detail": "The window is open now" if is_open else f"{clock(start)} {start:%Z}",
             }
         upgrades.append(upgrade)
     return upgrades
