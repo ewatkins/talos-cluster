@@ -4,8 +4,8 @@
 Usage: tuppr-schedule.py OLD_DIR NEW_DIR MERGED_AT PR_URL OUT_DIR
 
 OLD_DIR and NEW_DIR hold the tuppr upgrade manifests before and after the
-merge. Writes comment.md, subject.txt and email.html to OUT_DIR, or nothing
-when no Talos or Kubernetes version changed.
+merge. Writes comment.md, subject.txt, email.html and email.txt to OUT_DIR, or
+nothing when no Talos or Kubernetes version changed.
 """
 
 import re
@@ -24,6 +24,7 @@ SPECS = {
 }
 # PNG, because many email clients don't show SVG.
 ICON = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/{}.png"
+COLORS = {"Talos": "#f4511e", "Kubernetes": "#326ce5"}
 
 
 def load(directory, name):
@@ -70,6 +71,7 @@ def find_upgrades(old_dir, new_dir, now):
         windows = (new["spec"].get("maintenance") or {}).get("windows") or []
         if not windows:
             upgrade |= {"at": None, "starts": "As soon as Flux applies it", "window": None}
+            upgrade |= {"headline": "As soon as Flux applies it", "detail": "No maintenance window is set"}
         else:
             start, end, is_open = next_window(windows, now)
             at = f"{start:%A, %B} {start.day} at {start:%H:%M %Z}"
@@ -77,6 +79,8 @@ def find_upgrades(old_dir, new_dir, now):
                 "at": None if is_open else at,
                 "starts": "As soon as Flux applies it (the window is open now)" if is_open else at,
                 "window": f"{start:%H:%M}–{end:%H:%M %Z}",
+                "headline": "As soon as Flux applies it" if is_open else f"{start:%A, %B} {start.day}",
+                "detail": "The window is open now" if is_open else f"{start:%H:%M %Z}",
             }
         upgrades.append(upgrade)
     return upgrades
@@ -106,31 +110,54 @@ def subject(upgrades):
 
 
 def email(upgrades, pr_url):
-    cell = "padding:6px 16px 6px 0;font-size:14px;vertical-align:top"
-    mono = f"{cell};font-family:ui-monospace,Menlo,Consolas,monospace"
-    parts = []
+    """Build the HTML body. Tables and inline styles, as email clients need."""
+    label = "font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6b7280"
+    mono = "font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#111827"
+    table = 'table role="presentation" cellpadding="0" cellspacing="0" border="0"'
+    cards = []
     for u in upgrades:
-        rows = [
-            ("📦", "Version", f"{u['before']} → {u['after']}"),
-            ("🚀", "Starts", u["starts"]),
-            ("🕓", "Window", u["window"] or "None set"),
-        ]
-        parts.append(
-            f'<h2 style="font-size:20px;margin:0 0 12px"><img src="{u["icon"]}" alt="" height="24" '
-            f'style="vertical-align:middle;margin-right:8px">{u["label"]} upgrade scheduled</h2>'
-            '<table role="presentation" style="border-collapse:collapse;margin:0 0 24px">'
-            + "".join(
-                f'<tr><td style="{cell}">{icon} <b>{name}</b></td>'
-                f'<td style="{mono}">{escape(value)}</td></tr>'
-                for icon, name, value in rows
-            )
-            + "</table>"
+        color = COLORS[u["label"]]
+        cards.append(
+            f'<{table} width="100%" style="max-width:520px;margin:0 auto 20px;background:#ffffff;'
+            f'border:1px solid #e5e7eb;border-top:4px solid {color};border-radius:10px;'
+            'border-collapse:separate">'
+            '<tr><td style="padding:24px 28px 0">'
+            f'<{table}><tr>'
+            f'<td style="padding-right:12px"><img src="{u["icon"]}" alt="" height="32" style="display:block"></td>'
+            f'<td style="font-size:18px;font-weight:600;color:#111827">{u["label"]} upgrade scheduled</td>'
+            "</tr></table></td></tr>"
+            '<tr><td style="padding:24px 28px">'
+            f'<div style="{label}">Starts</div>'
+            f'<div style="font-size:26px;line-height:34px;font-weight:700;color:#111827">{escape(u["headline"])}</div>'
+            f'<div style="font-size:18px;line-height:26px;font-weight:600;color:{color}">{escape(u["detail"])}</div>'
+            "</td></tr>"
+            '<tr><td style="padding:0 28px 24px">'
+            f'<{table} width="100%" style="border-top:1px solid #e5e7eb"><tr>'
+            f'<td width="50%" style="padding-top:18px;vertical-align:top"><div style="{label}">Version</div>'
+            f'<div style="{mono};padding-top:4px">{escape(u["before"])} → <b>{escape(u["after"])}</b></div></td>'
+            f'<td width="50%" style="padding-top:18px;vertical-align:top"><div style="{label}">Window</div>'
+            f'<div style="{mono};padding-top:4px">{escape(u["window"] or "None set")}</div></td>'
+            "</tr></table></td></tr>"
+            '<tr><td style="padding:0 28px 28px">'
+            f'<a href="{escape(pr_url)}" style="display:inline-block;padding:10px 18px;background:{color};'
+            'border-radius:6px;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none">'
+            "View pull request</a></td></tr></table>"
         )
     return (
-        '<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-        + "".join(parts)
-        + f'<p style="font-size:14px"><a href="{escape(pr_url)}">View the pull request</a></p></div>\n'
+        '<div style="background:#f3f4f6;padding:28px 12px 8px;'
+        'font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">' + "".join(cards) + "</div>\n"
     )
+
+
+def email_text(upgrades, pr_url):
+    blocks = [
+        f"{u['label']} upgrade scheduled\n\n"
+        f"Version: {u['before']} → {u['after']}\n"
+        f"Starts:  {u['starts']}\n"
+        f"Window:  {u['window'] or 'None set'}\n"
+        for u in upgrades
+    ]
+    return "\n".join([*blocks, f"Pull request: {pr_url}\n"])
 
 
 def main(old_dir, new_dir, merged_at, pr_url, out_dir):
@@ -141,6 +168,7 @@ def main(old_dir, new_dir, merged_at, pr_url, out_dir):
         (out / "comment.md").write_text(comment(upgrades))
         (out / "subject.txt").write_text(subject(upgrades))
         (out / "email.html").write_text(email(upgrades, pr_url))
+        (out / "email.txt").write_text(email_text(upgrades, pr_url))
 
 
 if __name__ == "__main__":

@@ -67,4 +67,4 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_FROM: Butler Hobbes <butler-hobbes@ewatkins.dev>
           MAIL_TO: ${{ secrets.MAIL_TO }}
-        run: python3 .github/scripts/send-email.py subject.txt email.html
+        run: python3 .github/scripts/send-email.py subject.txt email.txt email.html
