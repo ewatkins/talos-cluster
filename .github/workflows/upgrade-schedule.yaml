@@ -31,6 +31,7 @@ jobs:
         env:
           DIR: kubernetes/apps/system-upgrade/tuppr/upgrades
           MERGED_AT: ${{ github.event.pull_request.merged_at }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           mkdir "$RUNNER_TEMP/old"
           git archive HEAD^ "$DIR" | tar -x -C "$RUNNER_TEMP/old"
@@ -38,7 +39,12 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet croniter==6.0.0 PyYAML==6.0.3
           "$RUNNER_TEMP/venv/bin/python" .github/scripts/tuppr-schedule.py \
             "$RUNNER_TEMP/old/$DIR" "$DIR" "$MERGED_AT" > comment.md
-          if [[ -s comment.md ]]; then echo "has-comment=true" >> "$GITHUB_OUTPUT"; fi
+          if [[ -s comment.md ]]; then
+            # The mention makes GitHub email the owner, which it doesn't do for
+            # the bot's other comments.
+            printf '\n@%s\n' "$OWNER" >> comment.md
+            echo "has-comment=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - if: ${{ steps.schedule.outputs.has-comment == 'true' }}
         name: Generate Token
