@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-# Comments on a merged Talos or Kubernetes upgrade PR with the time tuppr will
-# start it, from the maintenance windows in the merged manifests.
+# Comments on a merged Talos or Kubernetes upgrade PR, and sends an email, with
+# the time tuppr will start it, from the maintenance windows in the merged manifests.
 name: Upgrade Schedule
 
 on:
@@ -31,20 +31,15 @@ jobs:
         env:
           DIR: kubernetes/apps/system-upgrade/tuppr/upgrades
           MERGED_AT: ${{ github.event.pull_request.merged_at }}
-          OWNER: ${{ github.repository_owner }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
           mkdir "$RUNNER_TEMP/old"
           git archive HEAD^ "$DIR" | tar -x -C "$RUNNER_TEMP/old"
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet croniter==6.0.0 PyYAML==6.0.3
           "$RUNNER_TEMP/venv/bin/python" .github/scripts/tuppr-schedule.py \
-            "$RUNNER_TEMP/old/$DIR" "$DIR" "$MERGED_AT" > comment.md
-          if [[ -s comment.md ]]; then
-            # The mention makes GitHub email the owner, which it doesn't do for
-            # the bot's other comments.
-            printf '\n🔔 @%s\n' "$OWNER" >> comment.md
-            echo "has-comment=true" >> "$GITHUB_OUTPUT"
-          fi
+            "$RUNNER_TEMP/old/$DIR" "$DIR" "$MERGED_AT" "$PR_URL" .
+          if [[ -s comment.md ]]; then echo "has-comment=true" >> "$GITHUB_OUTPUT"; fi
 
       - if: ${{ steps.schedule.outputs.has-comment == 'true' }}
         name: Generate Token
@@ -61,3 +56,15 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           header: ${{ github.event.pull_request.number }}/upgrade-schedule
           path: comment.md
+
+      # Sent directly rather than through a mention, so it comes from our own
+      # address. The recipient is a secret because this repo is public.
+      - if: ${{ !cancelled() && steps.schedule.outputs.has-comment == 'true' }}
+        name: Send Email
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: butler-hobbes <butler-hobbes@ewatkins.dev>
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python3 .github/scripts/send-email.py subject.txt email.html
