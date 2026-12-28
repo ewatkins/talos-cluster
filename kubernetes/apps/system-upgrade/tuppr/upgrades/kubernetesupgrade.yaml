@@ -5,11 +5,12 @@ kind: KubernetesUpgrade
 metadata:
   name: kubernetes
 spec:
-  # Clear of the hourly Postgres backups at :15 and :30.
+  # After the Talos window (03:35-04:05), and clear of the hourly Postgres
+  # backups at :15 and :30. Once started, an upgrade runs to completion.
   maintenance:
     windows:
-      - start: "35 1-5 * * *"
-        duration: 30m
+      - start: "35 4 * * *"
+        duration: 25m
         timezone: America/Chicago
   kubernetes:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet

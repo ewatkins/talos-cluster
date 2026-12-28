@@ -5,11 +5,12 @@ kind: TalosUpgrade
 metadata:
   name: talos
 spec:
-  # Clear of the hourly Postgres backups at :15 and :30. tuppr checks the
-  # window before each node, so a long rollout resumes in the next one.
+  # Clear of the hourly Postgres backups at :15 and :30, and before the
+  # Kubernetes window at 04:35. tuppr checks the window before each node, so
+  # nodes not started by 04:05 wait for the next night.
   maintenance:
     windows:
-      - start: "35 1-5 * * *"
+      - start: "35 3 * * *"
         duration: 30m
         timezone: America/Chicago
   talos:
