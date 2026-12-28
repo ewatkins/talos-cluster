@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Comments on a merged Talos or Kubernetes upgrade PR with the time tuppr will
+# start it, from the maintenance windows in the merged manifests.
+name: Upgrade Schedule
+
+on:
+  pull_request:
+    branches: ["main"]
+    types: ["closed"]
+    paths: ["kubernetes/apps/system-upgrade/tuppr/upgrades/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  comment:
+    if: ${{ github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository }}
+    name: Upgrade Schedule - Comment
+    runs-on: ubuntu-latest
+    steps:
+      # The merge commit and its parent, to compare versions before and after.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 2
+
+      - name: Work Out Start Time
+        id: schedule
+        env:
+          DIR: kubernetes/apps/system-upgrade/tuppr/upgrades
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: |
+          mkdir "$RUNNER_TEMP/old"
+          git archive HEAD^ "$DIR" | tar -x -C "$RUNNER_TEMP/old"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet croniter==6.0.0 PyYAML==6.0.3
+          "$RUNNER_TEMP/venv/bin/python" .github/scripts/tuppr-schedule.py \
+            "$RUNNER_TEMP/old/$DIR" "$DIR" "$MERGED_AT" > comment.md
+          if [[ -s comment.md ]]; then echo "has-comment=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: ${{ steps.schedule.outputs.has-comment == 'true' }}
+        name: Generate Token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - if: ${{ steps.schedule.outputs.has-comment == 'true' }}
+        name: Add Comment
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
+        with:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          header: ${{ github.event.pull_request.number }}/upgrade-schedule
+          path: comment.md
