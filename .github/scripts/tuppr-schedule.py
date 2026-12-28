@@ -65,6 +65,11 @@ def clock(moment):
     return f"{moment:%I:%M %p}".lstrip("0")
 
 
+def ordinal(day):
+    suffix = "th" if 11 <= day <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(day % 10, "th")
+    return f"{day}{suffix}"
+
+
 def time_range(start, end):
     """Format a window, giving AM or PM once when both ends share it."""
     first = clock(start)
@@ -84,6 +89,7 @@ def find_upgrades(old_dir, new_dir, now):
         windows = (new["spec"].get("maintenance") or {}).get("windows") or []
         if not windows:
             upgrade |= {"at": None, "starts": "As soon as Flux applies it", "window": None}
+            upgrade |= {"short": "As soon as Flux applies it"}
             upgrade |= {"headline": "As soon as Flux applies it", "detail": "No maintenance window is set"}
         else:
             start, end, is_open = next_window(windows, now)
@@ -91,6 +97,9 @@ def find_upgrades(old_dir, new_dir, now):
             upgrade |= {
                 "at": None if is_open else at,
                 "starts": "As soon as Flux applies it (the window is open now)" if is_open else at,
+                "short": "As soon as Flux applies it"
+                if is_open
+                else f"{start:%A, %B} {ordinal(start.day)} @ {clock(start)}",
                 "window": time_range(start, end),
                 "headline": "As soon as Flux applies it" if is_open else f"{start:%A, %B} {start.day}",
                 "detail": "The window is open now" if is_open else f"{clock(start)} {start:%Z}",
@@ -116,10 +125,7 @@ def comment(upgrades):
 
 
 def subject(upgrades):
-    return "; ".join(
-        f"{u['label']} {u['after']} upgrade: {u['at'] or 'as soon as Flux applies it'}"
-        for u in upgrades
-    )
+    return "; ".join(f"{u['label']} {u['after']}: {u['short']}" for u in upgrades)
 
 
 def email(upgrades, pr_url):
