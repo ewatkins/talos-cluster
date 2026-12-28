@@ -131,8 +131,11 @@ def email(upgrades, pr_url):
     for u in upgrades:
         color, tint = COLORS[u["label"]]
         cards.append(
-            f'<{table} width="100%" style="max-width:460px;margin:0 0 16px;background:#ffffff;'
-            'border:1px solid #dfe3e8;border-radius:12px;border-collapse:separate">'
+            # overflow:hidden clips the colored strip to the rounded corners.
+            '<div style="max-width:460px;margin:0 0 16px;background:#ffffff;border:1px solid #dfe3e8;'
+            'border-radius:12px;overflow:hidden">'
+            f'<{table} width="100%">'
+            f'<tr><td height="6" style="height:6px;font-size:0;line-height:0;background:{color}">&nbsp;</td></tr>'
             '<tr><td style="padding:20px 20px 16px">'
             f'<{table}><tr>'
             f'<td style="padding-right:10px"><img src="{u["icon"]}" alt="" height="28" style="display:block"></td>'
@@ -153,7 +156,7 @@ def email(upgrades, pr_url):
             '<tr><td style="padding:0 20px 20px">'
             f'<a href="{escape(pr_url)}" style="display:block;padding:11px 16px;background:{color};border-radius:8px;'
             'color:#ffffff;font-size:14px;line-height:18px;font-weight:600;text-align:center;text-decoration:none">'
-            "View pull request</a></td></tr></table>"
+            "View pull request</a></td></tr></table></div>"
         )
     return (
         '<div style="padding:8px 0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">'
