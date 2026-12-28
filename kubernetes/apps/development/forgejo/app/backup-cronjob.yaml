@@ -47,6 +47,9 @@ spec:
                   set -eu
                   # First run: create the repository.
                   restic cat config >/dev/null 2>&1 || restic init
+                  # A run killed mid-prune (node drain, deadline) leaves a lock that
+                  # fails every later run. This only removes stale locks.
+                  restic unlock
                   restic backup /data --host forgejo --tag forgejo --exclude-caches
                   restic forget --host forgejo --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
                   restic check
