@@ -125,7 +125,7 @@ def comment(upgrades):
 
 
 def subject(upgrades):
-    return "; ".join(f"{u['label']} {u['after']}: {u['short']}" for u in upgrades)
+    return "[Upgrade] " + "; ".join(f"{u['label']} {u['after']}: {u['short']}" for u in upgrades)
 
 
 def email(upgrades, pr_url):
