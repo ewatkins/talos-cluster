@@ -5,6 +5,12 @@ kind: KubernetesUpgrade
 metadata:
   name: kubernetes
 spec:
+  # Clear of the hourly Postgres backups at :15 and :30.
+  maintenance:
+    windows:
+      - start: "35 1-5 * * *"
+        duration: 30m
+        timezone: America/Chicago
   kubernetes:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
     version: v1.37.4

@@ -5,6 +5,13 @@ kind: TalosUpgrade
 metadata:
   name: talos
 spec:
+  # Clear of the hourly Postgres backups at :15 and :30. tuppr checks the
+  # window before each node, so a long rollout resumes in the next one.
+  maintenance:
+    windows:
+      - start: "35 1-5 * * *"
+        duration: 30m
+        timezone: America/Chicago
   talos:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/installer-base
     version: v1.15.0
