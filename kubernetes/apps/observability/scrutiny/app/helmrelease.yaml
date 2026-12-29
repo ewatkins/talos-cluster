@@ -43,7 +43,7 @@ spec:
               # UnmarshalJSON that accepts bool and object, so NVMe (PVE) and
               # SATA (NAS) both register.
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-omnibus@sha256:d22b79417a1f0bcbee8cc291c5e58ed2381e2407753d66ca7d46ed47339ab739
+              tag: 2.5.0-omnibus@sha256:707a58ef53fd2a2967734086df90af1a93c8bab4965682618169ba06266ed57c
             env:
               TZ: America/Chicago
             probes:
