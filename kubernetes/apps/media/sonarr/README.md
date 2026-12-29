@@ -11,7 +11,8 @@ Sonarr manages the TV series collection. It monitors configured indexers (via Pr
 | Port | `80` | HTTP |
 | Instance name | `Sonarr` | |
 | Theme | `dark` | |
-| Auth method | `External` | Authentication handled upstream; disabled for local addresses |
+| Auth method | `Oidc` | Keycloak client `sonarr`, redirect `https://sonarr.ewatkins.dev/signin-oidc`; required for local addresses too. Only the identity in `OIDC_USER_IDENTIFIER` can sign in |
+| Trusted networks | `10.69.0.0/16` | Pod CIDR, so Envoy's `X-Forwarded-Proto` is used for the OIDC redirect URI |
 | Update branch | `develop` | |
 | DB logging | Disabled | |
 | Timezone | `America/Chicago` | |
@@ -19,6 +20,13 @@ Sonarr manages the TV series collection. It monitors configured indexers (via Pr
 | Media library | NFS `storage.ewatkins.dev:/mnt/user/arrdata` | Mounted at `/mnt/arrdata`; shared with all *arr apps |
 | Run as user/group | `99:100` | |
 | Memory limit | `1Gi` | |
+
+## Secrets
+
+| Secret | Source | Contents |
+| --- | --- | --- |
+| `sonarr-secret` | Bitwarden Secrets Manager | `OIDC_CLIENT_SECRET`, `OIDC_USER_IDENTIFIER` (verified email or Keycloak user ID) |
+| `sonarr-db-secret` | crunchy-postgres ClusterSecretStore | PostgreSQL connection |
 
 ## Links
 

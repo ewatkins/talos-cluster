@@ -33,11 +33,18 @@ spec:
             env:
               SONARR__APP__INSTANCENAME: Sonarr
               SONARR__APP__THEME: dark
-              SONARR__AUTH__METHOD: External
-              SONARR__AUTH__REQUIRED: DisabledForLocalAddresses
+              # Keycloak login. The client secret and the one identity allowed in
+              # come from sonarr-secret (Bitwarden). API keys keep working.
+              SONARR__AUTH__METHOD: Oidc
+              SONARR__AUTH__REQUIRED: Enabled
+              SONARR__AUTH__OIDCAUTHORITY: https://keycloak.ewatkins.dev/realms/master
+              SONARR__AUTH__OIDCCLIENTID: sonarr
               SONARR__LOG__DBENABLED: "False"
               SONARR__LOG__LEVEL: info
               SONARR__SERVER__PORT: &port 80
+              # Trust X-Forwarded-Proto from Envoy (pod CIDR); without it the OIDC
+              # redirect URI is built as http:// and Keycloak refuses it
+              SONARR__SERVER__TRUSTEDNETWORKS: 10.69.0.0/16
               SONARR__UPDATE__BRANCH: develop
               TZ: America/Chicago
               # Host/port/user/password come from sonarr-db-secret (Crunchy PG17).
@@ -46,6 +53,8 @@ spec:
             envFrom:
               - secretRef:
                   name: sonarr-db-secret
+              - secretRef:
+                  name: sonarr-secret
             probes:
               liveness: &probes
                 enabled: true
