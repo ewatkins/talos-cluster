@@ -41,6 +41,9 @@ spec:
               DYNACONF_AUTH__OIDC_ISSUER: https://keycloak.ewatkins.dev/realms/master
               DYNACONF_AUTH__OIDC_CLIENT_ID: bazarr
               DYNACONF_AUTH__OIDC_REDIRECT_URI: https://bazarr.ewatkins.dev/auth/oidc/callback
+              # Keycloak also grants its default scopes (profile, email); without this
+              # oauthlib rejects a token whose scope differs from the one requested
+              OAUTHLIB_RELAX_TOKEN_SCOPE: "1"
             envFrom:
               - secretRef:
                   name: bazarr-db-secret
