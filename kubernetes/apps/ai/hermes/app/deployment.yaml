@@ -25,6 +25,25 @@ spec:
         fsGroup: 10000
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # s6-overlay needs /run owned by the runtime UID and not world-writable.
+        # An emptyDir root is always root-owned (fsGroup only sets the group),
+        # so create an owned subdirectory and mount that at /run instead.
+        - name: init-run
+          image: docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
+          command: ["/bin/sh", "-c", "mkdir -p /run-volume/run && chmod u=rwx,go=rx,g-s /run-volume/run"]
+          volumeMounts:
+            - name: run
+              mountPath: /run-volume
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       containers:
         - name: hermes
           # Stateless image; /opt/data holds all Hermes state (~/.hermes).
@@ -51,10 +70,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /opt/data
-            # s6-overlay refuses to start as a non-root user unless /run is
-            # writable by that user.
             - name: run
               mountPath: /run
+              subPath: run
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
