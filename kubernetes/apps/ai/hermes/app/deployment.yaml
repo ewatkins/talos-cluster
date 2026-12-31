@@ -51,6 +51,10 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /opt/data
+            # s6-overlay refuses to start as a non-root user unless /run is
+            # writable by that user.
+            - name: run
+              mountPath: /run
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
@@ -61,6 +65,8 @@ spec:
             limits:
               memory: 2Gi
       volumes:
+        - name: run
+          emptyDir: {}
         - name: data
           persistentVolumeClaim:
             claimName: hermes-data
