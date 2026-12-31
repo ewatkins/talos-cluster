@@ -1,0 +1,12 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+  # Local storage: Hermes keeps SQLite state.db here; NFS is a poor fit.
+  storageClassName: openebs-hostpath

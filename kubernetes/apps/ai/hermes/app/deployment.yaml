@@ -1,0 +1,66 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: &app hermes
+spec:
+  replicas: 0
+  # SQLite state on the PVC; the docs forbid two gateways on one data dir.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: *app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: *app
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # The image's hermes user is UID/GID 10000.
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 10000
+        fsGroup: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hermes
+          # Stateless image; /opt/data holds all Hermes state (~/.hermes).
+          image: docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
+          # The image entrypoint runs s6 /init, which supervises the gateway.
+          args: ["gateway", "run"]
+          env:
+            # Stable XDG dirs on the PVC so the opencode-console CLI, its
+            # credential.json and the config/plugin paths all agree.
+            - name: XDG_DATA_HOME
+              value: /opt/data/xdg/share
+            - name: XDG_CACHE_HOME
+              value: /opt/data/xdg/cache
+            - name: DISCORD_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-secret
+                  key: DISCORD_BOT_TOKEN
+            - name: DISCORD_ALLOWED_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-secret
+                  key: DISCORD_ALLOWED_USERS
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-data
