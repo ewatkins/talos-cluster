@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: &app hermes
 spec:
-  replicas: 0
+  replicas: 1
   # SQLite state on the PVC; the docs forbid two gateways on one data dir.
   strategy:
     type: Recreate
