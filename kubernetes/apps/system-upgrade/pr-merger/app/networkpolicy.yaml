@@ -1,0 +1,11 @@
+---
+# Nothing connects to this pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pr-merger
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pr-merger
+  policyTypes: ["Ingress"]
