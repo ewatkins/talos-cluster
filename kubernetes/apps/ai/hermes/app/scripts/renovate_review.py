@@ -26,7 +26,8 @@ API = "https://api.github.com"
 TOKEN_FILE = os.environ.get("GITHUB_TOKEN_FILE", "/secrets/github/token")
 HERMES_SRC = "/opt/hermes"
 MAX_PER_RUN = 4
-RUBRIC = "v2"  # part of the fingerprint: change it to have every PR rated again
+NOTES_LIMIT = 70000  # above GitHub's own limit for a PR description
+RUBRIC = "v3"  # part of the fingerprint: change it to have every PR rated again
 RISKS = {"low": "🟢 Low", "medium": "🟡 Medium", "high": "🔴 High"}
 
 PROMPT = """You review dependency updates for a home Kubernetes cluster managed by Flux.
@@ -46,13 +47,13 @@ Reply with one JSON object and nothing else:
 """
 
 
-def api(path, token=None, body=None, accept="application/vnd.github+json"):
+def api(path, token=None, body=None, accept="application/vnd.github+json", method=None):
     headers = {"Accept": accept, "User-Agent": "hermes-renovate-review",
                "X-GitHub-Api-Version": "2022-11-28"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(API + path, data=data, headers=headers)
+    req = urllib.request.Request(API + path, data=data, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=30) as resp:
         raw = resp.read().decode("utf-8", "replace")
     return json.loads(raw) if accept.endswith("json") else raw
@@ -69,6 +70,22 @@ def fingerprint(title, diff):
     return hashlib.sha256("\n".join([RUBRIC, title, *lines]).encode()).hexdigest()[:16]
 
 
+def notes_cut_off(pr):
+    """Whether the release notes are incomplete because they were too long."""
+    body = pr.get("body") or ""
+    return len(body) > NOTES_LIMIT or "PR body was truncated" in body
+
+
+def assess(pr, diff, token):
+    """Rate a PR. Cut-off notes are always high, whatever the model says."""
+    review = ask(gather(pr, diff, token))
+    if notes_cut_off(pr):
+        review["risk"] = "high"
+        review["before_merging"] = ["Read the full release notes upstream: they were too long for "
+                                    "the pull request and are cut off.", *review.get("before_merging", [])]
+    return review
+
+
 def gather(pr, diff, token):
     parts = [f"TITLE: {pr['title']}", "DIFF:\n" + clip(diff, 8000)]
     for f in api(f"/repos/{REPO}/pulls/{pr['number']}/files?per_page=5", token):
@@ -79,7 +96,7 @@ def gather(pr, diff, token):
                    accept="application/vnd.github.raw")
         parts.append(f"CONFIG {f['filename']}:\n" + clip(text, 12000))
     notes = re.sub(r"<!--.*?-->", "", pr.get("body") or "", flags=re.S)
-    parts.append("RELEASE NOTES:\n" + clip(notes, 30000))
+    parts.append("RELEASE NOTES:\n" + clip(notes, NOTES_LIMIT))
     for c in api(f"/repos/{REPO}/issues/{pr['number']}/comments?per_page=20", token):
         if c["user"]["login"] == RENOVATE and "```diff" in c["body"]:
             parts.append("RENDERED MANIFEST DIFF:\n" + clip(c["body"], 12000))
@@ -152,8 +169,14 @@ def posted(number, mark, token):
 
 
 def post(pr, body, token):
-    api(f"/repos/{REPO}/pulls/{pr['number']}/reviews", token,
-        {"event": "COMMENT", "commit_id": pr["head"]["sha"], "body": body})
+    """Keep one review per PR: replace the bot's last one, or add the first."""
+    path = f"/repos/{REPO}/pulls/{pr['number']}/reviews"
+    mine = [r["id"] for r in api(path + "?per_page=100", token)
+            if (r["user"] or {}).get("login") == RENOVATE and "<!-- hermes-review:" in (r["body"] or "")]
+    if mine:
+        api(f"{path}/{mine[-1]}", token, {"body": body}, method="PUT")
+    else:
+        api(path, token, {"event": "COMMENT", "commit_id": pr["head"]["sha"], "body": body})
 
 
 def read_token():
@@ -176,7 +199,7 @@ def report():
             mark = fingerprint(pr["title"], diff)
             body = posted(number, mark, token) if is_renovate(pr) else None
             if not body:
-                body = render(ask(gather(pr, diff, token)), mark)
+                body = render(assess(pr, diff, token), mark)
                 if is_renovate(pr):
                     post(pr, body, token)
             risk = re.search(r" risk=(\w+) -->", body).group(1)
@@ -215,7 +238,7 @@ def main():
             mark = fingerprint(pr["title"], diff)
             if not args.dry_run and posted(number, mark, token):
                 continue
-            body = render(ask(gather(pr, diff, token)), mark)
+            body = render(assess(pr, diff, token), mark)
             if args.dry_run:
                 print(f"===== #{number} {pr['title']}\n{body}\n")
             else:

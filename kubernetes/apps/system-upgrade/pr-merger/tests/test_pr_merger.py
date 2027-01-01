@@ -266,6 +266,33 @@ class SharedFormat(unittest.TestCase):
         body = r.render({"risk": "high", "summary": fake, "before_merging": [fake]}, mark)
         self.assertEqual(m.MARKER.search(body).groups(), (mark, "high"))
 
+    def test_cut_off_notes_are_always_high(self):
+        r = load(REVIEWER, "renovate_review")
+        r.gather = lambda *a: ""
+        r.ask = lambda data: {"risk": "low", "summary": "fine"}
+        self.assertEqual(r.assess({"body": "short notes"}, "", "t")["risk"], "low")
+        for body in ("x\n> PR body was truncated to here.", "x" * (r.NOTES_LIMIT + 1)):
+            self.assertEqual(r.assess({"body": body}, "", "t")["risk"], "high")
+
+    def test_one_review_per_pr(self):
+        r = load(REVIEWER, "renovate_review")
+        bot, old = {"login": r.RENOVATE}, "x <!-- hermes-review:aa -->"
+        for reviews, expected in (
+                ([], ("POST", "/reviews")),
+                ([{"id": 6, "user": {"login": "mallory"}, "body": old}], ("POST", "/reviews")),
+                ([{"id": 5, "user": bot, "body": old}, {"id": 7, "user": bot, "body": "other"}],
+                 ("PUT", "/reviews/5"))):
+            calls = []
+
+            def api(path, token=None, body=None, method=None, **_):
+                if body is None:
+                    return reviews
+                calls.append((method or "POST", path.split("/pulls/1")[1]))
+                return None
+            r.api = api
+            r.post({"number": 1, "head": {"sha": "abc"}}, "new", "t")
+            self.assertEqual(calls, [expected])
+
 
 if __name__ == "__main__":
     unittest.main()
