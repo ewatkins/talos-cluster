@@ -29,12 +29,16 @@ spec:
         # s6-overlay needs /run owned by the runtime UID and not world-writable.
         # An emptyDir root is always root-owned (fsGroup only sets the group),
         # so create an owned subdirectory and mount that at /run instead.
+        # Also create scripts/ on the PVC, or the kubelet makes it root-owned
+        # when it mounts the scripts there.
         - name: init-run
           image: docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
-          command: ["/bin/sh", "-c", "mkdir -p /run-volume/run && chmod u=rwx,go=rx,g-s /run-volume/run"]
+          command: ["/bin/sh", "-c", "mkdir -p /run-volume/run && chmod u=rwx,go=rx,g-s /run-volume/run && mkdir -p /opt/data/scripts"]
           volumeMounts:
             - name: run
               mountPath: /run-volume
+            - name: data
+              mountPath: /opt/data
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
@@ -73,6 +77,22 @@ spec:
             - name: run
               mountPath: /run
               subPath: run
+            # Hermes only runs cron scripts from /opt/data/scripts, and a
+            # subPath mount is a real file rather than a ConfigMap symlink.
+            - name: scripts
+              mountPath: /opt/data/scripts/pulse_report.py
+              subPath: pulse_report.py
+              readOnly: true
+            - name: scripts
+              mountPath: /opt/data/scripts/renovate_review.py
+              subPath: renovate_review.py
+              readOnly: true
+            - name: pulse-token
+              mountPath: /secrets/pulse
+              readOnly: true
+            - name: github-token
+              mountPath: /secrets/github
+              readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
@@ -88,3 +108,17 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: hermes-data
+        - name: scripts
+          configMap:
+            name: hermes-scripts
+        - name: pulse-token
+          secret:
+            secretName: hermes-pulse-secret
+            defaultMode: 0440
+        # Short-lived and limited to PR reviews. Optional, so a failed mint
+        # cannot keep Hermes from starting.
+        - name: github-token
+          secret:
+            secretName: hermes-github-secret
+            defaultMode: 0440
+            optional: true

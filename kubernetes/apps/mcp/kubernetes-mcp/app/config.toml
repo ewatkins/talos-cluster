@@ -1,0 +1,18 @@
+port = "8080"
+cluster_provider_strategy = "in-cluster"
+# Second layer only; rbac.yaml is what enforces read-only access.
+read_only = true
+stateless = true
+toolsets = ["core"]
+# These need nodes/proxy, which rbac.yaml deliberately does not grant.
+disabled_tools = ["nodes_log", "nodes_stats_summary"]
+
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"
+
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "ConfigMap"

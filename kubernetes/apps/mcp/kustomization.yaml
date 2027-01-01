@@ -6,6 +6,8 @@ resources:
   # Pre Flux-Kustomizations
   - ./namespace.yaml
   # Flux-Kustomizations
+  - ./kubernetes-mcp/ks.yaml
   - ./netbox-mcp/ks.yaml
   - ./proxmox-mcp/ks.yaml
   - ./unifi-network-mcp/ks.yaml
+  - ./unifi-network-mcp-readonly/ks.yaml
