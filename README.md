@@ -65,7 +65,7 @@ My Kubernetes Cluster is deployed using [Talos](https://www.siderolabs.com/talos
 - [external-secrets](https://github.com/external-secrets/external-secrets): Managed Kubernetes secrets using an external provider (Bitwarden).
 - [ingress-nginx](https://github.com/kubernetes/ingress-nginx): Kubernetes ingress controller using NGINX as a reverse proxy and load balancer.
 - [prometheus](https://prometheus.io/): Cluster monitoring and metrics.
-- [sops](https://github.com/getsops/sops): Managed secrets for Kubernetes and Terraform which are commited to Git.
+- [sops](https://github.com/getsops/sops): Managed secrets for Kubernetes and Terraform which are committed to Git.
 - [spegel](https://github.com/spegel-org/spegel): Stateless cluster local OCI registry mirror.
 
 #### _TODO_: Currently on hold
@@ -83,7 +83,7 @@ The way Flux works for my cluster is by recursively searching the `kubernetes/ap
 
 #### Directories
 
-This Git repostories contains the following directories under [Kubernetes](https://github.com/ewatkins/talos-cluster/tree/main/kubernetes)
+This Git repositories contains the following directories under [Kubernetes](https://github.com/ewatkins/talos-cluster/tree/main/kubernetes)
 
 ```sh
 📁 kubernetes
