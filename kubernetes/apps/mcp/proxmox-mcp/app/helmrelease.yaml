@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: ghcr.io/im-xiangda-li/proxmoxmcp-plus
-              tag: v0.8.3@sha256:7f058af22c6b3aecd4562a587b2db7635dd29fbb5fb98239f8cbcd2da528f900
+              tag: v0.8.4@sha256:692f2450b72d8ab9ad6e35f4c31f405bfc891cb6d6b0c643bb5b6ecbbf28ad89
             env:
               TZ: America/Chicago
               HOME: /tmp
