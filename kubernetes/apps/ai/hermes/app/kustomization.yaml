@@ -16,3 +16,4 @@ configMapGenerator:
     files:
       - pulse_report.py=./scripts/pulse_report.py
       - renovate_review.py=./scripts/renovate_review.py
+      - review_all.py=./scripts/review_all.py

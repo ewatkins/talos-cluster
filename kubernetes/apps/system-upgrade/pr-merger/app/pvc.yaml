@@ -1,0 +1,12 @@
+---
+# What has been asked and which rollout is being watched.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pr-merger
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 100Mi
+  storageClassName: openebs-hostpath

@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./deployment.yaml
+  - ./externalsecret.yaml
+  - ./networkpolicy.yaml
+  - ./pvc.yaml
+  - ./rbac.yaml
+# Keep the name hash, so a changed script rolls the pod.
+configMapGenerator:
+  - name: pr-merger
+    files:
+      - pr_merger.py=./pr_merger.py

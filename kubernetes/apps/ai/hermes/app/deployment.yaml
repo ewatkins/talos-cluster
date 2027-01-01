@@ -87,6 +87,10 @@ spec:
               mountPath: /opt/data/scripts/renovate_review.py
               subPath: renovate_review.py
               readOnly: true
+            - name: scripts
+              mountPath: /opt/data/scripts/review_all.py
+              subPath: review_all.py
+              readOnly: true
             - name: pulse-token
               mountPath: /secrets/pulse
               readOnly: true

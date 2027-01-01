@@ -9,5 +9,6 @@ components:
 resources:
   - ./namespace.yaml
   - ./etcd-defrag/ks.yaml
+  - ./pr-merger/ks.yaml
   - ./renovate-operator/ks.yaml
   - ./tuppr/ks.yaml
