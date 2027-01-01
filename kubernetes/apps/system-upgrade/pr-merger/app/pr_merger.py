@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 
 REPO = "ewatkins/talos-cluster"
 BOT = "butler-hobbes[bot]"
-RUBRIC = "v2"  # keep equal to renovate_review.py
+RUBRIC = "v3"  # keep equal to renovate_review.py
 GITHUB = "https://api.github.com"
 DISCORD = "https://discord.com/api/v10"
 KUBE = os.environ.get("KUBE_URL", "https://kubernetes.default.svc")
