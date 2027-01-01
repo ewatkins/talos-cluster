@@ -32,6 +32,10 @@ spec:
             # Risk ratings that merge without asking. Empty means always ask.
             - name: AUTO_MERGE
               value: low,medium
+            # Merge security fixes as soon as their tests pass, whatever the rating,
+            # age or path, even after a failed rollout. Only a standby holds one back.
+            - name: SECURITY_NOW
+              value: "true"
             # Hours a PR must be open first, so a bad release can be pulled upstream.
             - name: MIN_AGE_HOURS
               value: "24"

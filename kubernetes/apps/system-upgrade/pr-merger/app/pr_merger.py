@@ -8,6 +8,9 @@ Discord, where only the owner's reaction counts.
 
 One update at a time: merge, wait for Flux and the workloads to be healthy, then
 move on. If a rollout fails, everything stops until the owner resumes it.
+
+Security fixes are the exception, by the owner's choice: they merge as soon as
+their tests pass, whatever the rating, unless the owner put that one on standby.
 """
 import hashlib
 import json
@@ -23,7 +26,7 @@ from datetime import datetime, timezone
 
 REPO = "ewatkins/talos-cluster"
 BOT = "butler-hobbes[bot]"
-RUBRIC = "v3"  # keep equal to renovate_review.py
+RUBRIC = "v4"  # keep equal to renovate_review.py
 GITHUB = "https://api.github.com"
 DISCORD = "https://discord.com/api/v10"
 KUBE = os.environ.get("KUBE_URL", "https://kubernetes.default.svc")
@@ -35,6 +38,7 @@ STATE_FILE = os.environ.get("STATE_FILE", "/data/state.json")
 AUTO_MERGE = {x for x in os.environ.get("AUTO_MERGE", "").split(",") if x}
 # Always ask about these: if one breaks, this job may be unable to notice or recover.
 ASK_FIRST = tuple(x for x in os.environ.get("ASK_FIRST", "").split(",") if x)
+SECURITY_NOW = os.environ.get("SECURITY_NOW", "") == "true"
 MIN_AGE = 3600 * int(os.environ.get("MIN_AGE_HOURS", "24"))
 REQUIRED_CHECKS = {"Flate - Success", "Image Pull - Success"}
 SETTLE = 300          # healthy for this long before an update counts as done
@@ -42,7 +46,7 @@ ROLLOUT_LIMIT = 1500  # give up waiting after this long
 STALL_NOTICE = 6 * 3600
 
 APPROVE, STANDBY, RESUME = "✅", "⏸️", "▶️"
-MARKER = re.compile(r"<!-- hermes-review:([0-9a-f]{16}) risk=(low|medium|high) -->")
+MARKER = re.compile(r"<!-- hermes-review:([0-9a-f]{16}) risk=(low|medium|high) security=(yes|no) -->")
 
 
 # --- HTTP -------------------------------------------------------------------
@@ -56,8 +60,15 @@ def request(url, headers, method="GET", body=None, context=None, raw=False):
     data = json.dumps(body).encode() if body is not None else None
     headers = {"User-Agent": "pr-merger", "Content-Type": "application/json", **headers}
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=30, context=context) as resp:
-        text = resp.read().decode("utf-8", "replace")
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=30, context=context) as resp:
+                text = resp.read().decode("utf-8", "replace")
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 or attempt == 3:
+                raise
+            time.sleep(min(float(exc.headers.get("Retry-After") or 1), 10) + 0.2)
     return text if raw else (json.loads(text) if text else None)
 
 
@@ -135,11 +146,11 @@ def is_renovate(pr):
 
 
 def find_review(number, mark):
-    """Newest review by the bot for exactly this change, as (risk, body)."""
+    """Newest review by the bot for exactly this change, as (risk, security, body)."""
     for r in reversed(github(f"/pulls/{number}/reviews?per_page=100")):
         found = MARKER.search(r["body"] or "")
         if (r["user"] or {}).get("login") == BOT and found and found.group(1) == mark:
-            return found.group(2), r["body"][:found.start()]
+            return found.group(2), found.group(3) == "yes", r["body"][:found.start()]
     return None
 
 
@@ -288,7 +299,7 @@ def watch(state, now):
     what = "\n".join(f"- {k}: {v}" for k, v in list(broken.items())[:6]) or \
         "- Flux has not applied the change yet"
     message = dm(f"🔴 **Update did not become healthy:** {w['title']}\n{what}\n\n"
-                 f"**All merging is stopped.** To undo it, use the Revert button on the PR: "
+                 f"**Merging is stopped{', except for security updates' if SECURITY_NOW else ''}.** To undo it, use the Revert button on the PR: "
                  f"<{w['url']}>\nReact {RESUME} when it is fixed to start merging again.", [RESUME])
     state["watch"], state["paused"] = None, {"message": message}
 
@@ -299,7 +310,8 @@ def ask(state, pr, mark, risk, body, reason):
            f"{APPROVE} merge it   {STANDBY} leave it open")
     message = dm(f"**Update needs your OK** ({reason})\n{pr['title']}\n{link(pr)}\n\n"
                  f"{plain(body, 1400)}\n\n{how}", [] if hand else [APPROVE, STANDBY])
-    state["asked"][str(pr["number"])] = {"mark": mark, "message": message, "hand": hand}
+    state["asked"][str(pr["number"])] = {"mark": mark, "title": pr["title"],
+                                          "message": message, "hand": hand}
 
 
 def consider(state, pr, plan=None):
@@ -310,7 +322,8 @@ def consider(state, pr, plan=None):
         if plan is not None:
             plan.append(f"#{number} {pr['title']}: {text}")
 
-    if re.search(r"\*\*Automerge\*\*: Enabled", pr.get("body") or ""):
+    by_renovate = re.search(r"\*\*Automerge\*\*: Enabled", pr.get("body") or "")
+    if by_renovate and not SECURITY_NOW:
         say("left to Renovate, which merges it itself")
         return None
     mark = fingerprint(pr["title"], github(f"/pulls/{number}", diff=True))
@@ -318,32 +331,47 @@ def consider(state, pr, plan=None):
     if not review:
         say("waiting for Hermes' review")
         return None
-    risk, body = review
+    risk, security, body = review
+    security = security and SECURITY_NOW
+    if by_renovate and not security:
+        say("left to Renovate, which merges it itself")
+        return None
+    if state["paused"] and not security:
+        return None
+    asked = state["asked"].get(key)
+    # Standby holds for this version even if the review is redone. Titles name the version.
+    if asked and not asked["hand"] and asked.get("title", pr["title"]) == pr["title"] \
+            and reacted(asked["message"], STANDBY):
+        say("on standby, by you")
+        return None
     pr["files"] = [f["filename"] for f in github(f"/pulls/{number}/files?per_page=100")]
     authors = {(c["author"] or {}).get("login") for c in github(f"/pulls/{number}/commits?per_page=100")}
     reason = ask_reason(pr, risk, pr["files"])
     if authors != {BOT}:
         reason = "someone other than Renovate changed the branch"
+    elif security and not any(f.startswith(".github/") for f in pr["files"]):
+        reason = None
 
     approved = False
     if reason:
-        asked = state["asked"].get(key)
         if not asked or asked["mark"] != mark:
             say(f"{risk}, would ask you ({reason})")
             if plan is None:
                 ask(state, pr, mark, risk, body, reason)
             return None
-        if asked["hand"] or reacted(asked["message"], STANDBY) or not reacted(asked["message"], APPROVE):
+        if asked["hand"] or not reacted(asked["message"], APPROVE):
             return None
         approved = True
-    elif age(pr) < MIN_AGE:
+    elif not security and age(pr) < MIN_AGE:
         say(f"{risk}, would merge once it is {MIN_AGE // 3600}h old")
         return None
 
     result = checks(pr["head"]["sha"])
     if result == "passed":
-        say(f"{risk}, ready to merge")
-        return (0 if approved else {"low": 1, "medium": 2}[risk], pr["created_at"]), pr, approved
+        say(f"{risk}, {'security fix, ' if security else ''}ready to merge")
+        pr["security"] = security
+        rank = -1 if security else 0 if approved else {"low": 1, "medium": 2}[risk]
+        return (rank, pr["created_at"]), pr, approved or security
     say(f"{risk}, tests {result}")
     if plan is not None:
         return None
@@ -375,6 +403,8 @@ def merge(state, pr, approved, now):
         github(f"/pulls/{pr['number']}/merge", "PUT",
                {"sha": pr["head"]["sha"], "merge_method": "squash"})
         print(f"merged #{pr['number']} {pr['title']}", flush=True)
+        if pr["security"]:
+            dm(f"🔒 **Security update merged right away:** {pr['title']}\n{link(pr)}")
     except urllib.error.HTTPError as exc:
         print(f"GitHub refused to merge #{pr['number']}: {exc.code}", flush=True)
 
@@ -383,10 +413,11 @@ def tick(state, now):
     if state["watch"]:
         return watch(state, now)
     if state["paused"]:
-        if not reacted(state["paused"]["message"], RESUME):
+        if reacted(state["paused"]["message"], RESUME):
+            state["paused"] = None
+            dm("▶️ Merging is on again.", quiet=True)
+        elif not SECURITY_NOW:
             return None
-        state["paused"] = None
-        dm("▶️ Merging is on again.", quiet=True)
     pulls = github("/pulls?state=open&per_page=100")
     numbers = {str(p["number"]) for p in pulls}
     for name in ("asked", "rebased", "noted"):
@@ -407,7 +438,7 @@ def main():
     if "--plan" in sys.argv:  # read-only: show what would happen
         plan = []
         for pr in filter(is_renovate, github("/pulls?state=open&per_page=100")):
-            consider({"asked": {}, "rebased": {}, "noted": {}}, pr, plan)
+            consider(load(), pr, plan)
         print("\n".join(plan))
         print("unhealthy now:", unhealthy() or "nothing")
         return

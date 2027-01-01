@@ -27,7 +27,7 @@ TOKEN_FILE = os.environ.get("GITHUB_TOKEN_FILE", "/secrets/github/token")
 HERMES_SRC = "/opt/hermes"
 MAX_PER_RUN = 4
 NOTES_LIMIT = 70000  # above GitHub's own limit for a PR description
-RUBRIC = "v3"  # part of the fingerprint: change it to have every PR rated again
+RUBRIC = "v4"  # part of the fingerprint: change it to have every PR rated again
 RISKS = {"low": "🟢 Low", "medium": "🟡 Medium", "high": "🔴 High"}
 
 PROMPT = """You review dependency updates for a home Kubernetes cluster managed by Flux.
@@ -40,10 +40,11 @@ Low and medium updates are merged automatically without a person reading this, a
 - medium: something relevant changed or the notes are incomplete, but it should work with this config as it is, and a failure would be visible and reversible
 - high: any of: a manual step or config change is REQUIRED before merging; it is likely to break something this config uses; it could lose data or cannot be rolled back (such as a one-way database migration); a comment in the config says not to make this update
 Checks that are merely nice to do do not make an update high. Put only REQUIRED steps in "before_merging".
+Separately, set "security_quote" when the release notes say this update fixes a security vulnerability in the software or in something it ships: copy 4 to 25 consecutive words from the notes that say so, exactly as written. Otherwise use "". New security features, security policies, hardening options and general advice are not fixes. This does not change the risk.
 State only what the data supports. If the notes do not cover something, say so. Do not guess.
 
 Reply with one JSON object and nothing else:
-{"risk": "low|medium|high", "summary": "one or two plain sentences", "affects_config": ["breaking or notable changes that touch settings used here"], "before_merging": ["required manual steps, empty if none"]}
+{"risk": "low|medium|high", "summary": "one or two plain sentences", "affects_config": ["breaking or notable changes that touch settings used here"], "before_merging": ["required manual steps, empty if none"], "security_quote": "exact words from the release notes, or empty"}
 """
 
 
@@ -76,9 +77,19 @@ def notes_cut_off(pr):
     return len(body) > NOTES_LIMIT or "PR body was truncated" in body
 
 
+def is_security(pr, quote):
+    """Whether this is a security fix: Renovate says so, or the quoted words are really there."""
+    if "[SECURITY]" in pr["title"]:
+        return True
+    words = re.findall(r"\w+", quote.lower()) if isinstance(quote, str) else []
+    notes = re.findall(r"\w+", re.sub(r"<!--.*?-->", "", pr.get("body") or "", flags=re.S).lower())
+    return len(words) >= 3 and f" {' '.join(words)} " in f" {' '.join(notes)} "
+
+
 def assess(pr, diff, token):
     """Rate a PR. Cut-off notes are always high, whatever the model says."""
     review = ask(gather(pr, diff, token))
+    review["security"] = is_security(pr, review.get("security_quote"))
     if notes_cut_off(pr):
         review["risk"] = "high"
         review["before_merging"] = ["Read the full release notes upstream: they were too long for "
@@ -143,6 +154,9 @@ def clean(text, limit=400):
 
 def render(review, mark):
     out = [f"**{RISKS[review['risk']]} risk.** {clean(review['summary'], 600)}"]
+    if review.get("security"):
+        quote = clean(review.get("security_quote") or "Renovate marked it as one", 250)
+        out.append(f"**🔒 Security fix:** {quote}")
     for key, title in (("affects_config", "Affects this config"),
                        ("before_merging", "Before merging")):
         items = [clean(x) for x in review.get(key, [])[:6]]
@@ -150,7 +164,8 @@ def render(review, mark):
             out.append(f"**{title}**\n" + "\n".join(f"- {x}" for x in items))
     out.append("<sub>Automated review by Hermes from the release notes and this repo's "
                "config. It can be wrong. pr-merger uses the rating.</sub>")
-    out.append(f"<!-- hermes-review:{mark} risk={review['risk']} -->")
+    out.append(f"<!-- hermes-review:{mark} risk={review['risk']} "
+               f"security={'yes' if review.get('security') else 'no'} -->")
     return "\n\n".join(out)
 
 
@@ -202,10 +217,10 @@ def report():
                 body = render(assess(pr, diff, token), mark)
                 if is_renovate(pr):
                     post(pr, body, token)
-            risk = re.search(r" risk=(\w+) -->", body).group(1)
+            risk, security = re.search(r" risk=(\w+) security=(\w+) -->", body).groups()
             summary = body.split("\n", 1)[0].split("risk.** ", 1)[-1]
             who = "" if is_renovate(pr) else f" (by {pr['user']['login']})"
-            rows.append((list(RISKS).index(risk), f"{RISKS[risk]}: [#{number}](<{pr['html_url']}>) "
+            rows.append((list(RISKS).index(risk), f"{'🔒 Security, ' if security == 'yes' else ''}{RISKS[risk]}: [#{number}](<{pr['html_url']}>) "
                          f"{clean(pr['title'], 90)}{who}\n{clean(summary, 180)}"))
         except (OSError, ValueError, KeyError, RuntimeError, AttributeError) as exc:
             failed.append(f"#{number}: {type(exc).__name__}: {clean(exc, 100)}")

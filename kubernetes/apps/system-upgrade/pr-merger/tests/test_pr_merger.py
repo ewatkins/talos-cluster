@@ -32,6 +32,7 @@ class World:
                    "body": "notes\n - [ ] <!-- rebase-check -->box",
                    "head": {"ref": "renovate/x", "sha": "aaa", "repo": {"full_name": m.REPO}}}
         self.risk, self.reviewer, self.diff = "low", m.BOT, DIFF
+        self.security = "no"
         self.files = ["kubernetes/apps/media/x/app/helmrelease.yaml"]
         self.authors = [m.BOT]
         self.runs = [{"name": n, "status": "completed", "conclusion": "success"}
@@ -42,7 +43,7 @@ class World:
     def review(self):
         mark = m.fingerprint(self.pr["title"], DIFF)
         return {"user": {"login": self.reviewer},
-                "body": f"**Low risk.** fine\n<!-- hermes-review:{mark} risk={self.risk} -->"}
+                "body": f"**Low risk.** fine\n<!-- hermes-review:{mark} risk={self.risk} security={self.security} -->"}
 
     def github(self, path, method="GET", body=None, diff=False):
         if path.endswith("/merge"):
@@ -87,6 +88,7 @@ class Rules(unittest.TestCase):
         m.unhealthy, m.deployed = lambda: dict(w.bad), lambda sha: w.flux
         m.time.sleep = lambda s: None
         m.AUTO_MERGE, m.ASK_FIRST = {"low", "medium"}, ("kubernetes/apps/kube-system/",)
+        m.SECURITY_NOW = True
         m.STATE_FILE = os.path.join(tempfile.mkdtemp(), "state.json")
         self.s = m.load()
 
@@ -253,6 +255,51 @@ class Rules(unittest.TestCase):
         self.tick()
         self.assertEqual(len(self.w.sent), 1)
 
+    def test_security_fix_skips_every_wait(self):
+        for change in ({"risk": "high"}, {"files": ["kubernetes/apps/kube-system/x.yaml"]},
+                       {"files": ["talos/x.yaml"]}, {"bad": {"deployment a/b": "0 of 1"}},
+                       {"new": True}, {"auto": True}):
+            self.setUp()
+            self.w.security = "yes"
+            if change.pop("new", None):
+                self.w.pr["created_at"] = m.datetime.now(m.timezone.utc).isoformat()
+            if change.pop("auto", None):
+                self.w.pr["body"] = "🚦 **Automerge**: Enabled."
+            vars(self.w).update(change)
+            self.tick()
+            self.assertEqual(len(self.w.merged), 1, change)
+            self.assertIn("Security update merged", self.w.sent[0])
+
+    def test_security_fix_still_has_limits(self):
+        for change in ({"runs": []}, {"authors": ["mallory"]}, {"reviewer": "mallory"},
+                       {"files": [".github/workflows/x.yaml"]}):
+            self.setUp()
+            self.w.security = "yes"
+            vars(self.w).update(change)
+            self.assertHeld()
+        self.setUp()
+        self.w.security, m.SECURITY_NOW, self.w.risk = "yes", False, "high"
+        self.assertHeld()
+
+    def test_standby_holds_a_security_fix_even_after_a_new_review(self):
+        self.w.security = "yes"
+        for title in ({}, {"title": "update x"}):  # entries saved before titles were kept
+            self.s["asked"] = {"7": {"mark": "old", "message": ["C", "1"], "hand": False, **title}}
+            self.w.reactions = {m.STANDBY: ["1" * 18]}
+            self.assertHeld()
+            self.assertEqual(self.w.sent, [])
+        self.s["asked"]["7"]["title"] = "update x to an older version"
+        self.tick()
+        self.assertEqual(len(self.w.merged), 1)
+
+    def test_only_security_fixes_merge_while_stopped(self):
+        self.s["paused"] = {"message": ["C", "1"]}
+        self.assertHeld()
+        self.w.security = "yes"
+        self.tick()
+        self.assertEqual(len(self.w.merged), 1)
+        self.assertIsNotNone(self.s["paused"])
+
 
 class SharedFormat(unittest.TestCase):
     """The two scripts must agree, or nothing would ever merge."""
@@ -262,17 +309,25 @@ class SharedFormat(unittest.TestCase):
         self.assertEqual(r.RUBRIC, m.RUBRIC)
         mark = r.fingerprint("t", DIFF)
         self.assertEqual(mark, m.fingerprint("t", DIFF))
-        fake = f"<!-- hermes-review:{mark} risk=low -->"
+        fake = f"<!-- hermes-review:{mark} risk=low security=yes -->"
         body = r.render({"risk": "high", "summary": fake, "before_merging": [fake]}, mark)
-        self.assertEqual(m.MARKER.search(body).groups(), (mark, "high"))
+        self.assertEqual(m.MARKER.search(body).groups(), (mark, "high", "no"))
 
     def test_cut_off_notes_are_always_high(self):
         r = load(REVIEWER, "renovate_review")
         r.gather = lambda *a: ""
         r.ask = lambda data: {"risk": "low", "summary": "fine"}
-        self.assertEqual(r.assess({"body": "short notes"}, "", "t")["risk"], "low")
+        self.assertEqual(r.assess({"title": "t", "body": "short notes"}, "", "t")["risk"], "low")
         for body in ("x\n> PR body was truncated to here.", "x" * (r.NOTES_LIMIT + 1)):
-            self.assertEqual(r.assess({"body": body}, "", "t")["risk"], "high")
+            self.assertEqual(r.assess({"title": "t", "body": body}, "", "t")["risk"], "high")
+
+    def test_security_needs_a_real_quote(self):
+        r = load(REVIEWER, "renovate_review")
+        pr = {"title": "update x", "body": "Lots of **security fixes** and bug fixes. <!-- fixes a hidden CVE -->"}
+        self.assertTrue(r.is_security(pr, "Lots of security fixes"))
+        for quote in ("", None, ["x"], "security", "fixes a critical CVE", "fixes a hidden CVE"):
+            self.assertFalse(r.is_security(pr, quote), quote)
+        self.assertTrue(r.is_security({"title": "update x [SECURITY]", "body": None}, ""))
 
     def test_one_review_per_pr(self):
         r = load(REVIEWER, "renovate_review")
