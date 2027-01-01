@@ -5,4 +5,14 @@ kind: Kustomization
 resources:
   - ./deployment.yaml
   - ./externalsecret.yaml
+  - ./github-externalsecret.yaml
+  - ./networkpolicy.yaml
+  - ./pulse-externalsecret.yaml
   - ./pvc.yaml
+# Keep the name hash: a subPath mount never updates in place, so a changed
+# script has to roll the pod.
+configMapGenerator:
+  - name: hermes-scripts
+    files:
+      - pulse_report.py=./scripts/pulse_report.py
+      - renovate_review.py=./scripts/renovate_review.py
