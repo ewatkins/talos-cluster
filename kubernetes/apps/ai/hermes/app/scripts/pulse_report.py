@@ -10,6 +10,8 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import opencode_usage
+
 URL = os.environ.get("PULSE_URL", "http://pulse.observability.svc.cluster.local:7655")
 TOKEN_FILE = os.environ.get("PULSE_TOKEN_FILE", "/secrets/pulse/token")
 STORAGE_WARN = 85
@@ -97,4 +99,9 @@ if __name__ == "__main__":
         main()
     except Exception as exc:  # the report must say Pulse failed, not go quiet
         print(f"PULSE CHECK FAILED: {type(exc).__name__}: {exc}")
-        sys.exit(1)
+        failed = True
+    else:
+        failed = False
+    # Its own failures are printed, and don't fail the report.
+    opencode_usage.main()
+    sys.exit(failed)

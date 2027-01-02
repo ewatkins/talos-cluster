@@ -84,6 +84,10 @@ spec:
               subPath: pulse_report.py
               readOnly: true
             - name: scripts
+              mountPath: /opt/data/scripts/opencode_usage.py
+              subPath: opencode_usage.py
+              readOnly: true
+            - name: scripts
               mountPath: /opt/data/scripts/renovate_review.py
               subPath: renovate_review.py
               readOnly: true
@@ -93,6 +97,9 @@ spec:
               readOnly: true
             - name: pulse-token
               mountPath: /secrets/pulse
+              readOnly: true
+            - name: opencode-key
+              mountPath: /secrets/opencode
               readOnly: true
             - name: github-token
               mountPath: /secrets/github
@@ -119,6 +126,13 @@ spec:
           secret:
             secretName: hermes-pulse-secret
             defaultMode: 0440
+        # Can read usage, but cannot call models. Optional, so the report says it
+        # failed instead of Hermes not starting.
+        - name: opencode-key
+          secret:
+            secretName: hermes-opencode-secret
+            defaultMode: 0440
+            optional: true
         # Short-lived and limited to PR reviews. Optional, so a failed mint
         # cannot keep Hermes from starting.
         - name: github-token
