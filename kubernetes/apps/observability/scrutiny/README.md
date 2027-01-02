@@ -70,14 +70,17 @@ is set in `collector.yaml`.
 
 ### caspian (Unraid NAS)
 
-Runs via the Unraid Docker template. Key settings:
+Two containers, both managed from Unraid's Docker tab: `scrutiny-collector`
+(SMART) and `scrutiny-collector-zfs` (ZFS pools). Keep both on the same version.
+
+#### scrutiny-collector
 
 - **Image**: `ghcr.io/starosdev/scrutiny:<version>-collector`, for example
   `2.5.0-collector`.
 - **Privileged**: ON (or pass each `/dev/sdX` device + `SYS_RAWIO`) so
   `smartctl` can reach the drives, including MegaRAID/HBA disks.
 - **Udev**: `/run/udev` mounted read-only for device-model detection.
-- `COLLECTOR_API_ENDPOINT=https://scrutiny.ewatkins.dev`, `COLLECTOR_HOST_ID=caspian`.
+- `COLLECTOR_API_ENDPOINT=https://scrutiny.ewatkins.dev`, `COLLECTOR_HOST_ID=Caspian`.
 - **`COLLECTOR_CRON_SCHEDULE`**: this fork runs its **own internal scheduler**,
   so `run` blocks and only collects on this schedule (default `0 0 * * *` =
   midnight). Set it to `0 * * * *` for hourly. To force an immediate one-off
@@ -88,25 +91,30 @@ Because the caspian drives sit behind a MegaRAID/HBA, the fork auto-detects
 each disk twice — once as `/dev/sdX`, once via `--device megaraid,N /dev/bus/11`
 — which duplicates them in the UI. Auto-detection can't be disabled, but an
 `allow_listed_devices` allow-list restricts collection to only the listed
-paths. Mount a `collector.yaml` at `/opt/scrutiny/config/collector.yaml`:
+paths. `/mnt/user/appdata/scrutiny-collector/collector.yaml` is mounted at
+`/opt/scrutiny/config/collector.yaml`:
 
 ```yaml
 version: 1
 host:
-  id: caspian
+  id: Caspian
 allow_listed_devices:
-  - /dev/sdb   # Parity
-  - /dev/sdc   # Disk 4
-  - /dev/sdd   # Disk 1
-  - /dev/sde   # Disk 5
-  - /dev/sdf   # Disk 2
-  - /dev/sdg   # Disk 3
-  - /dev/sdh   # Cache
-  - /dev/sdi   # Cache 2
+  - /dev/sda
+  - /dev/sdb
+  # ... one line each, through /dev/sdp
 ```
 
-The megaraid `/dev/bus/11` entries don't match the allow-list, so they're
-dropped and only the eight array/cache disks register.
+Drive names shift between boots, so the list covers a range instead of today's
+eight names. The megaraid `/dev/bus/N` entries don't match it, so they're dropped
+and only the eight array/cache disks register.
+
+#### scrutiny-collector-zfs
+
+- **Image**: `ghcr.io/starosdev/scrutiny:<version>-collector-zfs`.
+- **Device**: `/dev/zfs`. It doesn't need to be privileged.
+- `COLLECTOR_ZFS_API_ENDPOINT=https://scrutiny.ewatkins.dev`,
+  `COLLECTOR_ZFS_HOST_ID=Caspian`.
+- `COLLECTOR_ZFS_CRON_SCHEDULE=*/15 * * * *`, `COLLECTOR_ZFS_RUN_STARTUP=true`.
 
 ### pve01 / pve02 / pve03 (Proxmox hosts)
 
