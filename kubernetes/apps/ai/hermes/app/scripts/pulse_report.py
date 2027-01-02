@@ -10,7 +10,8 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-import opencode_usage
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import opencode_usage  # noqa: E402
 
 URL = os.environ.get("PULSE_URL", "http://pulse.observability.svc.cluster.local:7655")
 TOKEN_FILE = os.environ.get("PULSE_TOKEN_FILE", "/secrets/pulse/token")
