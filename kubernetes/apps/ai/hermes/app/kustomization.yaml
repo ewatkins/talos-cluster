@@ -7,6 +7,7 @@ resources:
   - ./externalsecret.yaml
   - ./github-externalsecret.yaml
   - ./networkpolicy.yaml
+  - ./opencode-externalsecret.yaml
   - ./pulse-externalsecret.yaml
   - ./pvc.yaml
 # Keep the name hash: a subPath mount never updates in place, so a changed
@@ -14,6 +15,7 @@ resources:
 configMapGenerator:
   - name: hermes-scripts
     files:
+      - opencode_usage.py=./scripts/opencode_usage.py
       - pulse_report.py=./scripts/pulse_report.py
       - renovate_review.py=./scripts/renovate_review.py
       - review_all.py=./scripts/review_all.py
