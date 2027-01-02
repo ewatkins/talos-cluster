@@ -46,11 +46,17 @@ The TRaSH PCD names two custom formats differently from TRaSH-Guides JSON (which
 | Parser sidecar | `ghcr.io/dictionarry-hub/profilarr-parser:2.3.1` | Custom format / quality profile testing; keep on the same version as the app |
 | URL | `https://profilarr.ewatkins.dev` | Internal gateway only (`internal.ewatkins.dev` DNS target) |
 | Port | `6868` | HTTP; parser on `localhost:5000` |
-| Auth | Local login | Keycloak OIDC is supported (`OIDC_*` env vars) but not configured |
+| Auth | Keycloak OIDC + local login | Client `profilarr`, redirect `https://profilarr.ewatkins.dev/auth/oidc/callback`. Profilarr has no user allowlist: anyone Keycloak authenticates for this client gets in, so restrict the client in Keycloak |
 | Sonarr / Radarr | `http://{sonarr,radarr}.media.svc.cluster.local` | In-cluster services listen on port 80, not the apps' default ports |
 | Config PVC | `profilarr-config`, 2Gi (`nfs-slow`) | Mounted at `/config`; SQLite database, linked PCD clones, logs and backups |
 | Run as user/group | `99:100` | Non-root mode; read-only root filesystem |
 | Memory limit | `1Gi` (app), `512Mi` (parser) | |
+
+## Secrets
+
+| Secret | Source | Contents |
+| --- | --- | --- |
+| `profilarr-secret` | Bitwarden Secrets Manager | `OIDC_CLIENT_SECRET` |
 
 ## Backups
 
