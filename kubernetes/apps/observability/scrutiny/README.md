@@ -46,9 +46,9 @@ a fresh reading after the next collector run. 2.x flags threshold failures that
 
 To go back, stop Scrutiny the same way, empty the volume, unpack the backup into
 it, and revert the image tag. Never start 1.x on data that 2.x has used: it
-deletes older readings. Flux can do this by itself: if the upgrade fails, the
-HelmRelease's `upgrade.remediation` rolls back to the old image. If that
-happens, stop Scrutiny and restore the backup.
+deletes older readings. That is why the HelmRelease sets
+`upgrade.remediation.retries: 0`, so Flux leaves a failed upgrade in place
+instead of rolling back to the old image.
 
 ## Collectors (configured outside GitOps)
 

@@ -15,8 +15,10 @@ spec:
       retries: 3
   upgrade:
     cleanupOnFail: true
+    # No automatic rollback: 1.x deletes older readings when it starts on data
+    # that 2.x has used.
     remediation:
-      retries: 3
+      retries: 0
   values:
     controllers:
       scrutiny:
