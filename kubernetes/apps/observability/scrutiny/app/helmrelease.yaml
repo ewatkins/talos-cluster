@@ -15,8 +15,10 @@ spec:
       retries: 3
   upgrade:
     cleanupOnFail: true
+    # No automatic rollback: 1.x deletes older readings when it starts on data
+    # that 2.x has used.
     remediation:
-      retries: 3
+      retries: 0
   values:
     controllers:
       scrutiny:
@@ -31,19 +33,15 @@ spec:
             # k8s nodes are VMs with no real disks — SMART data comes from
             # external collectors on the NAS and PVE hosts pushing to the API.
             image:
-              # starosdev fork (not analogj/scrutiny): adds MegaRAID/HBA
-              # auto-detection the NAS drives need. Must be the fork, not
-              # analogj, or device registration 400s on a schema mismatch.
-              # Pinned to a versioned fork release (not the floating
-              # latest-omnibus tag) so Renovate proposes real version bumps
-              # instead of silent digest churn. Must stay on the fork's own
-              # 1.x-omnibus line: upstream's tagged 1.9.0 types smart_support
-              # as a bool and rejects NVMe drives, whose collector sends it as
-              # an object. The fork's SmartSupport has a flexible
-              # UnmarshalJSON that accepts bool and object, so NVMe (PVE) and
-              # SATA (NAS) both register.
+              # starosdev fork, not analogj/scrutiny: it auto-detects the NAS
+              # drives behind the MegaRAID/HBA, and its SmartSupport type
+              # accepts smart_support as a bool or an object. analogj 1.9.0
+              # takes only a bool, so NVMe drives (PVE) fail to register.
+              # Pinned to a release, not the floating latest-omnibus tag, so
+              # Renovate proposes real version bumps. 2.x migrates the data:
+              # going back to 1.x needs a restored backup (see the README).
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-omnibus@sha256:d22b79417a1f0bcbee8cc291c5e58ed2381e2407753d66ca7d46ed47339ab739
+              tag: 2.5.0-omnibus@sha256:707a58ef53fd2a2967734086df90af1a93c8bab4965682618169ba06266ed57c
             env:
               TZ: America/Chicago
             probes:

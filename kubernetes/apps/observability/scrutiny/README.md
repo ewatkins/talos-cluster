@@ -10,22 +10,70 @@ is pushed to the hub by collectors running on the machines that own drives.
 | Setting | Value | Notes |
 | --- | --- | --- |
 | URL | `https://scrutiny.ewatkins.dev` | Internal gateway only |
-| Image | `ghcr.io/starosdev/scrutiny` (`1.69.2-omnibus`, digest-pinned) | Web + API + embedded InfluxDB. **Fork**, not analogj — adds MegaRAID/HBA detection. Pinned to a versioned fork release rather than the floating `latest-omnibus` tag so Renovate raises real version bumps. Stay on the fork's `1.x-omnibus` line (not upstream's tagged 1.9.0): only the fork's `SmartSupport` type parses both bool (SATA) and object (NVMe) `smart_support`, so NVMe drives can register. |
+| Image | `ghcr.io/starosdev/scrutiny` (`2.x-omnibus`, digest-pinned) | Web + API + embedded InfluxDB, runs as root. **Fork**, not analogj: it adds MegaRAID/HBA detection, and its `SmartSupport` type parses both bool (SATA) and object (NVMe) `smart_support`, so NVMe drives can register. Pinned to a release rather than the floating `latest-omnibus` tag so Renovate raises real version bumps. |
 | Storage | `scrutiny-data` PVC (openebs-hostpath, 5Gi) | `/opt/scrutiny/config` + `/opt/scrutiny/influxdb` |
-| API auth | None | LAN-only exposure; collectors POST unauthenticated |
+| API auth | None | Sign-in is optional in 2.x and off by default. LAN-only exposure; collectors POST unauthenticated, and anyone on the LAN can change settings or delete drives |
+
+## Upgrading from 1.x to 2.x
+
+2.x migrates the database at startup, and changing the image tag back does not
+undo that. Back up the volume first, with Scrutiny stopped. See the
+[upgrade guide](https://github.com/Starosdev/scrutiny/blob/master/docs/UPGRADE_2.0.md).
+
+```bash
+# 1. Stop Scrutiny, and keep Flux from starting it again
+flux -n observability suspend helmrelease scrutiny
+kubectl -n observability scale deployment scrutiny --replicas=0
+kubectl -n observability wait --for=delete pod -l app.kubernetes.io/name=scrutiny --timeout=2m
+
+# 2. Copy the volume through a temporary pod
+kubectl -n observability run scrutiny-backup --image=docker.io/library/busybox:1.37 --restart=Never \
+  --overrides='{"spec":{"containers":[{"name":"scrutiny-backup","image":"docker.io/library/busybox:1.37","command":["sleep","3600"],"volumeMounts":[{"name":"data","mountPath":"/data"}]}],"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"scrutiny-data"}}]}}'
+kubectl -n observability wait --for=condition=Ready pod/scrutiny-backup --timeout=2m
+kubectl -n observability exec scrutiny-backup -- tar czf - -C /data config influxdb > ~/scrutiny-1.x.tar.gz
+tar tzf ~/scrutiny-1.x.tar.gz   # must list config/scrutiny.db and influxdb/engine
+kubectl -n observability delete pod scrutiny-backup
+
+# 3. Merge the update, then let Flux roll it out
+task reconcile
+flux -n observability resume helmrelease scrutiny
+kubectl -n observability rollout status deployment scrutiny
+```
+
+Then check `https://scrutiny.ewatkins.dev/api/version`, and that every drive has
+a fresh reading after the next collector run. 2.x flags threshold failures that
+1.x missed, so a drive can change to failed without anything new being wrong.
+
+To go back, stop Scrutiny the same way, empty the volume, unpack the backup into
+it, and revert the image tag. Never start 1.x on data that 2.x has used: it
+deletes older readings. That is why the HelmRelease sets
+`upgrade.remediation.retries: 0`, so Flux leaves a failed upgrade in place
+instead of rolling back to the old image.
 
 ## Collectors (configured outside GitOps)
 
 Each collector runs `smartctl` locally and POSTs results to
 `https://scrutiny.ewatkins.dev`. `--host-id` groups drives per machine in the UI.
 
+Use the starosdev fork's collectors, not analogj's. They don't have to match the
+hub exactly (1.67.0 and 1.81.0 collectors reported fine to a 1.82.0 hub), but
+keep them close. Upgrade the hub first, then the collectors. To see what each
+machine runs:
+
+```bash
+curl -s https://scrutiny.ewatkins.dev/api/summary \
+  | jq -r '.data.summary[].device | [.host_id, .device_name, .collector_version] | @tsv' | sort
+```
+
+2.x collectors skip common virtual disks unless `exclude_virtual_disks: false`
+is set in `collector.yaml`.
+
 ### caspian (Unraid NAS)
 
 Runs via the Unraid Docker template. Key settings:
 
-- **Image**: `ghcr.io/starosdev/scrutiny:1.9.0-collector` — must match the hub's
-  fork+version exactly, or device registration fails with a 400/500 (schema
-  mismatch: `smart_support` object vs bool).
+- **Image**: `ghcr.io/starosdev/scrutiny:<version>-collector`, for example
+  `2.5.0-collector`.
 - **Privileged**: ON (or pass each `/dev/sdX` device + `SYS_RAWIO`) so
   `smartctl` can reach the drives, including MegaRAID/HBA disks.
 - **Udev**: `/run/udev` mounted read-only for device-model detection.
@@ -62,15 +110,12 @@ dropped and only the eight array/cache disks register.
 
 ### pve01 / pve02 / pve03 (Proxmox hosts)
 
-Collector binary + cron on each host. Use the **starosdev fork** binary, not
-AnalogJ's — the fork hub's device-registration schema differs, so an analogj
-collector would fail with a 400/500. The fork tags its binary releases with the
-collector's internal version (`v1.67.0`), matching the `1.9.0` hub image.
+Collector binary + cron on each host, from the starosdev fork's releases.
 
 ```bash
 apt-get install -y smartmontools
 curl -fsSL -o /usr/local/bin/scrutiny-collector-metrics \
-  https://github.com/Starosdev/scrutiny/releases/download/v1.67.0/scrutiny-collector-metrics-linux-amd64
+  https://github.com/Starosdev/scrutiny/releases/download/v2.5.0/scrutiny-collector-metrics-linux-amd64
 chmod +x /usr/local/bin/scrutiny-collector-metrics
 
 # one-off test run (root, so smartctl can reach the disks incl. any HBA)
