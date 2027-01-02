@@ -35,7 +35,8 @@ def total(rows):
     requests = sum(int(r["requests"]) for r in rows)
     tokens = sum(int(r[t] or 0) for r in rows for t in TOKENS)
     cost = sum(int(r["cost_micro_cents"]) for r in rows) / 100_000_000
-    return f"{requests:,} requests, {tokens:,} tokens, ${cost:.3f}"
+    # Not a dollar sign before the brace: Flux would substitute it as a variable.
+    return f"{requests:,} requests, {tokens:,} tokens, {cost:.3f} USD"
 
 
 def is_pulse(row):
